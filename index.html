@@ -318,16 +318,16 @@
         </table>
       </div>
 
-      <!-- 그래프 보기 (그룹별 막대 + 글자 색상 적용) -->
+      <!-- 그래프 보기 (막대에만 그룹 색상 적용, 텍스트는 차분한 중립 톤) -->
       <div id="category-chart-wrapper" class="hidden p-4 space-y-3 bg-white">
-        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
-          <span>항목별 예산(100%) 대비 소진율 막대그래프 · 그룹 색상 적용</span>
-          <div class="flex flex-wrap items-center gap-2.5">
-            <span class="inline-flex items-center gap-1 text-[#b91c1c] font-medium"><span class="w-2.5 h-2.5 rounded-xs bg-[#e11d48]"></span>[구독]</span>
-            <span class="inline-flex items-center gap-1 text-amber-700 font-medium"><span class="w-2.5 h-2.5 rounded-xs bg-[#eab308]"></span>[필수]</span>
-            <span class="inline-flex items-center gap-1 text-[#15803d] font-medium"><span class="w-2.5 h-2.5 rounded-xs bg-[#16a34a]"></span>[취미]</span>
-            <span class="inline-flex items-center gap-1 text-[#1d4ed8] font-medium"><span class="w-2.5 h-2.5 rounded-xs bg-[#2563eb]"></span>[생활비]</span>
-            <span class="inline-flex items-center gap-1 text-slate-600 font-medium"><span class="w-2.5 h-2.5 rounded-xs bg-[#64748b]"></span>[기타 지출]</span>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+          <span>항목별 예산(100%) 대비 소진율 막대그래프 · 막대 색상만 그룹 구분 적용</span>
+          <div class="flex flex-wrap items-center gap-2.5 text-slate-600">
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#e11d48]"></span>[구독]</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#eab308]"></span>[필수]</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#16a34a]"></span>[취미]</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#2563eb]"></span>[생활비]</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#64748b]"></span>[기타 지출]</span>
           </div>
         </div>
         <div class="overflow-x-auto pb-1">
@@ -929,53 +929,19 @@ function getOrCreateSheet_() {
       return MERGED_BUDGET_GROUPS.has(groupName);
     }
 
-    // 그룹별 컬러 팔레트: [구독] 빨강 / [필수] 노랑·앰버 / [취미] 초록 / [생활비] 파랑 / [기타 지출] 회색
-    function getGroupColorStyle(groupName) {
+    // 2번 방안: 막대 색상만 그룹별로 두고, 글자는 차분한 중립 톤으로 통일
+    function getGroupBarColor(groupName) {
       const text = String(groupName || '[기타 지출]');
-      if (text.startsWith('[구독]')) {
-        return {
-          badge: 'bg-rose-50 text-[#b91c1c] border-rose-200',
-          bar: 'bg-[#e11d48]',
-          text: 'text-[#b91c1c]',
-          subText: 'text-rose-600'
-        };
-      }
-      if (text.startsWith('[필수]')) {
-        return {
-          badge: 'bg-amber-50 text-amber-800 border-amber-200',
-          bar: 'bg-[#eab308]',
-          text: 'text-amber-700',
-          subText: 'text-amber-600'
-        };
-      }
-      if (text.startsWith('[취미]')) {
-        return {
-          badge: 'bg-emerald-50 text-[#15803d] border-emerald-200',
-          bar: 'bg-[#16a34a]',
-          text: 'text-[#15803d]',
-          subText: 'text-emerald-600'
-        };
-      }
-      if (text.startsWith('[생활비]')) {
-        return {
-          badge: 'bg-blue-50 text-[#1d4ed8] border-blue-200',
-          bar: 'bg-[#2563eb]',
-          text: 'text-[#1d4ed8]',
-          subText: 'text-blue-600'
-        };
-      }
-      return {
-        badge: 'bg-slate-100 text-slate-700 border-slate-300',
-        bar: 'bg-[#64748b]',
-        text: 'text-slate-600',
-        subText: 'text-slate-500'
-      };
+      if (text.startsWith('[구독]')) return 'bg-[#e11d48]';
+      if (text.startsWith('[필수]')) return 'bg-[#eab308]';
+      if (text.startsWith('[취미]')) return 'bg-[#16a34a]';
+      if (text.startsWith('[생활비]')) return 'bg-[#2563eb]';
+      return 'bg-[#64748b]';
     }
 
     function renderGroupBadge(groupName) {
       const text = String(groupName || '[기타 지출]');
-      const style = getGroupColorStyle(text).badge;
-      return `<span class="inline-flex items-center text-xs font-normal px-2 py-0.5 rounded-md border ${style}">${escapeHtml(text)}</span>`;
+      return `<span class="inline-flex items-center text-xs font-normal px-2 py-0.5 rounded-md border bg-slate-100 text-slate-700 border-slate-200">${escapeHtml(text)}</span>`;
     }
 
     function renderSplitCategoryLabel(rawLabel) {
@@ -1707,19 +1673,20 @@ function getOrCreateSheet_() {
       };
     }
 
+    // 2번 방안: '여유'는 차분한 중립 회색으로 눌러 시선 분산을 줄이고, '초과'·'주의'만 강조
     function getStatusInfo(budget, remaining) {
       if (remaining < 0) {
         return {
           label: '초과',
           badgeClass: 'bg-rose-50 text-[#b91c1c] border-rose-200',
           pctTextClass: 'text-[#b91c1c]',
-          rowClass: 'bg-rose-50/30'
+          rowClass: 'bg-rose-50/20'
         };
       }
       if (budget <= 0) {
         return {
           label: '예산 0원',
-          badgeClass: 'bg-slate-100 text-slate-600 border-slate-200',
+          badgeClass: 'bg-slate-100 text-slate-500 border-slate-200',
           pctTextClass: 'text-slate-500',
           rowClass: ''
         };
@@ -1730,13 +1697,13 @@ function getOrCreateSheet_() {
           label: '주의',
           badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
           pctTextClass: 'text-amber-700',
-          rowClass: 'bg-amber-50/20'
+          rowClass: ''
         };
       }
       return {
         label: '여유',
-        badgeClass: 'bg-emerald-50 text-[#15803d] border-emerald-200',
-        pctTextClass: 'text-[#15803d]',
+        badgeClass: 'bg-slate-100 text-slate-600 border-slate-200',
+        pctTextClass: 'text-slate-600',
         rowClass: ''
       };
     }
@@ -1833,19 +1800,19 @@ function getOrCreateSheet_() {
         const parsed = extractGroupAndItem(item.label);
         const titleText = item.isGroup ? item.group : parsed.category;
         const subText = item.isGroup ? '합산 항목' : parsed.group;
-        const groupColors = getGroupColorStyle(item.group);
+        const barColor = getGroupBarColor(item.group);
 
         const col = document.createElement('div');
         col.className = 'flex flex-col items-center gap-1.5 pt-1 px-1';
         col.innerHTML = `
-          <div class="text-[11px] font-semibold tabular-nums ${groupColors.text}">${spentRate.toFixed(1)}%</div>
+          <div class="text-[11px] font-medium tabular-nums text-slate-700">${spentRate.toFixed(1)}%</div>
           <div class="relative w-10 h-28 rounded-t-md bg-slate-200/80 border border-slate-200 flex items-end overflow-hidden" title="${escapeHtml(item.label)} · 소진율 ${spentRate.toFixed(1)}% (지출 ${formatKRW(spent)} / 예산 ${formatKRW(budget)} · 잔여 ${formatKRW(remaining)}, 남은 비율 ${remPct.toFixed(1)}%)">
-            <div class="w-full rounded-t-xs transition-all duration-300 ${groupColors.bar}" style="height: ${barHeightPct.toFixed(1)}%;"></div>
+            <div class="w-full rounded-t-xs transition-all duration-300 ${barColor}" style="height: ${barHeightPct.toFixed(1)}%;"></div>
           </div>
           <div class="w-full text-center space-y-0.5 pt-0.5">
-            <div class="text-xs font-semibold truncate ${groupColors.text}" title="${escapeHtml(item.label)}">${escapeHtml(titleText)}</div>
-            <div class="text-[11px] truncate ${groupColors.subText}">${escapeHtml(subText)}</div>
-            <div class="text-[11px] font-medium tabular-nums ${groupColors.text}">${formatKRW(spent)}</div>
+            <div class="text-xs font-medium text-slate-900 truncate" title="${escapeHtml(item.label)}">${escapeHtml(titleText)}</div>
+            <div class="text-[11px] text-slate-500 truncate">${escapeHtml(subText)}</div>
+            <div class="text-[11px] font-normal text-slate-800 tabular-nums">${formatKRW(spent)}</div>
             <div class="text-[11px] text-slate-400 tabular-nums">/ ${formatKRW(budget)}</div>
             <div class="pt-0.5">
               <span class="inline-flex items-center text-[11px] font-normal px-2 py-0.5 rounded-full border ${status.badgeClass}">${escapeHtml(status.label)}</span>
