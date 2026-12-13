@@ -133,9 +133,6 @@
           불러오기
           <input type="file" id="file-import" accept=".json,.csv" class="hidden" />
         </label>
-        <button type="button" id="btn-copy-summary" class="text-xs font-normal text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg px-2.5 py-1.5 transition cursor-pointer">
-          요약 복사
-        </button>
         <button type="button" id="btn-clear-all-data" class="text-xs font-normal text-[#b91c1c] hover:text-red-900 bg-white hover:bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5 transition cursor-pointer">
           전체 초기화
         </button>
@@ -558,15 +555,6 @@
           </table>
         </div>
       </div>
-    </section>
-
-    <!-- 요약 미리보기 패널 -->
-    <section id="summary-preview-panel" class="hidden bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-2.5">
-      <div class="flex items-center justify-between">
-        <h3 class="text-xs sm:text-sm font-semibold text-slate-900">표 + 개조식 요약 (클립보드 복사 완료)</h3>
-        <button type="button" id="btn-close-preview" class="text-xs text-slate-500 hover:text-slate-800 cursor-pointer">닫기</button>
-      </div>
-      <pre id="summary-preview-text" class="text-xs bg-slate-50 border border-slate-200 rounded-lg p-3 overflow-x-auto whitespace-pre-wrap text-slate-800 font-mono"></pre>
     </section>
   </div>
 
@@ -2368,25 +2356,6 @@ function getOrCreateSheet_() {
     });
     on('btn-sheet-pull', 'click', () => pullFromGoogleSheet(false));
     on('btn-sheet-push', 'click', () => pushToGoogleSheet(false));
-
-    // 요약 복사
-    on('btn-copy-summary', 'click', () => {
-      const m = getCurrentMonth();
-      const metrics = computeMetrics(m);
-      const lines = [
-        `[${m.label} (${m.month}) 요약]`,
-        `- 총 예산: ${formatKRW(metrics.totalBudget)}`,
-        `- 총 지출: ${formatKRW(metrics.totalSpent)} (순수 지출: ${formatKRW(metrics.pureSpent)})`,
-        `- 잔여 예산: ${formatKRW(metrics.remainingBudget)}`,
-        `- 일평균 여유액 (남은 ${m.daysRemaining}일): ${formatKRW(metrics.dailyAvg)}`
-      ];
-      const text = lines.join('\n');
-      copyTextToClipboard(text);
-      setText('summary-preview-text', text);
-      $('summary-preview-panel')?.classList.remove('hidden');
-      showToast('요약이 클립보드에 복사되었습니다.', 'success');
-    });
-    on('btn-close-preview', 'click', () => $('summary-preview-panel')?.classList.add('hidden'));
 
     // 카테고리 추가 / 이름 변경 / 삭제
     function openCategoryMode(mode) {
