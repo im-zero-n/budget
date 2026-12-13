@@ -323,11 +323,11 @@
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
           <span>항목별 예산(100%) 대비 소진율 막대그래프 · 그룹 색상 적용</span>
           <div class="flex flex-wrap items-center gap-2.5">
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#e11d48]"></span>[구독]</span>
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#eab308]"></span>[필수]</span>
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#16a34a]"></span>[취미]</span>
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#2563eb]"></span>[생활비]</span>
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#64748b]"></span>[기타 지출]</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#f4a3b4]"></span>[구독]</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#f3d17a]"></span>[필수]</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#8bcda5]"></span>[취미]</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#9bbcf0]"></span>[생활비]</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#a6b2c2]"></span>[기타 지출]</span>
           </div>
         </div>
         <div class="overflow-x-auto pb-1">
@@ -935,30 +935,35 @@ function getOrCreateSheet_() {
       if (text.startsWith('[구독]')) {
         return {
           badge: 'bg-rose-50 text-[#b91c1c] border-rose-200',
-          bar: 'bg-[#e11d48]'
+          bar: 'bg-[#f4a3b4]',
+          chartText: 'text-[#bd6479]'
         };
       }
       if (text.startsWith('[필수]')) {
         return {
           badge: 'bg-amber-50 text-amber-800 border-amber-200',
-          bar: 'bg-[#eab308]'
+          bar: 'bg-[#f3d17a]',
+          chartText: 'text-[#a9822c]'
         };
       }
       if (text.startsWith('[취미]')) {
         return {
           badge: 'bg-emerald-50 text-[#15803d] border-emerald-200',
-          bar: 'bg-[#16a34a]'
+          bar: 'bg-[#8bcda5]',
+          chartText: 'text-[#438a60]'
         };
       }
       if (text.startsWith('[생활비]')) {
         return {
           badge: 'bg-blue-50 text-[#1d4ed8] border-blue-200',
-          bar: 'bg-[#2563eb]'
+          bar: 'bg-[#9bbcf0]',
+          chartText: 'text-[#527dbb]'
         };
       }
       return {
         badge: 'bg-slate-100 text-slate-700 border-slate-300',
-        bar: 'bg-[#64748b]'
+        bar: 'bg-[#a6b2c2]',
+        chartText: 'text-slate-600'
       };
     }
 
@@ -1823,7 +1828,9 @@ function getOrCreateSheet_() {
         const parsed = extractGroupAndItem(item.label);
         const titleText = item.isGroup ? item.group : parsed.category;
         const subText = item.isGroup ? '합산 항목' : parsed.group;
-        const barColorClass = getGroupColorStyle(item.group).bar;
+        const groupColorStyle = getGroupColorStyle(item.group);
+        const barColorClass = groupColorStyle.bar;
+        const titleColorClass = groupColorStyle.chartText;
 
         const col = document.createElement('div');
         col.className = 'flex flex-col items-center gap-1.5 pt-1 px-1';
@@ -1833,7 +1840,7 @@ function getOrCreateSheet_() {
             <div class="w-full rounded-t-xs transition-all duration-300 ${barColorClass}" style="height: ${barHeightPct.toFixed(1)}%;"></div>
           </div>
           <div class="w-full text-center space-y-0.5 pt-0.5">
-            <div class="text-xs font-medium text-slate-900 truncate" title="${escapeHtml(item.label)}">${escapeHtml(titleText)}</div>
+            <div class="text-xs font-semibold ${titleColorClass} truncate" title="${escapeHtml(item.label)}">${escapeHtml(titleText)}</div>
             <div class="text-[11px] text-slate-500 truncate">${escapeHtml(subText)}</div>
             <div class="text-[11px] text-slate-800 tabular-nums">${formatKRW(spent)}</div>
             <div class="text-[11px] text-slate-400 tabular-nums">/ ${formatKRW(budget)}</div>
