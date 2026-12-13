@@ -323,11 +323,11 @@
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
           <span>항목별 예산(100%) 대비 소진율 막대그래프 · 그룹 색상 적용</span>
           <div class="flex flex-wrap items-center gap-2.5">
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#f4a3b4]"></span>[구독]</span>
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#f3d17a]"></span>[필수]</span>
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#8bcda5]"></span>[취미]</span>
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#9bbcf0]"></span>[생활비]</span>
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#a6b2c2]"></span>[기타 지출]</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#FF9FB2]"></span>[구독]</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#FFD166]"></span>[필수]</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#83D6A5]"></span>[취미]</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#8FB8FF]"></span>[생활비]</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#B7A7E8]"></span>[기타 지출]</span>
           </div>
         </div>
         <div class="overflow-x-auto pb-1">
@@ -929,41 +929,41 @@ function getOrCreateSheet_() {
       return MERGED_BUDGET_GROUPS.has(groupName);
     }
 
-    // 그룹별 컬러 팔레트: [구독] 빨강 / [필수] 노랑 / [취미] 초록 / [생활비] 파랑 / [기타 지출] 회색
+    // 그룹별 컬러 팔레트: [구독] #FF9FB2 / [필수] #FFD166 / [취미] #83D6A5 / [생활비] #8FB8FF / [기타 지출] #B7A7E8
     function getGroupColorStyle(groupName) {
       const text = String(groupName || '[기타 지출]');
       if (text.startsWith('[구독]')) {
         return {
           badge: 'bg-rose-50 text-[#b91c1c] border-rose-200',
-          bar: 'bg-[#f4a3b4]',
-          chartText: 'text-[#bd6479]'
+          bar: 'bg-[#FF9FB2]',
+          chartText: 'text-[#d96b83]'
         };
       }
       if (text.startsWith('[필수]')) {
         return {
           badge: 'bg-amber-50 text-amber-800 border-amber-200',
-          bar: 'bg-[#f3d17a]',
-          chartText: 'text-[#a9822c]'
+          bar: 'bg-[#FFD166]',
+          chartText: 'text-[#b58924]'
         };
       }
       if (text.startsWith('[취미]')) {
         return {
           badge: 'bg-emerald-50 text-[#15803d] border-emerald-200',
-          bar: 'bg-[#8bcda5]',
-          chartText: 'text-[#438a60]'
+          bar: 'bg-[#83D6A5]',
+          chartText: 'text-[#3d9462]'
         };
       }
       if (text.startsWith('[생활비]')) {
         return {
           badge: 'bg-blue-50 text-[#1d4ed8] border-blue-200',
-          bar: 'bg-[#9bbcf0]',
-          chartText: 'text-[#527dbb]'
+          bar: 'bg-[#8FB8FF]',
+          chartText: 'text-[#4c79c7]'
         };
       }
       return {
-        badge: 'bg-slate-100 text-slate-700 border-slate-300',
-        bar: 'bg-[#a6b2c2]',
-        chartText: 'text-slate-600'
+        badge: 'bg-purple-50 text-purple-800 border-purple-200',
+        bar: 'bg-[#B7A7E8]',
+        chartText: 'text-[#7c68b8]'
       };
     }
 
