@@ -79,7 +79,7 @@
               시트 저장 시각: 기록 없음
             </span>
           </div>
-          <p id="sheet-subtitle" class="text-xs text-slate-500 mt-0.5">GitHub Pages 호스팅 · 새로고침 시 최신 버전 자동 반영 &amp; 개인 시트 연결 유지</p>
+          <p id="sheet-subtitle" class="text-xs text-slate-500 mt-0.5">새로고침 시 가장 최근 데이터 자동 백업</p>
         </div>
 
         <!-- 관리 월 선택 및 생성/초기화/삭제 -->
@@ -143,7 +143,7 @@
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
         <div>
           <h2 class="text-sm sm:text-base font-semibold text-slate-900">개인 구글 스프레드시트 연결 설정</h2>
-          <p class="text-xs text-slate-500 mt-0.5">GitHub Pages 주소에서 쓰시면 한 번 저장한 시트 URL이 새로고침해도 그대로 유지되며, 업데이트도 자동으로 반영됩니다.</p>
+          <p class="text-xs text-slate-500 mt-0.5">스프레드시트를 한 번 연동해두면, 해당 기기에서 데이터 손실 없이 계속 이용할 수 있습니다.</p>
         </div>
         <div class="flex items-center gap-2">
           <span id="sheet-sync-status" class="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 tabular-nums">연결 안 됨</span>
@@ -176,7 +176,7 @@
           </div>
         </div>
         <p class="text-[11px] text-slate-500">
-          💡 <strong>전용 접속 링크</strong>를 북마크해 두면 시크릿 창이나 다른 브라우저로 열어도 <code class="font-mono text-slate-600">?sheetUrl=...</code> 주소로 내 시트가 자동 연결됩니다.
+          💡 전용 접속 링크를 북마크해 두면 시크릿 창이나 다른 브라우저로 열어도, 내 가계부를 이어서 이용할 수 있습니다.
         </p>
       </div>
 
@@ -185,7 +185,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <div class="font-semibold text-slate-900 text-xs sm:text-sm">내 구글 시트 연결 방법 (3단계 · 약 3분)</div>
-            <p class="text-[11px] text-slate-500 mt-0.5">GitHub Pages 앱 주소를 그대로 사용하면서 내 스프레드시트와만 동기화합니다.</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">내 스프레드시트와 연동하여, 데이터를 자동으로 동기화합니다.</p>
           </div>
           <button type="button" id="btn-copy-apps-script" class="text-xs font-medium text-slate-800 hover:text-slate-950 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg px-3 py-1.5 shadow-2xs transition cursor-pointer shrink-0">
             📋 Apps Script 코드 복사
@@ -318,14 +318,16 @@
 
       <div id="category-chart-wrapper" class="hidden p-4 space-y-3 bg-white">
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-          <span>항목별 예산(100%) 대비 소진율 막대그래프</span>
+          <span>항목별 예산(100%) 대비 소진율 세로 막대그래프</span>
           <div class="flex items-center gap-3">
             <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-[#2563eb]"></span>여유</span>
             <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-amber-500"></span>주의(15% 이하)</span>
             <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-[#b91c1c]"></span>초과</span>
           </div>
         </div>
-        <div id="category-chart-body" class="space-y-2.5"></div>
+        <div class="overflow-x-auto pb-1">
+          <div id="category-chart-body" class="min-w-[640px] grid gap-3 items-end pt-4 px-2 border-b border-slate-200 bg-slate-50/40 rounded-t-lg"></div>
+        </div>
       </div>
     </section>
 
@@ -507,7 +509,7 @@
       <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
           <h2 class="text-sm sm:text-base font-semibold text-slate-900">고정 예산 계획 및 메모</h2>
-          <p class="text-xs text-slate-500 mt-0.5">월 전환과 무관하게 유지되는 기준 수입·지출 계획과 메모입니다. (위쪽 월별 예산 현황과 별도로 동작합니다.)</p>
+          <p class="text-xs text-slate-500 mt-0.5">기준이 되는 수입·지출 계획과 메모입니다. (월별 예산 현황과 별도로 동작합니다.)</p>
         </div>
         <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
           <button type="button" id="btn-edit-budget-plan" class="text-xs font-normal text-[#2563eb] hover:text-blue-800 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg px-2.5 py-1.5 transition cursor-pointer">
@@ -1681,41 +1683,37 @@ function getOrCreateSheet_() {
 
       chartBody.innerHTML = '';
       if (rowsData.length === 0) {
+        chartBody.style.gridTemplateColumns = '1fr';
         chartBody.innerHTML = `<div class="py-6 text-center text-xs text-slate-400">표시할 항목이 없습니다.</div>`;
         return;
       }
 
+      chartBody.style.gridTemplateColumns = `repeat(${rowsData.length}, minmax(76px, 1fr))`;
+
       rowsData.forEach(({ cat, parsed, budget, spent, remaining, remPct, status }) => {
         const spentRate = budget > 0 ? (spent / budget) * 100 : (spent > 0 ? 100 : 0);
-        const barWidthPct = spent > 0
-          ? Math.min(100, Math.max(1.5, spentRate))
+        const barHeightPct = spent > 0
+          ? Math.min(100, Math.max(3, spentRate))
           : 0;
 
-        const row = document.createElement('div');
-        row.className = 'rounded-lg border border-slate-200/90 bg-slate-50/50 p-3 space-y-2';
-        row.innerHTML = `
-          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div class="flex items-center gap-2">
-              ${renderSplitCategoryLabel(cat.label)}
-              <span class="inline-flex items-center text-[11px] font-normal px-2 py-0.5 rounded-full border ${status.badgeClass}">${escapeHtml(status.label)}</span>
-            </div>
-            <div class="flex flex-wrap items-center gap-2 tabular-nums text-slate-700">
-              <span>지출 <strong class="font-medium text-slate-900">${formatKRW(spent)}</strong></span>
-              <span class="text-slate-400">/</span>
-              <span>예산 ${formatKRW(budget)}</span>
-              <span class="text-slate-400">·</span>
-              <span class="${remaining < 0 ? 'text-[#b91c1c] font-medium' : 'text-slate-600'}">잔여 ${formatKRW(remaining)} (${remPct.toFixed(1)}%)</span>
-            </div>
+        const col = document.createElement('div');
+        col.className = 'flex flex-col items-center gap-1.5 pt-1';
+        col.innerHTML = `
+          <div class="text-[11px] font-medium tabular-nums ${spentRate > 100 ? 'text-[#b91c1c]' : 'text-slate-800'}">${spentRate.toFixed(1)}%</div>
+          <div class="relative w-8 sm:w-10 h-40 rounded-t-md bg-slate-200/80 border border-slate-200 flex items-end overflow-hidden" title="${escapeHtml(parsed.formatted)} · 소진율 ${spentRate.toFixed(1)}% (지출 ${formatKRW(spent)} / 예산 ${formatKRW(budget)} · 잔여 ${formatKRW(remaining)}, 남은 비율 ${remPct.toFixed(1)}%)">
+            <div class="w-full rounded-t-xs transition-all duration-300 ${status.barClass}" style="height: ${barHeightPct.toFixed(1)}%;"></div>
           </div>
-          <div class="relative h-2.5 w-full rounded-full bg-slate-200/90 overflow-hidden" title="${escapeHtml(parsed.formatted)}: 소진율 ${spentRate.toFixed(1)}% (${formatKRW(spent)} / ${formatKRW(budget)})">
-            <div class="h-full rounded-full transition-all duration-300 ${status.barClass}" style="width: ${barWidthPct.toFixed(1)}%;"></div>
-          </div>
-          <div class="flex items-center justify-between text-[11px] text-slate-500 tabular-nums">
-            <span>소진율 <strong class="font-medium text-slate-700">${spentRate.toFixed(1)}%</strong></span>
-            <span>남은 비율 ${remPct.toFixed(1)}%</span>
+          <div class="w-full text-center space-y-0.5 pt-1">
+            <div class="text-[11px] font-medium text-slate-900 truncate" title="${escapeHtml(parsed.formatted)}">${escapeHtml(parsed.category)}</div>
+            <div class="text-[10px] text-slate-500 truncate">${escapeHtml(parsed.group)}</div>
+            <div class="text-[10px] text-slate-700 tabular-nums">${formatKRW(spent)}</div>
+            <div class="text-[10px] text-slate-400 tabular-nums">/ ${formatKRW(budget)}</div>
+            <div class="pt-0.5">
+              <span class="inline-flex items-center text-[10px] font-normal px-1.5 py-0.2 rounded-full border ${status.badgeClass}">${escapeHtml(status.label)}</span>
+            </div>
           </div>
         `;
-        chartBody.appendChild(row);
+        chartBody.appendChild(col);
       });
     }
 
