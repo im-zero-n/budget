@@ -275,14 +275,22 @@
       </div>
     </section>
 
-    <!-- 2. 항목별 예산 현황표 -->
-    <section aria-label="항목별 예산 현황표" class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+    <!-- 2. 항목별 예산 현황 (표로 보기 / 그래프로 보기 전환) -->
+    <section aria-label="항목별 예산 현황" class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
       <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="text-sm sm:text-base font-semibold text-slate-900">항목별 예산 현황</h2>
           <p class="text-xs text-slate-500 mt-0.5">항목별 예산을 직접 수정하면 총 예산, 잔여 예산, 일평균 여유액이 즉시 재계산됩니다.</p>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex items-center rounded-lg bg-slate-200/70 p-0.5 border border-slate-300/80" role="group" aria-label="항목별 예산 현황 보기 방식">
+            <button type="button" id="btn-view-budget-table" class="text-xs font-medium px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-2xs transition cursor-pointer">
+              표로 보기
+            </button>
+            <button type="button" id="btn-view-budget-chart" class="text-xs font-normal px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition cursor-pointer">
+              그래프로 보기
+            </button>
+          </div>
           <span id="category-table-summary" class="text-xs font-normal text-slate-600 tabular-nums">0개 항목</span>
           <button type="button" id="btn-toggle-category-table" class="text-xs font-normal text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg px-2.5 py-1 transition cursor-pointer">
             접기
@@ -306,6 +314,18 @@
           </thead>
           <tbody id="category-table-body" class="divide-y divide-slate-100"></tbody>
         </table>
+      </div>
+
+      <div id="category-chart-wrapper" class="hidden p-4 space-y-3 bg-white">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+          <span>항목별 예산 대비 누적 지출 소진율 막대그래프</span>
+          <div class="flex items-center gap-3">
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-[#2563eb]"></span>여유</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-amber-500"></span>주의(15% 이하)</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-[#b91c1c]"></span>초과</span>
+          </div>
+        </div>
+        <div id="category-chart-body" class="space-y-2.5"></div>
       </div>
     </section>
 
@@ -555,6 +575,32 @@
         </div>
       </div>
     </section>
+  </div>
+
+  <!-- 전체 초기화 확인 모달 -->
+  <div id="clear-all-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/40 backdrop-blur-[1px] p-4">
+    <div class="bg-white border border-slate-200 rounded-xl shadow-xl max-w-md w-full p-4 sm:p-5 space-y-4">
+      <div class="space-y-2">
+        <h3 class="text-sm sm:text-base font-semibold text-slate-900">가계부 전체 초기화</h3>
+        <p class="text-xs text-slate-600 leading-relaxed">
+          초기화를 실행하면 <strong class="font-medium text-slate-900">항목별 예산, 모든 월의 지출 내역, 카테고리 구성, 고정 예산 계획 및 메모</strong> 등 가계부의 모든 데이터가 사라집니다.
+        </p>
+        <p class="text-xs text-slate-500 leading-relaxed">
+          연결된 구글 시트 URL은 유지되며, 삭제된 데이터는 되돌릴 수 없습니다. 정말로 초기화하시겠습니까?
+        </p>
+      </div>
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-end gap-2 pt-1">
+        <button type="button" id="btn-clear-all-cancel" class="px-3 py-2 rounded-lg border border-slate-300 text-xs font-normal text-slate-700 hover:bg-slate-100 transition cursor-pointer">
+          취소
+        </button>
+        <button type="button" id="btn-clear-all-with-backup" class="px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-medium text-slate-800 transition cursor-pointer">
+          JSON 백업 후 초기화
+        </button>
+        <button type="button" id="btn-clear-all-confirm" class="px-3.5 py-2 rounded-lg bg-[#b91c1c] hover:bg-red-800 text-xs font-medium text-white shadow-sm transition cursor-pointer">
+          전체 초기화 실행
+        </button>
+      </div>
+    </div>
   </div>
 
   <!-- 현재 월 초기화 확인 모달 -->
@@ -1130,6 +1176,7 @@ function getOrCreateSheet_() {
     let txCurrentPage = 1;
     let isBudgetPlanEditing = false;
     let isCategoryTableCollapsed = false;
+    let budgetViewMode = 'table';
     let selectedCompareMonths = appState.selectedCompareMonths;
     let categoryEditMode = null;
     let pendingDeleteCategoryId = null;
@@ -1523,6 +1570,7 @@ function getOrCreateSheet_() {
           label: '초과',
           badgeClass: 'bg-rose-50 text-[#b91c1c] border-rose-200',
           pctTextClass: 'text-[#b91c1c]',
+          barClass: 'bg-[#b91c1c]',
           rowClass: 'bg-rose-50/30'
         };
       }
@@ -1531,6 +1579,7 @@ function getOrCreateSheet_() {
           label: '예산 0원',
           badgeClass: 'bg-slate-100 text-slate-600 border-slate-200',
           pctTextClass: 'text-slate-500',
+          barClass: 'bg-slate-400',
           rowClass: ''
         };
       }
@@ -1540,6 +1589,7 @@ function getOrCreateSheet_() {
           label: '주의',
           badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
           pctTextClass: 'text-amber-700',
+          barClass: 'bg-amber-500',
           rowClass: 'bg-amber-50/20'
         };
       }
@@ -1547,6 +1597,7 @@ function getOrCreateSheet_() {
         label: '여유',
         badgeClass: 'bg-emerald-50 text-[#15803d] border-emerald-200',
         pctTextClass: 'text-[#15803d]',
+        barClass: 'bg-[#2563eb]',
         rowClass: ''
       };
     }
@@ -1607,9 +1658,75 @@ function getOrCreateSheet_() {
       }
     }
 
+    function updateBudgetViewButtons() {
+      const tableBtn = $('btn-view-budget-table');
+      const chartBtn = $('btn-view-budget-chart');
+      const isChart = budgetViewMode === 'chart';
+
+      if (tableBtn) {
+        tableBtn.className = !isChart
+          ? 'text-xs font-medium px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-2xs transition cursor-pointer'
+          : 'text-xs font-normal px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition cursor-pointer';
+      }
+      if (chartBtn) {
+        chartBtn.className = isChart
+          ? 'text-xs font-medium px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-2xs transition cursor-pointer'
+          : 'text-xs font-normal px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition cursor-pointer';
+      }
+    }
+
+    function renderCategoryChart(rowsData, maxScaleValue) {
+      const chartBody = $('category-chart-body');
+      if (!chartBody) return;
+
+      chartBody.innerHTML = '';
+      if (rowsData.length === 0) {
+        chartBody.innerHTML = `<div class="py-6 text-center text-xs text-slate-400">표시할 항목이 없습니다.</div>`;
+        return;
+      }
+
+      rowsData.forEach(({ cat, parsed, budget, spent, remaining, remPct, status }) => {
+        const spentRate = budget > 0 ? (spent / budget) * 100 : (spent > 0 ? 100 : 0);
+        const barWidthPct = maxScaleValue > 0
+          ? Math.min(100, Math.max(spent > 0 ? 2 : 0, (spent / maxScaleValue) * 100))
+          : 0;
+        const budgetMarkerPct = maxScaleValue > 0 && budget > 0
+          ? Math.min(100, (budget / maxScaleValue) * 100)
+          : null;
+
+        const row = document.createElement('div');
+        row.className = 'rounded-lg border border-slate-200/90 bg-slate-50/50 p-3 space-y-2';
+        row.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2">
+              ${renderSplitCategoryLabel(cat.label)}
+              <span class="inline-flex items-center text-[11px] font-normal px-2 py-0.5 rounded-full border ${status.badgeClass}">${escapeHtml(status.label)}</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 tabular-nums text-slate-700">
+              <span>지출 <strong class="font-medium text-slate-900">${formatKRW(spent)}</strong></span>
+              <span class="text-slate-400">/</span>
+              <span>예산 ${formatKRW(budget)}</span>
+              <span class="text-slate-400">·</span>
+              <span class="${remaining < 0 ? 'text-[#b91c1c] font-medium' : 'text-slate-600'}">잔여 ${formatKRW(remaining)} (${remPct.toFixed(1)}%)</span>
+            </div>
+          </div>
+          <div class="relative h-2.5 w-full rounded-full bg-slate-200/90 overflow-hidden" title="${escapeHtml(parsed.formatted)}: 지출 ${formatKRW(spent)} / 예산 ${formatKRW(budget)} (${spentRate.toFixed(1)}% 소진)">
+            <div class="h-full rounded-full transition-all duration-300 ${status.barClass}" style="width: ${barWidthPct.toFixed(1)}%;"></div>
+            ${budgetMarkerPct !== null && budgetMarkerPct < 100 ? `<span class="absolute top-0 bottom-0 w-0.5 bg-slate-700/60" style="left: ${budgetMarkerPct.toFixed(1)}%;" title="예산 기준선: ${formatKRW(budget)}"></span>` : ''}
+          </div>
+          <div class="flex items-center justify-between text-[11px] text-slate-500 tabular-nums">
+            <span>소진율 ${spentRate.toFixed(1)}%</span>
+            <span>남은 비율 ${remPct.toFixed(1)}%</span>
+          </div>
+        `;
+        chartBody.appendChild(row);
+      });
+    }
+
     function renderCategoryTable(monthData, metrics) {
       const tbody = $('category-table-body');
       const wrapper = $('category-table-wrapper');
+      const chartWrapper = $('category-chart-wrapper');
       const collapsedEl = $('category-collapsed-summary');
       const toggleBtn = $('btn-toggle-category-table');
       if (!tbody) return;
@@ -1617,8 +1734,12 @@ function getOrCreateSheet_() {
       const sortedCats = getSortedCategories();
       setText('category-table-summary', `${sortedCats.length}개 항목 · 총 예산 ${formatKRW(metrics.totalBudget)}`);
       if (toggleBtn) toggleBtn.textContent = isCategoryTableCollapsed ? '펼치기' : '접기';
-      if (wrapper) wrapper.classList.toggle('hidden', isCategoryTableCollapsed);
-      if (collapsedEl) collapsedEl.classList.toggle('hidden', !isCategoryTableCollapsed);
+      updateBudgetViewButtons();
+
+      const showCollapsed = isCategoryTableCollapsed;
+      if (collapsedEl) collapsedEl.classList.toggle('hidden', !showCollapsed);
+      if (wrapper) wrapper.classList.toggle('hidden', showCollapsed || budgetViewMode !== 'table');
+      if (chartWrapper) chartWrapper.classList.toggle('hidden', showCollapsed || budgetViewMode !== 'chart');
 
       const rowsData = sortedCats.map((cat) => {
         const parsed = extractGroupAndItem(cat.label);
@@ -1673,6 +1794,9 @@ function getOrCreateSheet_() {
           recalculateAll();
         });
       });
+
+      const maxScaleValue = rowsData.reduce((maxVal, r) => Math.max(maxVal, r.budget, r.spent), 0);
+      renderCategoryChart(rowsData, maxScaleValue);
     }
 
     function getCategoryLabelById(catId) {
@@ -2234,19 +2358,39 @@ function getOrCreateSheet_() {
       showToast('예시 데이터를 불러왔습니다.', 'info');
     });
 
-    on('btn-clear-all-data', 'click', () => {
+    function openClearAllModal() {
+      const modal = $('clear-all-modal');
+      modal?.classList.remove('hidden');
+      modal?.classList.add('flex');
+    }
+
+    function closeClearAllModal() {
+      const modal = $('clear-all-modal');
+      modal?.classList.add('hidden');
+      modal?.classList.remove('flex');
+    }
+
+    function executeClearAllData(withBackup = false) {
+      if (withBackup) exportJsonBackup();
       const preservedSheetUrl = String(sheetSyncConfig.endpointUrl || readPersistedSheetUrl() || '').trim();
       appState = createCleanInitialState();
       txCurrentPage = 1;
+      selectedCompareMonths = null;
       if (isValidAppsScriptUrl(preservedSheetUrl)) {
         sheetSyncConfig.endpointUrl = preservedSheetUrl;
         saveSheetConfig();
         updateSheetSyncUI();
       }
+      closeClearAllModal();
       saveState();
       recalculateAll();
-      showToast('가계부 내역을 초기화했습니다. (시트 연결 URL은 유지됨)', 'info');
-    });
+      showToast('가계부의 모든 데이터가 초기화되었습니다. (시트 연결 URL은 유지됨)', 'info');
+    }
+
+    on('btn-clear-all-data', 'click', openClearAllModal);
+    on('btn-clear-all-cancel', 'click', closeClearAllModal);
+    on('btn-clear-all-with-backup', 'click', () => executeClearAllData(true));
+    on('btn-clear-all-confirm', 'click', () => executeClearAllData(false));
 
     on('btn-reset-month', 'click', () => {
       const m = getCurrentMonth();
@@ -2614,6 +2758,16 @@ function getOrCreateSheet_() {
     on('btn-tx-next-page', 'click', () => {
       txCurrentPage += 1;
       renderTransactionsTable(getCurrentMonth());
+    });
+    on('btn-view-budget-table', 'click', () => {
+      budgetViewMode = 'table';
+      isCategoryTableCollapsed = false;
+      recalculateAll();
+    });
+    on('btn-view-budget-chart', 'click', () => {
+      budgetViewMode = 'chart';
+      isCategoryTableCollapsed = false;
+      recalculateAll();
     });
     on('btn-toggle-category-table', 'click', () => {
       isCategoryTableCollapsed = !isCategoryTableCollapsed;
