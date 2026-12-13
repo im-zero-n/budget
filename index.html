@@ -318,7 +318,7 @@
 
       <div id="category-chart-wrapper" class="hidden p-4 space-y-3 bg-white">
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-          <span>항목별 예산 대비 누적 지출 소진율 막대그래프</span>
+          <span>항목별 예산(100%) 대비 소진율 막대그래프</span>
           <div class="flex items-center gap-3">
             <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-[#2563eb]"></span>여유</span>
             <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-amber-500"></span>주의(15% 이하)</span>
@@ -1675,7 +1675,7 @@ function getOrCreateSheet_() {
       }
     }
 
-    function renderCategoryChart(rowsData, maxScaleValue) {
+    function renderCategoryChart(rowsData) {
       const chartBody = $('category-chart-body');
       if (!chartBody) return;
 
@@ -1687,12 +1687,9 @@ function getOrCreateSheet_() {
 
       rowsData.forEach(({ cat, parsed, budget, spent, remaining, remPct, status }) => {
         const spentRate = budget > 0 ? (spent / budget) * 100 : (spent > 0 ? 100 : 0);
-        const barWidthPct = maxScaleValue > 0
-          ? Math.min(100, Math.max(spent > 0 ? 2 : 0, (spent / maxScaleValue) * 100))
+        const barWidthPct = spent > 0
+          ? Math.min(100, Math.max(1.5, spentRate))
           : 0;
-        const budgetMarkerPct = maxScaleValue > 0 && budget > 0
-          ? Math.min(100, (budget / maxScaleValue) * 100)
-          : null;
 
         const row = document.createElement('div');
         row.className = 'rounded-lg border border-slate-200/90 bg-slate-50/50 p-3 space-y-2';
@@ -1710,12 +1707,11 @@ function getOrCreateSheet_() {
               <span class="${remaining < 0 ? 'text-[#b91c1c] font-medium' : 'text-slate-600'}">잔여 ${formatKRW(remaining)} (${remPct.toFixed(1)}%)</span>
             </div>
           </div>
-          <div class="relative h-2.5 w-full rounded-full bg-slate-200/90 overflow-hidden" title="${escapeHtml(parsed.formatted)}: 지출 ${formatKRW(spent)} / 예산 ${formatKRW(budget)} (${spentRate.toFixed(1)}% 소진)">
+          <div class="relative h-2.5 w-full rounded-full bg-slate-200/90 overflow-hidden" title="${escapeHtml(parsed.formatted)}: 소진율 ${spentRate.toFixed(1)}% (${formatKRW(spent)} / ${formatKRW(budget)})">
             <div class="h-full rounded-full transition-all duration-300 ${status.barClass}" style="width: ${barWidthPct.toFixed(1)}%;"></div>
-            ${budgetMarkerPct !== null && budgetMarkerPct < 100 ? `<span class="absolute top-0 bottom-0 w-0.5 bg-slate-700/60" style="left: ${budgetMarkerPct.toFixed(1)}%;" title="예산 기준선: ${formatKRW(budget)}"></span>` : ''}
           </div>
           <div class="flex items-center justify-between text-[11px] text-slate-500 tabular-nums">
-            <span>소진율 ${spentRate.toFixed(1)}%</span>
+            <span>소진율 <strong class="font-medium text-slate-700">${spentRate.toFixed(1)}%</strong></span>
             <span>남은 비율 ${remPct.toFixed(1)}%</span>
           </div>
         `;
@@ -1795,8 +1791,7 @@ function getOrCreateSheet_() {
         });
       });
 
-      const maxScaleValue = rowsData.reduce((maxVal, r) => Math.max(maxVal, r.budget, r.spent), 0);
-      renderCategoryChart(rowsData, maxScaleValue);
+      renderCategoryChart(rowsData);
     }
 
     function getCategoryLabelById(catId) {
