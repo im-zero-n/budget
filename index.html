@@ -318,16 +318,16 @@
         </table>
       </div>
 
-      <!-- 그래프 보기 (그룹별 색상 + 짧은 막대 높이) -->
+      <!-- 그래프 보기 (그룹별 막대 + 글자 색상 적용) -->
       <div id="category-chart-wrapper" class="hidden p-4 space-y-3 bg-white">
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
           <span>항목별 예산(100%) 대비 소진율 막대그래프 · 그룹 색상 적용</span>
           <div class="flex flex-wrap items-center gap-2.5">
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#e11d48]"></span>[구독]</span>
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#eab308]"></span>[필수]</span>
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#16a34a]"></span>[취미]</span>
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#2563eb]"></span>[생활비]</span>
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#64748b]"></span>[기타 지출]</span>
+            <span class="inline-flex items-center gap-1 text-[#b91c1c] font-medium"><span class="w-2.5 h-2.5 rounded-xs bg-[#e11d48]"></span>[구독]</span>
+            <span class="inline-flex items-center gap-1 text-amber-700 font-medium"><span class="w-2.5 h-2.5 rounded-xs bg-[#eab308]"></span>[필수]</span>
+            <span class="inline-flex items-center gap-1 text-[#15803d] font-medium"><span class="w-2.5 h-2.5 rounded-xs bg-[#16a34a]"></span>[취미]</span>
+            <span class="inline-flex items-center gap-1 text-[#1d4ed8] font-medium"><span class="w-2.5 h-2.5 rounded-xs bg-[#2563eb]"></span>[생활비]</span>
+            <span class="inline-flex items-center gap-1 text-slate-600 font-medium"><span class="w-2.5 h-2.5 rounded-xs bg-[#64748b]"></span>[기타 지출]</span>
           </div>
         </div>
         <div class="overflow-x-auto pb-1">
@@ -403,7 +403,7 @@
       </div>
     </section>
 
-    <!-- 4. 지출 내역 목록 (페이지 이동 컨트롤을 위쪽 헤더/바에 배치) -->
+    <!-- 4. 지출 내역 목록 (페이지 이동 컨트롤을 위쪽 헤더/바에 배치, 10건씩 표시) -->
     <section aria-label="지출 내역 목록" class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
       <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/70 flex flex-col gap-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -414,7 +414,7 @@
 
           <!-- 상단 페이지 넘기기 바 -->
           <div id="tx-pagination-bar" class="hidden items-center gap-2 text-xs">
-            <span id="tx-page-range-label" class="text-slate-500 tabular-nums">1–15 / 0건</span>
+            <span id="tx-page-range-label" class="text-slate-500 tabular-nums">1–10 / 0건</span>
             <div class="inline-flex items-center gap-1">
               <button type="button" id="btn-tx-prev-page" class="font-normal text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:pointer-events-none border border-slate-300 rounded-lg px-2.5 py-1 transition cursor-pointer">
                 이전
@@ -679,7 +679,7 @@
     const STORAGE_KEY = 'kr_github_budget_tracker_v1';
     const SHEET_CONFIG_KEY = 'kr_github_budget_tracker_sheet_v1';
     const SHEET_CONFIG_BACKUP_KEY = 'kr_github_budget_tracker_sheet_url_backup_v1';
-    const TX_PAGE_SIZE = 15;
+    const TX_PAGE_SIZE = 10;
     const memoryStorageFallback = new Map();
 
     // [구독], [필수], [취미]는 예산 현황에서 그룹 단위로 합산 표시
@@ -929,36 +929,46 @@ function getOrCreateSheet_() {
       return MERGED_BUDGET_GROUPS.has(groupName);
     }
 
-    // 그룹별 컬러 팔레트: [구독] 빨강 / [필수] 노랑 / [취미] 초록 / [생활비] 파랑 / [기타 지출] 회색
+    // 그룹별 컬러 팔레트: [구독] 빨강 / [필수] 노랑·앰버 / [취미] 초록 / [생활비] 파랑 / [기타 지출] 회색
     function getGroupColorStyle(groupName) {
       const text = String(groupName || '[기타 지출]');
       if (text.startsWith('[구독]')) {
         return {
           badge: 'bg-rose-50 text-[#b91c1c] border-rose-200',
-          bar: 'bg-[#e11d48]'
+          bar: 'bg-[#e11d48]',
+          text: 'text-[#b91c1c]',
+          subText: 'text-rose-600'
         };
       }
       if (text.startsWith('[필수]')) {
         return {
           badge: 'bg-amber-50 text-amber-800 border-amber-200',
-          bar: 'bg-[#eab308]'
+          bar: 'bg-[#eab308]',
+          text: 'text-amber-700',
+          subText: 'text-amber-600'
         };
       }
       if (text.startsWith('[취미]')) {
         return {
           badge: 'bg-emerald-50 text-[#15803d] border-emerald-200',
-          bar: 'bg-[#16a34a]'
+          bar: 'bg-[#16a34a]',
+          text: 'text-[#15803d]',
+          subText: 'text-emerald-600'
         };
       }
       if (text.startsWith('[생활비]')) {
         return {
           badge: 'bg-blue-50 text-[#1d4ed8] border-blue-200',
-          bar: 'bg-[#2563eb]'
+          bar: 'bg-[#2563eb]',
+          text: 'text-[#1d4ed8]',
+          subText: 'text-blue-600'
         };
       }
       return {
         badge: 'bg-slate-100 text-slate-700 border-slate-300',
-        bar: 'bg-[#64748b]'
+        bar: 'bg-[#64748b]',
+        text: 'text-slate-600',
+        subText: 'text-slate-500'
       };
     }
 
@@ -1823,19 +1833,19 @@ function getOrCreateSheet_() {
         const parsed = extractGroupAndItem(item.label);
         const titleText = item.isGroup ? item.group : parsed.category;
         const subText = item.isGroup ? '합산 항목' : parsed.group;
-        const barColorClass = getGroupColorStyle(item.group).bar;
+        const groupColors = getGroupColorStyle(item.group);
 
         const col = document.createElement('div');
         col.className = 'flex flex-col items-center gap-1.5 pt-1 px-1';
         col.innerHTML = `
-          <div class="text-[11px] font-medium tabular-nums ${spentRate > 100 ? 'text-[#b91c1c]' : 'text-slate-800'}">${spentRate.toFixed(1)}%</div>
+          <div class="text-[11px] font-semibold tabular-nums ${groupColors.text}">${spentRate.toFixed(1)}%</div>
           <div class="relative w-10 h-28 rounded-t-md bg-slate-200/80 border border-slate-200 flex items-end overflow-hidden" title="${escapeHtml(item.label)} · 소진율 ${spentRate.toFixed(1)}% (지출 ${formatKRW(spent)} / 예산 ${formatKRW(budget)} · 잔여 ${formatKRW(remaining)}, 남은 비율 ${remPct.toFixed(1)}%)">
-            <div class="w-full rounded-t-xs transition-all duration-300 ${barColorClass}" style="height: ${barHeightPct.toFixed(1)}%;"></div>
+            <div class="w-full rounded-t-xs transition-all duration-300 ${groupColors.bar}" style="height: ${barHeightPct.toFixed(1)}%;"></div>
           </div>
           <div class="w-full text-center space-y-0.5 pt-0.5">
-            <div class="text-xs font-medium text-slate-900 truncate" title="${escapeHtml(item.label)}">${escapeHtml(titleText)}</div>
-            <div class="text-[11px] text-slate-500 truncate">${escapeHtml(subText)}</div>
-            <div class="text-[11px] text-slate-800 tabular-nums">${formatKRW(spent)}</div>
+            <div class="text-xs font-semibold truncate ${groupColors.text}" title="${escapeHtml(item.label)}">${escapeHtml(titleText)}</div>
+            <div class="text-[11px] truncate ${groupColors.subText}">${escapeHtml(subText)}</div>
+            <div class="text-[11px] font-medium tabular-nums ${groupColors.text}">${formatKRW(spent)}</div>
             <div class="text-[11px] text-slate-400 tabular-nums">/ ${formatKRW(budget)}</div>
             <div class="pt-0.5">
               <span class="inline-flex items-center text-[11px] font-normal px-2 py-0.5 rounded-full border ${status.badgeClass}">${escapeHtml(status.label)}</span>
