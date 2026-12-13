@@ -138,7 +138,7 @@
       </div>
     </header>
 
-    <!-- 사용자별 구글 시트 웹 앱 연결 설정 패널 -->
+    <!-- 사용자별 구글 시트 웹 앱 연결 설정 패널 (디폴트 접힘) -->
     <section id="sheet-settings-panel" aria-label="구글 시트 연결 설정" class="hidden bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-sm space-y-4 text-xs">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
         <div>
@@ -293,16 +293,16 @@
           </div>
           <span id="category-table-summary" class="text-xs font-normal text-slate-600 tabular-nums">0개 항목</span>
           <button type="button" id="btn-toggle-category-table" class="text-xs font-normal text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg px-2.5 py-1 transition cursor-pointer">
-            접기
+            펼치기
           </button>
         </div>
       </div>
 
       <!-- 접기 상태 안내 및 점검 항목 요약 -->
-      <div id="category-collapsed-summary" class="hidden p-4 bg-white space-y-3 text-xs"></div>
+      <div id="category-collapsed-summary" class="p-4 bg-white space-y-3 text-xs"></div>
 
       <!-- 표 보기 -->
-      <div id="category-table-wrapper" class="overflow-x-auto">
+      <div id="category-table-wrapper" class="hidden overflow-x-auto">
         <table class="w-full text-left border-collapse text-xs">
           <thead>
             <tr class="bg-slate-50 border-b border-slate-200 text-xs font-medium text-slate-600">
@@ -636,7 +636,7 @@
     </div>
   </div>
 
-  <!-- 지출 내역 수정 모달 (미니 계산기 + 빠른 금액 더하기 포함) -->
+  <!-- 지출 내역 수정 모달 (미니 계산기 + 빠른 금액 더하기 포함, 디폴트 접힘) -->
   <div id="edit-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/40 backdrop-blur-[1px] p-4 overflow-y-auto">
     <div class="bg-white border border-slate-200 rounded-xl shadow-xl max-w-md w-full p-4 sm:p-5 space-y-3.5 my-auto">
       <div class="flex items-center justify-between">
@@ -663,13 +663,13 @@
           <div class="flex items-center justify-between gap-2 mb-1">
             <label for="edit-amount" class="block text-xs font-normal text-slate-600">금액 (원)</label>
             <button type="button" id="btn-toggle-edit-calc" class="text-[11px] font-medium text-[#2563eb] hover:text-blue-800 cursor-pointer">
-              계산기 접기
+              계산기 열기
             </button>
           </div>
           <input type="number" id="edit-amount" min="1" step="1" required class="w-full tabular-nums bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-900 font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
 
           <!-- 계산기 & 빠른 금액 더하기 패널 -->
-          <div id="edit-calc-panel" class="mt-2 bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-2">
+          <div id="edit-calc-panel" class="hidden mt-2 bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-2">
             <!-- 빠른 금액 더하기 -->
             <div class="flex flex-wrap items-center gap-1">
               <span class="text-[11px] text-slate-500 mr-0.5">더하기:</span>
@@ -853,6 +853,13 @@ function getOrCreateSheet_() {
       const y = refDate.getFullYear();
       const m = String(refDate.getMonth() + 1).padStart(2, '0');
       return `${y}-${m}`;
+    }
+
+    function getTodayDateString(refDate = new Date()) {
+      const y = refDate.getFullYear();
+      const m = String(refDate.getMonth() + 1).padStart(2, '0');
+      const d = String(refDate.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
     }
 
     function extractMonthKeyFromDate(dateStr) {
@@ -1146,6 +1153,28 @@ function getOrCreateSheet_() {
       };
     }
 
+    function createDefaultUiState() {
+      return {
+        sheetSettingsOpen: false,
+        budgetViewMode: 'table',
+        categoryTableCollapsed: true,
+        calcCollapsed: true,
+        fixedPlanExpanded: true
+      };
+    }
+
+    function sanitizeUiState(rawUi) {
+      const defaults = createDefaultUiState();
+      if (!rawUi || typeof rawUi !== 'object') return defaults;
+      return {
+        sheetSettingsOpen: typeof rawUi.sheetSettingsOpen === 'boolean' ? rawUi.sheetSettingsOpen : defaults.sheetSettingsOpen,
+        budgetViewMode: rawUi.budgetViewMode === 'chart' ? 'chart' : 'table',
+        categoryTableCollapsed: typeof rawUi.categoryTableCollapsed === 'boolean' ? rawUi.categoryTableCollapsed : defaults.categoryTableCollapsed,
+        calcCollapsed: typeof rawUi.calcCollapsed === 'boolean' ? rawUi.calcCollapsed : defaults.calcCollapsed,
+        fixedPlanExpanded: typeof rawUi.fixedPlanExpanded === 'boolean' ? rawUi.fixedPlanExpanded : defaults.fixedPlanExpanded
+      };
+    }
+
     function createCleanInitialState() {
       const curMonth = getCurrentMonthKey();
       const cats = createDefaultCategories(false);
@@ -1155,6 +1184,7 @@ function getOrCreateSheet_() {
         deletedMonths: [],
         txDateSortOrder: 'desc',
         selectedCompareMonths: null,
+        uiState: createDefaultUiState(),
         categories: cats,
         fixedPlan: {
           expectedIncome: DEFAULT_PLAN_INCOME,
@@ -1182,6 +1212,7 @@ function getOrCreateSheet_() {
         deletedMonths: [],
         txDateSortOrder: 'desc',
         selectedCompareMonths: null,
+        uiState: createDefaultUiState(),
         categories: cats,
         fixedPlan: {
           expectedIncome: 1900000,
@@ -1293,6 +1324,7 @@ function getOrCreateSheet_() {
     }
 
     function loadState() {
+      const visitMonthKey = getCurrentMonthKey();
       try {
         const raw = readStorageValue(STORAGE_KEY);
         if (!raw) {
@@ -1310,19 +1342,17 @@ function getOrCreateSheet_() {
             }
           });
         }
-        if (Object.keys(months).length === 0) {
-          const cur = getCurrentMonthKey();
-          months[cur] = createEmptyMonth(cur, cats);
+        if (!months[visitMonthKey]) {
+          months[visitMonthKey] = createEmptyMonth(visitMonthKey, cats);
         }
-        const keys = Object.keys(months).sort();
-        const activeMonth = months[parsed?.activeMonth] ? parsed.activeMonth : keys[keys.length - 1];
         const planRaw = parsed?.fixedPlan || parsed?.planDetails || {};
         return {
           updatedAt: String(parsed?.updatedAt || new Date().toISOString()),
-          activeMonth,
+          activeMonth: visitMonthKey,
           deletedMonths: Array.isArray(parsed?.deletedMonths) ? parsed.deletedMonths : [],
-          txDateSortOrder: parsed?.txDateSortOrder === 'asc' ? 'asc' : 'desc',
+          txDateSortOrder: 'desc',
           selectedCompareMonths: Array.isArray(parsed?.selectedCompareMonths) ? parsed.selectedCompareMonths : null,
+          uiState: sanitizeUiState(parsed?.uiState),
           categories: cats,
           fixedPlan: {
             expectedIncome: Math.max(0, Number(planRaw.expectedIncome) || 0),
@@ -1341,8 +1371,6 @@ function getOrCreateSheet_() {
     let txDateSortOrder = appState.txDateSortOrder;
     let txCurrentPage = 1;
     let isBudgetPlanEditing = false;
-    let isCategoryTableCollapsed = false;
-    let budgetViewMode = 'table';
     let selectedCompareMonths = appState.selectedCompareMonths;
     let categoryEditMode = null;
     let pendingDeleteCategoryId = null;
@@ -1350,9 +1378,23 @@ function getOrCreateSheet_() {
     let pendingDeleteMonthKey = null;
     let deleteMonthTimer = null;
 
-    // 수정 모달 계산기 상태
+    // 수정 모달 계산기 수식 상태
     let calcExpr = '0';
-    let isCalcCollapsed = false;
+
+    function syncSheetSettingsPanelVisibility() {
+      const panel = $('sheet-settings-panel');
+      if (!panel) return;
+      const isOpen = Boolean(appState.uiState?.sheetSettingsOpen);
+      panel.classList.toggle('hidden', !isOpen);
+      if (isOpen) updateSheetSyncUI();
+    }
+
+    function syncFixedPlanPanelVisibility() {
+      const bodyEl = $('budget-sheet-plan-body');
+      if (!bodyEl) return;
+      const isExpanded = appState.uiState?.fixedPlanExpanded !== false;
+      bodyEl.classList.toggle('hidden', !isExpanded);
+    }
 
     function evaluateArithmeticExpression(exprStr) {
       const cleaned = String(exprStr || '')
@@ -1675,6 +1717,7 @@ function getOrCreateSheet_() {
         activeMonth: appState.activeMonth,
         txDateSortOrder,
         selectedCompareMonths,
+        uiState: appState.uiState,
         categories: appState.categories,
         fixedPlan: appState.fixedPlan,
         months: appState.months
@@ -1686,7 +1729,9 @@ function getOrCreateSheet_() {
       if (!endpoint) {
         if (!isAuto) {
           showToast('먼저 [시트 연결 설정]에서 내 Apps Script 웹 앱 URL을 저장해 주세요.', 'error');
-          $('sheet-settings-panel')?.classList.remove('hidden');
+          appState.uiState.sheetSettingsOpen = true;
+          saveState();
+          syncSheetSettingsPanelVisibility();
         }
         return;
       }
@@ -1727,7 +1772,9 @@ function getOrCreateSheet_() {
       if (!endpoint) {
         if (!isSilentStartup) {
           showToast('먼저 [시트 연결 설정]에서 내 Apps Script 웹 앱 URL을 저장해 주세요.', 'error');
-          $('sheet-settings-panel')?.classList.remove('hidden');
+          appState.uiState.sheetSettingsOpen = true;
+          saveState();
+          syncSheetSettingsPanelVisibility();
         }
         return;
       }
@@ -1777,11 +1824,16 @@ function getOrCreateSheet_() {
             nextMonths[k] = sanitizeMonth(remote.months[k], k, cats);
           }
         });
-        const keys = Object.keys(nextMonths).sort();
-        if (keys.length === 0) throw new Error('유효한 월 데이터가 없습니다.');
+        const visitMonthKey = getCurrentMonthKey();
+        if (!nextMonths[visitMonthKey]) {
+          nextMonths[visitMonthKey] = createEmptyMonth(visitMonthKey, cats);
+        }
         appState.categories = cats;
         appState.months = nextMonths;
-        appState.activeMonth = nextMonths[remote.activeMonth] ? remote.activeMonth : keys[keys.length - 1];
+        appState.activeMonth = isSilentStartup ? visitMonthKey : (nextMonths[remote.activeMonth] ? remote.activeMonth : visitMonthKey);
+        if (remote.uiState) {
+          appState.uiState = sanitizeUiState(remote.uiState);
+        }
         if (remote.updatedAt || remote.exportedAt) {
           appState.updatedAt = String(remote.updatedAt || remote.exportedAt);
         }
@@ -1797,6 +1849,8 @@ function getOrCreateSheet_() {
         sheetSyncConfig.lastSyncedAt = formatKstDateTime(json?.updatedAt || remote.updatedAt || new Date().toISOString());
         saveSheetConfig();
         updateSheetSyncUI();
+        syncSheetSettingsPanelVisibility();
+        syncFixedPlanPanelVisibility();
         recalculateAll();
         if (!isSilentStartup) {
           showToast('내 구글 시트에서 데이터를 불러왔습니다.', 'success');
@@ -1826,6 +1880,7 @@ function getOrCreateSheet_() {
         appState.updatedAt = new Date().toISOString();
         appState.txDateSortOrder = txDateSortOrder;
         appState.selectedCompareMonths = selectedCompareMonths;
+        appState.uiState = sanitizeUiState(appState.uiState);
         writeStorageValue(STORAGE_KEY, JSON.stringify(appState));
         const t = formatKstTimeOnly(new Date());
         setText('save-indicator', t ? `브라우저 저장됨 (${t})` : '브라우저 저장됨');
@@ -1991,7 +2046,7 @@ function getOrCreateSheet_() {
     function updateBudgetViewButtons() {
       const tableBtn = $('btn-view-budget-table');
       const chartBtn = $('btn-view-budget-chart');
-      const isChart = budgetViewMode === 'chart';
+      const isChart = appState.uiState?.budgetViewMode === 'chart';
 
       if (tableBtn) {
         tableBtn.className = !isChart
@@ -2057,15 +2112,17 @@ function getOrCreateSheet_() {
       const toggleBtn = $('btn-toggle-category-table');
       if (!tbody) return;
 
+      const isCollapsed = Boolean(appState.uiState?.categoryTableCollapsed);
+      const viewMode = appState.uiState?.budgetViewMode === 'chart' ? 'chart' : 'table';
+
       const displayItems = getBudgetDisplayItems();
       setText('category-table-summary', `${displayItems.length}개 항목 · 총 예산 ${formatKRW(metrics.totalBudget)}`);
-      if (toggleBtn) toggleBtn.textContent = isCategoryTableCollapsed ? '펼치기' : '접기';
+      if (toggleBtn) toggleBtn.textContent = isCollapsed ? '펼치기' : '접기';
       updateBudgetViewButtons();
 
-      const showCollapsed = isCategoryTableCollapsed;
-      if (collapsedEl) collapsedEl.classList.toggle('hidden', !showCollapsed);
-      if (wrapper) wrapper.classList.toggle('hidden', showCollapsed || budgetViewMode !== 'table');
-      if (chartWrapper) chartWrapper.classList.toggle('hidden', showCollapsed || budgetViewMode !== 'chart');
+      if (collapsedEl) collapsedEl.classList.toggle('hidden', !isCollapsed);
+      if (wrapper) wrapper.classList.toggle('hidden', isCollapsed || viewMode !== 'table');
+      if (chartWrapper) chartWrapper.classList.toggle('hidden', isCollapsed || viewMode !== 'chart');
 
       const rowsData = displayItems.map((item) => {
         const budget = Math.max(0, Number(metrics?.budgetByRowId?.[item.rowId]) || 0);
@@ -2077,7 +2134,7 @@ function getOrCreateSheet_() {
         return { item, budget, spent, remaining, spentRate, remPct, status };
       });
 
-      if (isCategoryTableCollapsed && collapsedEl) {
+      if (isCollapsed && collapsedEl) {
         const alerts = rowsData.filter((r) => r.status.label === '주의' || r.status.label === '초과');
         const overCount = alerts.filter((r) => r.status.label === '초과').length;
         const warnCount = alerts.filter((r) => r.status.label === '주의').length;
@@ -2390,6 +2447,7 @@ function getOrCreateSheet_() {
     }
 
     function renderFixedPlanSection() {
+      syncFixedPlanPanelVisibility();
       const editBtn = $('btn-edit-budget-plan');
       const incomeInput = $('plan-expected-income');
       const notesArea = $('plan-sheet-notes');
@@ -2499,6 +2557,7 @@ function getOrCreateSheet_() {
 
     function recalculateAll() {
       syncCategorySelects();
+      syncSheetSettingsPanelVisibility();
       const sortedKeys = Object.keys(appState.months).sort();
       const monthSelect = $('month-select');
       if (monthSelect) {
@@ -2542,8 +2601,8 @@ function getOrCreateSheet_() {
       }
 
       const expDate = $('exp-date');
-      if (expDate && !expDate.value.startsWith(`${m.month}-`)) {
-        expDate.value = `${m.month}-01`;
+      if (expDate && document.activeElement !== expDate) {
+        expDate.value = getTodayDateString();
       }
 
       renderCategoryTable(m, metrics);
@@ -2672,6 +2731,9 @@ function getOrCreateSheet_() {
             appState.categories = cats;
             appState.months = nextMonths;
             appState.activeMonth = nextMonths[parsed?.activeMonth] ? parsed.activeMonth : keys[keys.length - 1];
+            if (parsed?.uiState) {
+              appState.uiState = sanitizeUiState(parsed.uiState);
+            }
             if (parsed?.fixedPlan || parsed?.planDetails) {
               const p = parsed.fixedPlan || parsed.planDetails;
               appState.fixedPlan = {
@@ -2784,10 +2846,15 @@ function getOrCreateSheet_() {
     on('btn-reset-modal-with-backup', 'click', () => resetCurrentMonthTx(true));
 
     on('btn-sheet-settings', 'click', () => {
-      $('sheet-settings-panel')?.classList.toggle('hidden');
-      updateSheetSyncUI();
+      appState.uiState.sheetSettingsOpen = !Boolean(appState.uiState.sheetSettingsOpen);
+      saveState();
+      syncSheetSettingsPanelVisibility();
     });
-    on('btn-close-sheet-settings', 'click', () => $('sheet-settings-panel')?.classList.add('hidden'));
+    on('btn-close-sheet-settings', 'click', () => {
+      appState.uiState.sheetSettingsOpen = false;
+      saveState();
+      syncSheetSettingsPanelVisibility();
+    });
     on('btn-save-sheet-config', 'click', () => {
       const inputVal = String($('sheet-webapp-url')?.value || '').trim();
       const preservedUrl = readPersistedSheetUrl();
@@ -3047,8 +3114,9 @@ function getOrCreateSheet_() {
     function syncCalcPanelVisibility() {
       const panel = $('edit-calc-panel');
       const toggleBtn = $('btn-toggle-edit-calc');
-      if (panel) panel.classList.toggle('hidden', isCalcCollapsed);
-      if (toggleBtn) toggleBtn.textContent = isCalcCollapsed ? '계산기 열기' : '계산기 접기';
+      const isCollapsed = Boolean(appState.uiState?.calcCollapsed);
+      if (panel) panel.classList.toggle('hidden', isCollapsed);
+      if (toggleBtn) toggleBtn.textContent = isCollapsed ? '계산기 열기' : '계산기 접기';
     }
 
     function openEditModal(txId) {
@@ -3080,7 +3148,8 @@ function getOrCreateSheet_() {
     }
 
     on('btn-toggle-edit-calc', 'click', () => {
-      isCalcCollapsed = !isCalcCollapsed;
+      appState.uiState.calcCollapsed = !Boolean(appState.uiState.calcCollapsed);
+      saveState();
       syncCalcPanelVisibility();
     });
 
@@ -3206,17 +3275,20 @@ function getOrCreateSheet_() {
       renderTransactionsTable(getCurrentMonth());
     });
     on('btn-view-budget-table', 'click', () => {
-      budgetViewMode = 'table';
-      isCategoryTableCollapsed = false;
+      appState.uiState.budgetViewMode = 'table';
+      appState.uiState.categoryTableCollapsed = false;
+      saveState();
       recalculateAll();
     });
     on('btn-view-budget-chart', 'click', () => {
-      budgetViewMode = 'chart';
-      isCategoryTableCollapsed = false;
+      appState.uiState.budgetViewMode = 'chart';
+      appState.uiState.categoryTableCollapsed = false;
+      saveState();
       recalculateAll();
     });
     on('btn-toggle-category-table', 'click', () => {
-      isCategoryTableCollapsed = !isCategoryTableCollapsed;
+      appState.uiState.categoryTableCollapsed = !Boolean(appState.uiState.categoryTableCollapsed);
+      saveState();
       recalculateAll();
     });
     on('input-days-remaining', 'change', (e) => {
@@ -3238,11 +3310,16 @@ function getOrCreateSheet_() {
       renderMonthlyComparison(keys);
     });
     on('btn-toggle-budget-plan', 'click', () => {
-      $('budget-sheet-plan-body')?.classList.toggle('hidden');
+      appState.uiState.fixedPlanExpanded = !(appState.uiState.fixedPlanExpanded !== false);
+      saveState();
+      syncFixedPlanPanelVisibility();
     });
     on('btn-edit-budget-plan', 'click', () => {
       isBudgetPlanEditing = !isBudgetPlanEditing;
-      if (isBudgetPlanEditing) $('budget-sheet-plan-body')?.classList.remove('hidden');
+      if (isBudgetPlanEditing) {
+        appState.uiState.fixedPlanExpanded = true;
+        syncFixedPlanPanelVisibility();
+      }
       saveState();
       renderFixedPlanSection();
     });
@@ -3270,3 +3347,9 @@ function getOrCreateSheet_() {
   </script>
 </body>
 </html>
+"""
+
+with open("monthly-budget-tracker.html", "w", encoding="utf-8") as f:
+    f.write(html_code)
+
+print("Saved monthly-budget-tracker.html successfully. Length:", len(html_code))
