@@ -281,7 +281,7 @@
       <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="text-sm sm:text-base font-semibold text-slate-900">항목별 예산 현황</h2>
-          <p class="text-xs text-slate-500 mt-0.5">그룹 - 카테고리 순서로 정렬되며, 예산을 직접 수정하면 총 예산과 잔여 예산이 즉시 재계산됩니다.</p>
+          <p class="text-xs text-slate-500 mt-0.5">그룹별 소계와 세부 카테고리가 나뉘어 표시되며, 예산을 직접 수정하면 즉시 재계산됩니다.</p>
         </div>
         <div class="flex items-center gap-2">
           <span id="category-table-summary" class="text-xs font-normal text-slate-600 tabular-nums">0개 항목</span>
@@ -297,7 +297,7 @@
         <table class="w-full text-left border-collapse text-xs">
           <thead>
             <tr class="bg-slate-50 border-b border-slate-200 text-xs font-medium text-slate-600">
-              <th class="py-2.5 px-3.5 whitespace-nowrap">그룹 - 카테고리</th>
+              <th class="py-2.5 px-3.5 whitespace-nowrap">카테고리</th>
               <th class="py-2.5 px-3.5 text-right whitespace-nowrap">예산</th>
               <th class="py-2.5 px-3.5 text-right whitespace-nowrap">누적 지출</th>
               <th class="py-2.5 px-3.5 text-right whitespace-nowrap">남은 예산</th>
@@ -331,7 +331,8 @@
       <div id="category-inline-bar" class="hidden flex-wrap items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg p-2.5">
         <span id="category-inline-label" class="text-xs font-normal text-slate-700 whitespace-nowrap">대상 항목:</span>
         <select id="category-target-select" aria-label="대상 카테고리 선택" class="hidden text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#2563eb] cursor-pointer"></select>
-        <input type="text" id="category-inline-input" placeholder="카테고리 이름 입력" class="flex-1 min-w-[180px] text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
+        <select id="category-group-select" aria-label="그룹 선택" class="hidden text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#2563eb] cursor-pointer"></select>
+        <input type="text" id="category-inline-input" placeholder="카테고리 이름 입력 (예: 병원, 식비)" class="flex-1 min-w-[180px] text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
         <button type="button" id="btn-confirm-category" class="text-xs font-medium text-white bg-[#2563eb] hover:bg-blue-700 rounded-lg px-3 py-1.5 transition cursor-pointer">
           확인
         </button>
@@ -405,6 +406,7 @@
           <thead>
             <tr class="bg-slate-50 border-b border-slate-200 text-xs font-medium text-slate-600">
               <th class="py-2.5 px-3.5 whitespace-nowrap">날짜</th>
+              <th class="py-2.5 px-3.5 whitespace-nowrap">그룹</th>
               <th class="py-2.5 px-3.5 whitespace-nowrap">카테고리</th>
               <th class="py-2.5 px-3.5">내역</th>
               <th class="py-2.5 px-3.5 text-right whitespace-nowrap">금액</th>
@@ -546,7 +548,7 @@
           <table class="w-full text-left border-collapse text-xs">
             <thead>
               <tr class="bg-slate-50 border-b border-slate-200 text-xs font-medium text-slate-600">
-                <th class="py-2.5 px-3.5 whitespace-nowrap">대분류</th>
+                <th class="py-2.5 px-3.5 whitespace-nowrap">그룹</th>
                 <th class="py-2.5 px-3.5">고정 세부 항목 및 금액</th>
                 <th class="py-2.5 px-3.5 text-right whitespace-nowrap">합계</th>
               </tr>
@@ -844,26 +846,57 @@ function getOrCreateSheet_() {
     }
 
     // =========================================================================
-    // 2. 카테고리 파싱·정렬·배지 헬퍼
+    // 2. 카테고리 파싱·정렬·그룹/카테고리 분리 헬퍼
     // =========================================================================
     function extractGroupAndItem(rawLabel) {
       const text = String(rawLabel || '').trim();
-      const bracketMatch = /^(\[[^\]]+\])\s*(.*)$/.exec(text);
+      const bracketMatch = /^(\[[^\]]+\])\s*-?\s*(.*)$/.exec(text);
       if (bracketMatch) {
         const rawGroup = bracketMatch[1].trim();
         const item = bracketMatch[2].trim();
         const group = rawGroup === '[기타]' ? '[기타 지출]' : rawGroup;
+        const category = item || group;
         return {
           group,
-          item: item || group,
-          formatted: item ? `${group} - ${item}` : group
+          item: category,
+          category,
+          formatted: item ? `${group} ${item}` : group
         };
       }
+      const category = text || '기타';
       return {
         group: '[기타 지출]',
-        item: text || '기타',
-        formatted: `[기타 지출] - ${text || '기타'}`
+        item: category,
+        category,
+        formatted: `[기타 지출] ${category}`
       };
+    }
+
+    function composeGroupAndCategory(groupName, categoryName) {
+      const cleanCat = String(categoryName || '').trim();
+      const parsedInput = extractGroupAndItem(cleanCat);
+      const hasExplicitGroup = /^\[[^\]]+\]/.test(cleanCat);
+      const group = hasExplicitGroup ? parsedInput.group : (String(groupName || '').trim() || '[기타 지출]');
+      const category = hasExplicitGroup ? parsedInput.category : cleanCat;
+      return {
+        group,
+        category,
+        storedLabel: category ? `${group} ${category}` : group
+      };
+    }
+
+    function getAllAvailableGroups() {
+      const set = new Set(GROUP_ORDER);
+      (Array.isArray(appState?.categories) ? appState.categories : []).forEach((c) => {
+        const g = extractGroupAndItem(c.label).group;
+        if (g) set.add(g);
+      });
+      return [...set].sort((a, b) => {
+        const rA = getGroupRank(a);
+        const rB = getGroupRank(b);
+        if (rA !== rB) return rA - rB;
+        return a.localeCompare(b, 'ko');
+      });
     }
 
     function getGroupRank(groupName) {
@@ -871,8 +904,8 @@ function getOrCreateSheet_() {
       return idx === -1 ? 99 : idx;
     }
 
-    function renderCategoryBadge(labelOrGroup) {
-      const text = String(labelOrGroup || '[기타 지출]');
+    function renderGroupBadge(groupName) {
+      const text = String(groupName || '[기타 지출]');
       let style = 'bg-slate-100 text-slate-700 border-slate-300';
       if (text.startsWith('[구독]')) {
         style = 'bg-rose-50 text-[#b91c1c] border-rose-200';
@@ -884,6 +917,35 @@ function getOrCreateSheet_() {
         style = 'bg-blue-50 text-[#1d4ed8] border-blue-200';
       }
       return `<span class="inline-flex items-center text-xs font-normal px-2 py-0.5 rounded-md border ${style}">${escapeHtml(text)}</span>`;
+    }
+
+    function appendGroupedCategoryOptions(selectEl, sortedCats, selectedId) {
+      if (!selectEl) return;
+      const groups = [];
+      const mapByGroup = new Map();
+
+      sortedCats.forEach((c) => {
+        const parsed = extractGroupAndItem(c.label);
+        if (!mapByGroup.has(parsed.group)) {
+          const arr = [];
+          mapByGroup.set(parsed.group, arr);
+          groups.push({ group: parsed.group, items: arr });
+        }
+        mapByGroup.get(parsed.group).push({ cat: c, parsed });
+      });
+
+      groups.forEach(({ group, items }) => {
+        const og = document.createElement('optgroup');
+        og.label = group;
+        items.forEach(({ cat, parsed }) => {
+          const opt = document.createElement('option');
+          opt.value = cat.id;
+          opt.textContent = parsed.category;
+          if (cat.id === selectedId) opt.selected = true;
+          og.appendChild(opt);
+        });
+        selectEl.appendChild(og);
+      });
     }
 
     function createDefaultCategories(withSampleBudgets = false) {
@@ -1044,7 +1106,7 @@ function getOrCreateSheet_() {
       }
       const rawName = String(rawTx?.category || '').trim();
       if (!rawName) return fallbackId;
-      const exact = catsList.find((c) => c.label === rawName || extractGroupAndItem(c.label).formatted === rawName);
+      const exact = catsList.find((c) => c.label === rawName || extractGroupAndItem(c.label).formatted === rawName || extractGroupAndItem(c.label).category === rawName);
       if (exact) return exact.id;
       const byGroup = catsList.find((c) => extractGroupAndItem(c.label).group === extractGroupAndItem(rawName).group);
       return byGroup ? byGroup.id : fallbackId;
@@ -1570,49 +1632,25 @@ function getOrCreateSheet_() {
       const curExp = preferredCatId || expSel?.value || sortedCats[0]?.id || '';
       if (expSel) {
         expSel.innerHTML = '';
-        sortedCats.forEach((c) => {
-          const opt = document.createElement('option');
-          opt.value = c.id;
-          opt.textContent = extractGroupAndItem(c.label).formatted;
-          if (c.id === curExp) opt.selected = true;
-          expSel.appendChild(opt);
-        });
+        appendGroupedCategoryOptions(expSel, sortedCats, curExp);
       }
 
       if (editSel) {
         const curEdit = editSel.value || curExp;
         editSel.innerHTML = '';
-        sortedCats.forEach((c) => {
-          const opt = document.createElement('option');
-          opt.value = c.id;
-          opt.textContent = extractGroupAndItem(c.label).formatted;
-          if (c.id === curEdit) opt.selected = true;
-          editSel.appendChild(opt);
-        });
+        appendGroupedCategoryOptions(editSel, sortedCats, curEdit);
       }
 
       if (filterSel) {
         const curFilter = filterSel.value || 'ALL';
         filterSel.innerHTML = '<option value="ALL">전체 카테고리</option>';
-        sortedCats.forEach((c) => {
-          const opt = document.createElement('option');
-          opt.value = c.id;
-          opt.textContent = extractGroupAndItem(c.label).formatted;
-          if (c.id === curFilter) opt.selected = true;
-          filterSel.appendChild(opt);
-        });
+        appendGroupedCategoryOptions(filterSel, sortedCats, curFilter);
       }
 
       if (compareSel) {
         const curCompare = compareSel.value || 'ALL';
         compareSel.innerHTML = '<option value="ALL">전체 합계</option>';
-        sortedCats.forEach((c) => {
-          const opt = document.createElement('option');
-          opt.value = c.id;
-          opt.textContent = extractGroupAndItem(c.label).formatted;
-          if (c.id === curCompare) opt.selected = true;
-          compareSel.appendChild(opt);
-        });
+        appendGroupedCategoryOptions(compareSel, sortedCats, curCompare);
       }
     }
 
@@ -1646,7 +1684,7 @@ function getOrCreateSheet_() {
         } else {
           collapsedEl.innerHTML = `<ul class="space-y-1.5">${alerts.map((a) => `
             <li class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white border border-slate-200 px-3 py-2">
-              <span class="font-medium text-slate-900">${escapeHtml(a.parsed.formatted)}</span>
+              <span class="inline-flex items-center gap-1.5 font-medium text-slate-900">${renderGroupBadge(a.parsed.group)}<span>${escapeHtml(a.parsed.category)}</span></span>
               <span class="tabular-nums text-slate-700">지출 ${formatKRW(a.spent)} / 예산 ${formatKRW(a.budget)} (${formatKRW(a.remaining)})</span>
             </li>
           `).join('')}</ul>`;
@@ -1654,22 +1692,61 @@ function getOrCreateSheet_() {
       }
 
       tbody.innerHTML = '';
-      rowsData.forEach(({ cat, parsed, budget, spent, remaining, remPct, status }) => {
-        const tr = document.createElement('tr');
-        tr.className = `hover:bg-slate-50/80 transition ${status.rowClass}`;
-        tr.innerHTML = `
-          <td class="py-2 px-3.5 whitespace-nowrap">${renderCategoryBadge(parsed.formatted)}</td>
-          <td class="py-2 px-3.5 text-right whitespace-nowrap">
-            <input type="number" min="0" step="1000" value="${budget}" data-budget-cat-id="${escapeHtml(cat.id)}" aria-label="${escapeHtml(parsed.formatted)} 예산" class="w-28 text-right font-normal text-slate-900 tabular-nums bg-slate-50 hover:bg-white focus:bg-white border border-slate-300 rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
+      const groupedBuckets = [];
+      const bucketMap = new Map();
+      rowsData.forEach((item) => {
+        const g = item.parsed.group;
+        if (!bucketMap.has(g)) {
+          const b = { group: g, items: [] };
+          bucketMap.set(g, b);
+          groupedBuckets.push(b);
+        }
+        bucketMap.get(g).items.push(item);
+      });
+
+      groupedBuckets.forEach((bucket) => {
+        const gBudget = bucket.items.reduce((s, r) => s + r.budget, 0);
+        const gSpent = bucket.items.reduce((s, r) => s + r.spent, 0);
+        const gRemaining = gBudget - gSpent;
+        const gRemPct = gBudget > 0 ? (gRemaining / gBudget) * 100 : (gRemaining < 0 ? -100 : 0);
+        const gStatus = getStatusInfo(gBudget, gRemaining);
+
+        const groupHeaderTr = document.createElement('tr');
+        groupHeaderTr.className = 'bg-slate-100/80 border-y border-slate-200';
+        groupHeaderTr.innerHTML = `
+          <td class="py-2 px-3.5 whitespace-nowrap">
+            <div class="inline-flex items-center gap-2">
+              ${renderGroupBadge(bucket.group)}
+              <span class="text-[11px] text-slate-500 tabular-nums">${bucket.items.length}개</span>
+            </div>
           </td>
-          <td class="py-2 px-3.5 text-right font-normal text-slate-800 tabular-nums whitespace-nowrap">${formatKRW(spent)}</td>
-          <td class="py-2 px-3.5 text-right font-normal tabular-nums whitespace-nowrap ${remaining < 0 ? 'text-[#b91c1c]' : 'text-slate-900'}">${formatKRW(remaining)}</td>
-          <td class="py-2 px-3.5 text-right font-normal tabular-nums whitespace-nowrap ${status.pctTextClass}">${remPct.toFixed(1)}%</td>
+          <td class="py-2 px-3.5 text-right font-medium text-slate-800 tabular-nums whitespace-nowrap">${formatKRW(gBudget)}</td>
+          <td class="py-2 px-3.5 text-right font-medium text-slate-800 tabular-nums whitespace-nowrap">${formatKRW(gSpent)}</td>
+          <td class="py-2 px-3.5 text-right font-medium tabular-nums whitespace-nowrap ${gRemaining < 0 ? 'text-[#b91c1c]' : 'text-slate-900'}">${formatKRW(gRemaining)}</td>
+          <td class="py-2 px-3.5 text-right font-medium tabular-nums whitespace-nowrap ${gStatus.pctTextClass}">${gRemPct.toFixed(1)}%</td>
           <td class="py-2 px-3.5 text-center whitespace-nowrap">
-            <span class="inline-flex items-center text-xs font-normal px-2 py-0.5 rounded-full border ${status.badgeClass}">${escapeHtml(status.label)}</span>
+            <span class="inline-flex items-center text-xs font-normal px-2 py-0.5 rounded-full border ${gStatus.badgeClass}">${escapeHtml(gStatus.label)}</span>
           </td>
         `;
-        tbody.appendChild(tr);
+        tbody.appendChild(groupHeaderTr);
+
+        bucket.items.forEach(({ cat, parsed, budget, spent, remaining, remPct, status }) => {
+          const tr = document.createElement('tr');
+          tr.className = `hover:bg-slate-50/80 transition ${status.rowClass}`;
+          tr.innerHTML = `
+            <td class="py-2 pl-7 pr-3.5 whitespace-nowrap text-slate-800 font-normal">${escapeHtml(parsed.category)}</td>
+            <td class="py-2 px-3.5 text-right whitespace-nowrap">
+              <input type="number" min="0" step="1000" value="${budget}" data-budget-cat-id="${escapeHtml(cat.id)}" aria-label="${escapeHtml(parsed.formatted)} 예산" class="w-28 text-right font-normal text-slate-900 tabular-nums bg-slate-50 hover:bg-white focus:bg-white border border-slate-300 rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
+            </td>
+            <td class="py-2 px-3.5 text-right font-normal text-slate-800 tabular-nums whitespace-nowrap">${formatKRW(spent)}</td>
+            <td class="py-2 px-3.5 text-right font-normal tabular-nums whitespace-nowrap ${remaining < 0 ? 'text-[#b91c1c]' : 'text-slate-900'}">${formatKRW(remaining)}</td>
+            <td class="py-2 px-3.5 text-right font-normal tabular-nums whitespace-nowrap ${status.pctTextClass}">${remPct.toFixed(1)}%</td>
+            <td class="py-2 px-3.5 text-center whitespace-nowrap">
+              <span class="inline-flex items-center text-xs font-normal px-2 py-0.5 rounded-full border ${status.badgeClass}">${escapeHtml(status.label)}</span>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
       });
 
       tbody.querySelectorAll('[data-budget-cat-id]').forEach((inputEl) => {
@@ -1684,9 +1761,9 @@ function getOrCreateSheet_() {
       });
     }
 
-    function getCategoryLabelById(catId) {
+    function getCategoryPartsById(catId) {
       const found = appState.categories.find((c) => c.id === catId);
-      return found ? extractGroupAndItem(found.label).formatted : '[기타 지출] - 기타';
+      return found ? extractGroupAndItem(found.label) : { group: '[기타 지출]', category: '기타', formatted: '[기타 지출] 기타' };
     }
 
     function renderTransactionsTable(monthData) {
@@ -1713,7 +1790,8 @@ function getOrCreateSheet_() {
           if (catFilter && catFilter !== 'ALL' && tx.categoryId !== catFilter) return false;
           if (searchFilter) {
             const noteStr = String(tx.note || '').toLowerCase();
-            const catStr = getCategoryLabelById(tx.categoryId).toLowerCase();
+            const catParts = getCategoryPartsById(tx.categoryId);
+            const catStr = `${catParts.group} ${catParts.category}`.toLowerCase();
             if (!noteStr.includes(searchFilter) && !catStr.includes(searchFilter)) return false;
           }
           return true;
@@ -1756,16 +1834,18 @@ function getOrCreateSheet_() {
 
       tbody.innerHTML = '';
       if (pageItems.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-xs text-slate-400">표시할 지출 내역이 없습니다.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-xs text-slate-400">표시할 지출 내역이 없습니다.</td></tr>`;
         return;
       }
 
       pageItems.forEach((tx) => {
+        const catParts = getCategoryPartsById(tx.categoryId);
         const tr = document.createElement('tr');
         tr.className = 'hover:bg-slate-50/80 transition';
         tr.innerHTML = `
           <td class="py-2.5 px-3.5 text-slate-600 tabular-nums whitespace-nowrap">${escapeHtml(tx.date)}</td>
-          <td class="py-2.5 px-3.5 whitespace-nowrap">${renderCategoryBadge(getCategoryLabelById(tx.categoryId))}</td>
+          <td class="py-2.5 px-3.5 whitespace-nowrap">${renderGroupBadge(catParts.group)}</td>
+          <td class="py-2.5 px-3.5 text-slate-800 whitespace-nowrap">${escapeHtml(catParts.category)}</td>
           <td class="py-2.5 px-3.5 text-slate-900">${escapeHtml(tx.note)}</td>
           <td class="py-2.5 px-3.5 text-right font-normal text-slate-900 tabular-nums whitespace-nowrap">${formatKRW(tx.amount)}</td>
           <td class="py-2.5 px-3.5 text-right whitespace-nowrap">
@@ -1965,7 +2045,7 @@ function getOrCreateSheet_() {
         const tr = document.createElement('tr');
         tr.className = 'align-top hover:bg-slate-50/60';
         tr.innerHTML = `
-          <td class="py-2.5 px-3.5 whitespace-nowrap">${renderCategoryBadge(row.group)}</td>
+          <td class="py-2.5 px-3.5 whitespace-nowrap">${renderGroupBadge(row.group)}</td>
           <td class="py-2.5 px-3.5"><div class="flex flex-wrap items-center gap-1.5">${itemsHtml}${addBtn}</div></td>
           <td class="py-2.5 px-3.5 text-right font-medium text-slate-900 tabular-nums whitespace-nowrap">${formatKRW(subtotal)}</td>
         `;
@@ -2358,6 +2438,19 @@ function getOrCreateSheet_() {
     on('btn-sheet-push', 'click', () => pushToGoogleSheet(false));
 
     // 카테고리 추가 / 이름 변경 / 삭제
+    function populateGroupSelect(groupSel, selectedGroup) {
+      if (!groupSel) return;
+      const groups = getAllAvailableGroups();
+      groupSel.innerHTML = '';
+      groups.forEach((g) => {
+        const opt = document.createElement('option');
+        opt.value = g;
+        opt.textContent = g;
+        if (g === selectedGroup) opt.selected = true;
+        groupSel.appendChild(opt);
+      });
+    }
+
     function openCategoryMode(mode) {
       pendingDeleteCategoryId = null;
       setText('btn-delete-category', '카테고리 삭제');
@@ -2365,45 +2458,44 @@ function getOrCreateSheet_() {
       const bar = $('category-inline-bar');
       const labelEl = $('category-inline-label');
       const sel = $('category-target-select');
+      const groupSel = $('category-group-select');
       const input = $('category-inline-input');
       const confirmBtn = $('btn-confirm-category');
-      if (!bar || !sel || !input) return;
+      if (!bar || !sel || !groupSel || !input) return;
 
       const sorted = getSortedCategories();
       sel.innerHTML = '';
-      sorted.forEach((c) => {
-        const opt = document.createElement('option');
-        opt.value = c.id;
-        opt.textContent = extractGroupAndItem(c.label).formatted;
-        sel.appendChild(opt);
-      });
-      const currentExpId = $('exp-category')?.value;
-      if (currentExpId && sorted.some((c) => c.id === currentExpId)) {
-        sel.value = currentExpId;
-      }
+      appendGroupedCategoryOptions(sel, sorted, $('exp-category')?.value || sorted[0]?.id || '');
 
       bar.classList.remove('hidden');
       bar.classList.add('flex');
 
       if (mode === 'add') {
-        if (labelEl) labelEl.textContent = '새 항목:';
+        if (labelEl) labelEl.textContent = '새 카테고리:';
         sel.classList.add('hidden');
+        groupSel.classList.remove('hidden');
+        populateGroupSelect(groupSel, '[생활비]');
         input.classList.remove('hidden');
         input.value = '';
-        input.placeholder = '예: [생활비] 병원, [구독] 음악';
+        input.placeholder = '카테고리 이름 입력 (예: 병원, 간식)';
         if (confirmBtn) confirmBtn.textContent = '추가';
         input.focus();
       } else if (mode === 'rename') {
         if (labelEl) labelEl.textContent = '이름 변경:';
         sel.classList.remove('hidden');
+        groupSel.classList.remove('hidden');
         input.classList.remove('hidden');
         const chosen = sorted.find((c) => c.id === sel.value) || sorted[0];
-        input.value = chosen ? chosen.label : '';
+        const parsed = chosen ? extractGroupAndItem(chosen.label) : { group: '[기타 지출]', category: '' };
+        populateGroupSelect(groupSel, parsed.group);
+        input.value = parsed.category;
+        input.placeholder = '새 카테고리 이름 입력';
         if (confirmBtn) confirmBtn.textContent = '이름 변경';
         input.focus();
       } else if (mode === 'delete') {
         if (labelEl) labelEl.textContent = '삭제할 항목:';
         sel.classList.remove('hidden');
+        groupSel.classList.add('hidden');
         input.classList.add('hidden');
         if (confirmBtn) confirmBtn.textContent = '삭제';
         sel.focus();
@@ -2421,6 +2513,7 @@ function getOrCreateSheet_() {
 
     function applyCategoryMode() {
       const sel = $('category-target-select');
+      const groupSel = $('category-group-select');
       const input = $('category-inline-input');
 
       if (categoryEditMode === 'add') {
@@ -2429,10 +2522,10 @@ function getOrCreateSheet_() {
           showToast('카테고리 이름을 입력해 주세요.', 'error');
           return;
         }
-        const parsed = extractGroupAndItem(rawName);
+        const composed = composeGroupAndCategory(groupSel?.value, rawName);
         const newCat = {
           id: `cat_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
-          label: parsed.formatted,
+          label: composed.storedLabel,
           order: appState.categories.length,
           defaultBudget: 0
         };
@@ -2443,21 +2536,21 @@ function getOrCreateSheet_() {
         closeCategoryMode();
         saveState();
         recalculateAll();
-        showToast(`"${newCat.label}" 항목이 추가되었습니다.`, 'success');
+        showToast(`${composed.group} "${composed.category}" 카테고리가 추가되었습니다.`, 'success');
       } else if (categoryEditMode === 'rename') {
         const targetId = sel?.value;
         const rawName = String(input?.value || '').trim();
         const catObj = appState.categories.find((c) => c.id === targetId);
         if (!catObj || !rawName) {
-          showToast('변경할 항목과 새 이름을 입력해 주세요.', 'error');
+          showToast('변경할 항목과 새 카테고리 이름을 입력해 주세요.', 'error');
           return;
         }
-        const parsed = extractGroupAndItem(rawName);
-        catObj.label = parsed.formatted;
+        const composed = composeGroupAndCategory(groupSel?.value, rawName);
+        catObj.label = composed.storedLabel;
         closeCategoryMode();
         saveState();
         recalculateAll();
-        showToast(`"${catObj.label}"(으)로 이름이 변경되었습니다.`, 'success');
+        showToast(`${composed.group} "${composed.category}"(으)로 변경되었습니다.`, 'success');
       } else if (categoryEditMode === 'delete') {
         const targetId = sel?.value;
         if (appState.categories.length <= 1) {
@@ -2501,7 +2594,11 @@ function getOrCreateSheet_() {
       setText('btn-delete-category', '카테고리 삭제');
       if (categoryEditMode === 'rename') {
         const found = appState.categories.find((c) => c.id === e.target.value);
-        if (found && $('category-inline-input')) $('category-inline-input').value = found.label;
+        if (found) {
+          const parsed = extractGroupAndItem(found.label);
+          populateGroupSelect($('category-group-select'), parsed.group);
+          if ($('category-inline-input')) $('category-inline-input').value = parsed.category;
+        }
       }
     });
 
