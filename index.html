@@ -280,7 +280,7 @@
       <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="text-sm sm:text-base font-semibold text-slate-900">항목별 예산 현황</h2>
-          <p class="text-xs text-slate-500 mt-0.5">[구독]·[필수]·[취미]는 합산 표시되고, [생활비]·[기타 지출]은 개별 표시됩니다. 예산을 수정하면 즉시 재계산됩니다.</p>
+          <p class="text-xs text-slate-500 mt-0.5">예산 금액을 직접 수정하면 총 예산, 잔여 예산, 일평균 여유액이 즉시 재계산됩니다.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <div class="inline-flex items-center rounded-lg bg-slate-200/70 p-0.5 border border-slate-300/80" role="group" aria-label="항목별 예산 현황 보기 방식">
@@ -298,8 +298,10 @@
         </div>
       </div>
 
-      <div id="category-collapsed-summary" class="hidden p-4 bg-slate-50/50 space-y-2.5 text-xs"></div>
+      <!-- 접기 상태 안내 및 점검 항목 요약 -->
+      <div id="category-collapsed-summary" class="hidden p-4 bg-white space-y-3 text-xs"></div>
 
+      <!-- 표 보기 -->
       <div id="category-table-wrapper" class="overflow-x-auto">
         <table class="w-full text-left border-collapse text-xs">
           <thead>
@@ -316,17 +318,20 @@
         </table>
       </div>
 
+      <!-- 그래프 보기 (그룹별 색상 + 짧은 막대 높이) -->
       <div id="category-chart-wrapper" class="hidden p-4 space-y-3 bg-white">
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
-          <span>항목별 예산(100%) 대비 소진율 세로 막대그래프 · 좌우로 스크롤해 확인하세요</span>
-          <div class="flex items-center gap-3">
-            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-[#2563eb]"></span>여유</span>
-            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-amber-500"></span>주의(15% 이하)</span>
-            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-[#b91c1c]"></span>초과</span>
+          <span>항목별 예산(100%) 대비 소진율 막대그래프 · 그룹 색상 적용</span>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#e11d48]"></span>[구독]</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#eab308]"></span>[필수]</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#16a34a]"></span>[취미]</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#2563eb]"></span>[생활비]</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#64748b]"></span>[기타 지출]</span>
           </div>
         </div>
-        <div class="overflow-x-auto pb-2">
-          <div id="category-chart-body" class="min-w-max grid gap-4 items-end pt-4 px-3 pb-2 border-b border-slate-200 bg-slate-50/40 rounded-t-lg"></div>
+        <div class="overflow-x-auto pb-1">
+          <div id="category-chart-body" class="min-w-max grid gap-3.5 items-end pt-2 px-3 pb-2 border-b border-slate-200 bg-slate-50/40 rounded-t-lg"></div>
         </div>
       </div>
     </section>
@@ -398,12 +403,28 @@
       </div>
     </section>
 
-    <!-- 4. 지출 내역 목록 -->
+    <!-- 4. 지출 내역 목록 (페이지 이동 컨트롤을 위쪽 헤더/바에 배치) -->
     <section aria-label="지출 내역 목록" class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
-      <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
-        <div class="flex items-center gap-2.5">
-          <h2 class="text-sm sm:text-base font-semibold text-slate-900">지출 내역</h2>
-          <span id="tx-count-label" class="text-xs font-normal text-slate-500 tabular-nums">0건</span>
+      <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/70 flex flex-col gap-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <h2 class="text-sm sm:text-base font-semibold text-slate-900">지출 내역</h2>
+            <span id="tx-count-label" class="text-xs font-normal text-slate-500 tabular-nums">0건</span>
+          </div>
+
+          <!-- 상단 페이지 넘기기 바 -->
+          <div id="tx-pagination-bar" class="hidden items-center gap-2 text-xs">
+            <span id="tx-page-range-label" class="text-slate-500 tabular-nums">1–15 / 0건</span>
+            <div class="inline-flex items-center gap-1">
+              <button type="button" id="btn-tx-prev-page" class="font-normal text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:pointer-events-none border border-slate-300 rounded-lg px-2.5 py-1 transition cursor-pointer">
+                이전
+              </button>
+              <span id="tx-page-info" class="font-medium text-slate-800 tabular-nums px-2">1 / 1 페이지</span>
+              <button type="button" id="btn-tx-next-page" class="font-normal text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:pointer-events-none border border-slate-300 rounded-lg px-2.5 py-1 transition cursor-pointer">
+                다음
+              </button>
+            </div>
+          </div>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
@@ -434,19 +455,6 @@
           </thead>
           <tbody id="tx-table-body" class="divide-y divide-slate-100"></tbody>
         </table>
-      </div>
-
-      <div id="tx-pagination-bar" class="hidden px-4 py-2.5 border-t border-slate-200 bg-slate-50/60 flex-wrap items-center justify-between gap-2 text-xs">
-        <span id="tx-page-range-label" class="text-slate-500 tabular-nums">1–15 / 0건</span>
-        <div class="flex items-center gap-1.5">
-          <button type="button" id="btn-tx-prev-page" class="font-normal text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:pointer-events-none border border-slate-300 rounded-lg px-2.5 py-1 transition cursor-pointer">
-            이전
-          </button>
-          <span id="tx-page-info" class="font-normal text-slate-800 tabular-nums px-2">1 / 1 페이지</span>
-          <button type="button" id="btn-tx-next-page" class="font-normal text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:pointer-events-none border border-slate-300 rounded-lg px-2.5 py-1 transition cursor-pointer">
-            다음
-          </button>
-        </div>
       </div>
     </section>
 
@@ -921,26 +929,42 @@ function getOrCreateSheet_() {
       return MERGED_BUDGET_GROUPS.has(groupName);
     }
 
-    function getBudgetRowIdForCategory(cat) {
-      const parsed = extractGroupAndItem(cat.label);
-      if (isMergedBudgetGroup(parsed.group)) {
-        return `group_${parsed.group}`;
+    // 그룹별 컬러 팔레트: [구독] 빨강 / [필수] 노랑 / [취미] 초록 / [생활비] 파랑 / [기타 지출] 회색
+    function getGroupColorStyle(groupName) {
+      const text = String(groupName || '[기타 지출]');
+      if (text.startsWith('[구독]')) {
+        return {
+          badge: 'bg-rose-50 text-[#b91c1c] border-rose-200',
+          bar: 'bg-[#e11d48]'
+        };
       }
-      return cat.id;
+      if (text.startsWith('[필수]')) {
+        return {
+          badge: 'bg-amber-50 text-amber-800 border-amber-200',
+          bar: 'bg-[#eab308]'
+        };
+      }
+      if (text.startsWith('[취미]')) {
+        return {
+          badge: 'bg-emerald-50 text-[#15803d] border-emerald-200',
+          bar: 'bg-[#16a34a]'
+        };
+      }
+      if (text.startsWith('[생활비]')) {
+        return {
+          badge: 'bg-blue-50 text-[#1d4ed8] border-blue-200',
+          bar: 'bg-[#2563eb]'
+        };
+      }
+      return {
+        badge: 'bg-slate-100 text-slate-700 border-slate-300',
+        bar: 'bg-[#64748b]'
+      };
     }
 
     function renderGroupBadge(groupName) {
       const text = String(groupName || '[기타 지출]');
-      let style = 'bg-slate-100 text-slate-700 border-slate-300';
-      if (text.startsWith('[구독]')) {
-        style = 'bg-rose-50 text-[#b91c1c] border-rose-200';
-      } else if (text.startsWith('[필수]')) {
-        style = 'bg-amber-50 text-amber-800 border-amber-200';
-      } else if (text.startsWith('[취미]')) {
-        style = 'bg-emerald-50 text-[#15803d] border-emerald-200';
-      } else if (text.startsWith('[생활비]')) {
-        style = 'bg-blue-50 text-[#1d4ed8] border-blue-200';
-      }
+      const style = getGroupColorStyle(text).badge;
       return `<span class="inline-flex items-center text-xs font-normal px-2 py-0.5 rounded-md border ${style}">${escapeHtml(text)}</span>`;
     }
 
@@ -984,7 +1008,6 @@ function getOrCreateSheet_() {
       });
     }
 
-    // 예산 현황 표시 행 목록: [구독], [필수], [취미]는 그룹 합산 1행, [생활비], [기타 지출]은 개별 행
     function getBudgetDisplayItems() {
       const sortedCats = getSortedCategories();
       const result = [];
@@ -1162,7 +1185,6 @@ function getOrCreateSheet_() {
       const budgetsById = {};
       const rawBudgets = rawMonth?.budgetsById || rawMonth?.budgets || {};
 
-      // 구버전/병합 예산 키([구독], [필수], [취미], [기타 지출])가 있으면 그룹 첫 카테고리에 우선 매핑
       const groupBudgetPool = {};
       Object.keys(rawBudgets).forEach((k) => {
         const val = Math.max(0, Number(rawBudgets[k]) || 0);
@@ -1645,7 +1667,6 @@ function getOrCreateSheet_() {
         }
       });
 
-      // 항목별 예산 현황 표시 행(rowId) 기준 예산 및 누적 지출 합계
       const budgetByRowId = {};
       const spentByRowId = {};
       getBudgetDisplayItems().forEach((item) => {
@@ -1682,7 +1703,6 @@ function getOrCreateSheet_() {
           label: '초과',
           badgeClass: 'bg-rose-50 text-[#b91c1c] border-rose-200',
           pctTextClass: 'text-[#b91c1c]',
-          barClass: 'bg-[#b91c1c]',
           rowClass: 'bg-rose-50/30'
         };
       }
@@ -1691,7 +1711,6 @@ function getOrCreateSheet_() {
           label: '예산 0원',
           badgeClass: 'bg-slate-100 text-slate-600 border-slate-200',
           pctTextClass: 'text-slate-500',
-          barClass: 'bg-slate-400',
           rowClass: ''
         };
       }
@@ -1701,7 +1720,6 @@ function getOrCreateSheet_() {
           label: '주의',
           badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
           pctTextClass: 'text-amber-700',
-          barClass: 'bg-amber-500',
           rowClass: 'bg-amber-50/20'
         };
       }
@@ -1709,7 +1727,6 @@ function getOrCreateSheet_() {
         label: '여유',
         badgeClass: 'bg-emerald-50 text-[#15803d] border-emerald-200',
         pctTextClass: 'text-[#15803d]',
-        barClass: 'bg-[#2563eb]',
         rowClass: ''
       };
     }
@@ -1721,7 +1738,6 @@ function getOrCreateSheet_() {
       const filterSel = $('filter-category');
       const compareSel = $('compare-category-select');
 
-      // 1. 빠른 지출 입력 & 수정 모달: 세부 카테고리 단위
       const curExp = preferredCatId || expSel?.value || sortedCats[0]?.id || '';
       if (expSel) {
         expSel.innerHTML = '';
@@ -1746,7 +1762,6 @@ function getOrCreateSheet_() {
         });
       }
 
-      // 2. 지출 내역 필터: 세부 카테고리 단위
       if (filterSel) {
         const curFilter = filterSel.value || 'ALL';
         filterSel.innerHTML = '<option value="ALL">전체 카테고리</option>';
@@ -1759,7 +1774,6 @@ function getOrCreateSheet_() {
         });
       }
 
-      // 3. 월별 항목 비교: '항목별 예산 현황'의 표시 단위([구독],[필수],[취미] 합산 + [생활비],[기타 지출] 개별)
       if (compareSel) {
         const curCompare = compareSel.value || 'ALL';
         compareSel.innerHTML = '<option value="ALL">전체 합계</option>';
@@ -1797,33 +1811,32 @@ function getOrCreateSheet_() {
       chartBody.innerHTML = '';
       if (rowsData.length === 0) {
         chartBody.style.gridTemplateColumns = '1fr';
-        chartBody.innerHTML = `<div class="py-6 text-center text-xs text-slate-400">표시할 항목이 없습니다.</div>`;
+        chartBody.innerHTML = `<div class="py-4 text-center text-xs text-slate-400">표시할 항목이 없습니다.</div>`;
         return;
       }
 
-      chartBody.style.gridTemplateColumns = `repeat(${rowsData.length}, minmax(112px, 1fr))`;
+      chartBody.style.gridTemplateColumns = `repeat(${rowsData.length}, minmax(104px, 1fr))`;
 
       rowsData.forEach(({ item, budget, spent, remaining, remPct, status }) => {
         const spentRate = budget > 0 ? (spent / budget) * 100 : (spent > 0 ? 100 : 0);
-        const barHeightPct = spent > 0
-          ? Math.min(100, Math.max(3, spentRate))
-          : 0;
+        const barHeightPct = spent > 0 ? Math.min(100, Math.max(4, spentRate)) : 0;
         const parsed = extractGroupAndItem(item.label);
         const titleText = item.isGroup ? item.group : parsed.category;
         const subText = item.isGroup ? '합산 항목' : parsed.group;
+        const barColorClass = getGroupColorStyle(item.group).bar;
 
         const col = document.createElement('div');
-        col.className = 'flex flex-col items-center gap-2 pt-1 px-1';
+        col.className = 'flex flex-col items-center gap-1.5 pt-1 px-1';
         col.innerHTML = `
-          <div class="text-xs font-medium tabular-nums ${spentRate > 100 ? 'text-[#b91c1c]' : 'text-slate-800'}">${spentRate.toFixed(1)}%</div>
-          <div class="relative w-11 sm:w-12 h-48 rounded-t-md bg-slate-200/80 border border-slate-200 flex items-end overflow-hidden" title="${escapeHtml(item.label)} · 소진율 ${spentRate.toFixed(1)}% (지출 ${formatKRW(spent)} / 예산 ${formatKRW(budget)} · 잔여 ${formatKRW(remaining)}, 남은 비율 ${remPct.toFixed(1)}%)">
-            <div class="w-full rounded-t-xs transition-all duration-300 ${status.barClass}" style="height: ${barHeightPct.toFixed(1)}%;"></div>
+          <div class="text-[11px] font-medium tabular-nums ${spentRate > 100 ? 'text-[#b91c1c]' : 'text-slate-800'}">${spentRate.toFixed(1)}%</div>
+          <div class="relative w-10 h-28 rounded-t-md bg-slate-200/80 border border-slate-200 flex items-end overflow-hidden" title="${escapeHtml(item.label)} · 소진율 ${spentRate.toFixed(1)}% (지출 ${formatKRW(spent)} / 예산 ${formatKRW(budget)} · 잔여 ${formatKRW(remaining)}, 남은 비율 ${remPct.toFixed(1)}%)">
+            <div class="w-full rounded-t-xs transition-all duration-300 ${barColorClass}" style="height: ${barHeightPct.toFixed(1)}%;"></div>
           </div>
-          <div class="w-full text-center space-y-1 pt-1">
+          <div class="w-full text-center space-y-0.5 pt-0.5">
             <div class="text-xs font-medium text-slate-900 truncate" title="${escapeHtml(item.label)}">${escapeHtml(titleText)}</div>
             <div class="text-[11px] text-slate-500 truncate">${escapeHtml(subText)}</div>
-            <div class="text-xs text-slate-800 tabular-nums">${formatKRW(spent)}</div>
-            <div class="text-[11px] text-slate-500 tabular-nums">/ ${formatKRW(budget)}</div>
+            <div class="text-[11px] text-slate-800 tabular-nums">${formatKRW(spent)}</div>
+            <div class="text-[11px] text-slate-400 tabular-nums">/ ${formatKRW(budget)}</div>
             <div class="pt-0.5">
               <span class="inline-flex items-center text-[11px] font-normal px-2 py-0.5 rounded-full border ${status.badgeClass}">${escapeHtml(status.label)}</span>
             </div>
@@ -1855,23 +1868,52 @@ function getOrCreateSheet_() {
         const budget = Math.max(0, Number(metrics?.budgetByRowId?.[item.rowId]) || 0);
         const spent = Math.max(0, Number(metrics?.spentByRowId?.[item.rowId]) || 0);
         const remaining = budget - spent;
+        const spentRate = budget > 0 ? (spent / budget) * 100 : (spent > 0 ? 100 : 0);
         const remPct = budget > 0 ? (remaining / budget) * 100 : (remaining < 0 ? -100 : 0);
         const status = getStatusInfo(budget, remaining);
-        return { item, budget, spent, remaining, remPct, status };
+        return { item, budget, spent, remaining, spentRate, remPct, status };
       });
 
       if (isCategoryTableCollapsed && collapsedEl) {
         const alerts = rowsData.filter((r) => r.status.label === '주의' || r.status.label === '초과');
-        if (alerts.length === 0) {
-          collapsedEl.innerHTML = `<div class="rounded-lg border border-emerald-200 bg-emerald-50/70 px-3.5 py-3 text-emerald-900">현재 '주의' 또는 '초과' 상태인 항목이 없습니다.</div>`;
-        } else {
-          collapsedEl.innerHTML = `<ul class="space-y-1.5">${alerts.map((a) => `
-            <li class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white border border-slate-200 px-3 py-2">
-              <span class="font-medium text-slate-900">${renderSplitCategoryLabel(a.item.label)}</span>
-              <span class="tabular-nums text-slate-700">지출 ${formatKRW(a.spent)} / 예산 ${formatKRW(a.budget)} (${formatKRW(a.remaining)})</span>
-            </li>
-          `).join('')}</ul>`;
-        }
+        const overCount = alerts.filter((r) => r.status.label === '초과').length;
+        const warnCount = alerts.filter((r) => r.status.label === '주의').length;
+
+        const breakdownParts = [];
+        if (overCount > 0) breakdownParts.push(`초과 ${overCount}건`);
+        if (warnCount > 0) breakdownParts.push(`주의 ${warnCount}건`);
+        const breakdownSuffix = breakdownParts.length > 0 ? `(${breakdownParts.join(', ')})` : '';
+
+        const introHtml = alerts.length === 0
+          ? `<p class="text-slate-700 leading-relaxed">현재 예산 현황이 접혀 있으며, 점검이 필요한 항목은 <strong class="font-semibold text-slate-900">총 0개</strong>입니다. 모든 항목이 여유 상태입니다.</p>`
+          : `<p class="text-slate-700 leading-relaxed">현재 예산 현황이 접혀 있으며, 점검이 필요한 항목은 <strong class="font-semibold text-slate-900">총 ${alerts.length}개</strong>${escapeHtml(breakdownSuffix)}입니다.</p>`;
+
+        const cardsHtml = alerts.length === 0
+          ? ''
+          : `<div class="space-y-2">${alerts.map((a) => {
+              const deltaText = a.remaining < 0
+                ? `<span class="font-medium text-[#b91c1c]">(${formatKRW(Math.abs(a.remaining))} 초과)</span>`
+                : `<span class="font-medium text-amber-800">(${formatKRW(a.remaining)} 남음)</span>`;
+              return `
+                <div class="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 space-y-1.5 shadow-2xs">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                      <span class="inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full border ${a.status.badgeClass}">${escapeHtml(a.status.label)}</span>
+                      <span class="text-sm font-medium text-slate-900">${escapeHtml(a.item.label)}</span>
+                    </div>
+                    <div class="text-xs tabular-nums text-slate-600">
+                      소진 <strong class="font-semibold ${a.status.pctTextClass}">${a.spentRate.toFixed(1)}%</strong> · 남은 비율 <strong class="font-semibold ${a.status.pctTextClass}">${a.remPct.toFixed(1)}%</strong>
+                    </div>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-1.5 text-xs text-slate-700 tabular-nums">
+                    <span>지출 ${formatKRW(a.spent)} / 예산 ${formatKRW(a.budget)}</span>
+                    ${deltaText}
+                  </div>
+                </div>
+              `;
+            }).join('')}</div>`;
+
+        collapsedEl.innerHTML = `${introHtml}${cardsHtml}`;
       }
 
       tbody.innerHTML = '';
@@ -1902,7 +1944,6 @@ function getOrCreateSheet_() {
           const newVal = Math.max(0, Number(e.currentTarget.value) || 0);
           const curMonth = getCurrentMonth();
 
-          // 그룹 행([구독]/[필수]/[취미])이면 첫 카테고리에 합산 예산 반영, 나머지 멤버는 0으로 정리
           if (targetItem.isGroup && targetItem.memberCatIds.length > 0) {
             targetItem.memberCatIds.forEach((cId, idx) => {
               curMonth.budgetsById[cId] = idx === 0 ? newVal : 0;
