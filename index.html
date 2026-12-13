@@ -414,7 +414,7 @@
 
           <!-- 상단 페이지 넘기기 바 -->
           <div id="tx-pagination-bar" class="hidden items-center gap-2 text-xs">
-            <span id="tx-page-range-label" class="text-slate-500 tabular-nums">1–15 / 0건</span>
+            <span id="tx-page-range-label" class="text-slate-500 tabular-nums">1–10 / 0건</span>
             <div class="inline-flex items-center gap-1">
               <button type="button" id="btn-tx-prev-page" class="font-normal text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:pointer-events-none border border-slate-300 rounded-lg px-2.5 py-1 transition cursor-pointer">
                 이전
@@ -636,14 +636,14 @@
     </div>
   </div>
 
-  <!-- 지출 내역 수정 모달 -->
-  <div id="edit-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/40 backdrop-blur-[1px] p-4">
-    <div class="bg-white border border-slate-200 rounded-xl shadow-xl max-w-md w-full p-4 sm:p-5 space-y-4">
+  <!-- 지출 내역 수정 모달 (미니 계산기 + 빠른 금액 더하기 포함) -->
+  <div id="edit-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/40 backdrop-blur-[1px] p-4 overflow-y-auto">
+    <div class="bg-white border border-slate-200 rounded-xl shadow-xl max-w-md w-full p-4 sm:p-5 space-y-3.5 my-auto">
       <div class="flex items-center justify-between">
         <h3 class="text-sm sm:text-base font-semibold text-slate-900">지출 내역 수정</h3>
         <button type="button" id="btn-cancel-edit" class="text-slate-400 hover:text-slate-700 text-sm font-medium px-1.5 py-0.5 cursor-pointer">✕</button>
       </div>
-      <form id="edit-form" class="space-y-3 text-xs sm:text-sm">
+      <form id="edit-form" class="space-y-3 text-xs">
         <input type="hidden" id="edit-id" />
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div>
@@ -660,14 +660,64 @@
           <input type="text" id="edit-note" required class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
         </div>
         <div>
-          <label for="edit-amount" class="block text-xs font-normal text-slate-600 mb-1">금액 (원)</label>
-          <input type="number" id="edit-amount" min="1" step="1" required class="w-full tabular-nums bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-900 font-normal focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <label for="edit-amount" class="block text-xs font-normal text-slate-600">금액 (원)</label>
+            <button type="button" id="btn-toggle-edit-calc" class="text-[11px] font-medium text-[#2563eb] hover:text-blue-800 cursor-pointer">
+              계산기 접기
+            </button>
+          </div>
+          <input type="number" id="edit-amount" min="1" step="1" required class="w-full tabular-nums bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-900 font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
+
+          <!-- 계산기 & 빠른 금액 더하기 패널 -->
+          <div id="edit-calc-panel" class="mt-2 bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-2">
+            <!-- 빠른 금액 더하기 -->
+            <div class="flex flex-wrap items-center gap-1">
+              <span class="text-[11px] text-slate-500 mr-0.5">더하기:</span>
+              <button type="button" data-edit-quick="1000" class="edit-quick-amt text-[11px] font-normal bg-white hover:bg-blue-50 text-slate-700 hover:text-[#2563eb] border border-slate-200 rounded-md px-2 py-0.5 tabular-nums transition cursor-pointer">+1,000</button>
+              <button type="button" data-edit-quick="5000" class="edit-quick-amt text-[11px] font-normal bg-white hover:bg-blue-50 text-slate-700 hover:text-[#2563eb] border border-slate-200 rounded-md px-2 py-0.5 tabular-nums transition cursor-pointer">+5,000</button>
+              <button type="button" data-edit-quick="10000" class="edit-quick-amt text-[11px] font-normal bg-white hover:bg-blue-50 text-slate-700 hover:text-[#2563eb] border border-slate-200 rounded-md px-2 py-0.5 tabular-nums transition cursor-pointer">+10,000</button>
+              <button type="button" data-edit-quick="50000" class="edit-quick-amt text-[11px] font-normal bg-white hover:bg-blue-50 text-slate-700 hover:text-[#2563eb] border border-slate-200 rounded-md px-2 py-0.5 tabular-nums transition cursor-pointer">+50,000</button>
+            </div>
+
+            <!-- 수식 디스플레이 -->
+            <div class="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2">
+              <span id="edit-calc-expr" class="text-xs text-slate-800 font-mono tabular-nums truncate">0</span>
+              <span id="edit-calc-preview" class="text-[11px] text-[#2563eb] font-medium tabular-nums shrink-0">= ₩0</span>
+            </div>
+
+            <!-- 키패드 (4열 그리드) -->
+            <div class="grid grid-cols-4 gap-1 text-xs tabular-nums">
+              <button type="button" data-calc-action="clear" class="calc-key py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-[#b91c1c] font-medium border border-rose-200 cursor-pointer">C</button>
+              <button type="button" data-calc-action="back" class="calc-key py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 cursor-pointer">⌫</button>
+              <button type="button" data-calc-val="00" class="calc-key py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-800 border border-slate-200 cursor-pointer">00</button>
+              <button type="button" data-calc-op="/" class="calc-key py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#2563eb] font-medium border border-blue-200 cursor-pointer">÷</button>
+
+              <button type="button" data-calc-val="7" class="calc-key py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-900 border border-slate-200 cursor-pointer">7</button>
+              <button type="button" data-calc-val="8" class="calc-key py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-900 border border-slate-200 cursor-pointer">8</button>
+              <button type="button" data-calc-val="9" class="calc-key py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-900 border border-slate-200 cursor-pointer">9</button>
+              <button type="button" data-calc-op="*" class="calc-key py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#2563eb] font-medium border border-blue-200 cursor-pointer">×</button>
+
+              <button type="button" data-calc-val="4" class="calc-key py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-900 border border-slate-200 cursor-pointer">4</button>
+              <button type="button" data-calc-val="5" class="calc-key py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-900 border border-slate-200 cursor-pointer">5</button>
+              <button type="button" data-calc-val="6" class="calc-key py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-900 border border-slate-200 cursor-pointer">6</button>
+              <button type="button" data-calc-op="-" class="calc-key py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#2563eb] font-medium border border-blue-200 cursor-pointer">−</button>
+
+              <button type="button" data-calc-val="1" class="calc-key py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-900 border border-slate-200 cursor-pointer">1</button>
+              <button type="button" data-calc-val="2" class="calc-key py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-900 border border-slate-200 cursor-pointer">2</button>
+              <button type="button" data-calc-val="3" class="calc-key py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-900 border border-slate-200 cursor-pointer">3</button>
+              <button type="button" data-calc-op="+" class="calc-key py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#2563eb] font-medium border border-blue-200 cursor-pointer">+</button>
+
+              <button type="button" data-calc-val="0" class="calc-key col-span-2 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-900 border border-slate-200 cursor-pointer">0</button>
+              <button type="button" data-calc-action="eval" class="calc-key col-span-2 py-1.5 rounded-lg bg-[#2563eb] hover:bg-blue-700 text-white font-medium cursor-pointer">= 금액에 적용</button>
+            </div>
+          </div>
         </div>
+
         <div>
           <label for="edit-created-at" class="block text-xs font-normal text-slate-600 mb-1">입력 타임스탬프 (선택)</label>
           <input type="datetime-local" id="edit-created-at" step="1" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 tabular-nums focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
         </div>
-        <div class="flex items-center justify-end gap-2 pt-2">
+        <div class="flex items-center justify-end gap-2 pt-1.5">
           <button type="button" id="btn-cancel-edit-2" class="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 font-normal cursor-pointer">취소</button>
           <button type="submit" class="px-4 py-1.5 rounded-lg bg-[#2563eb] hover:bg-blue-700 text-white font-medium shadow-sm cursor-pointer">저장</button>
         </div>
@@ -1299,6 +1349,152 @@ function getOrCreateSheet_() {
     let deleteCategoryTimer = null;
     let pendingDeleteMonthKey = null;
     let deleteMonthTimer = null;
+
+    // 수정 모달 계산기 상태
+    let calcExpr = '0';
+    let isCalcCollapsed = false;
+
+    function evaluateArithmeticExpression(exprStr) {
+      const cleaned = String(exprStr || '')
+        .replace(/×/g, '*')
+        .replace(/÷/g, '/')
+        .replace(/−/g, '-')
+        .replace(/,/g, '')
+        .trim();
+      if (!cleaned) return { ok: false, value: 0, error: '' };
+      if (!/^[0-9+\-*/().\s]+$/.test(cleaned)) {
+        return { ok: false, value: 0, error: '잘못된 문자' };
+      }
+
+      const tokens = [];
+      let numBuf = '';
+      for (let i = 0; i < cleaned.length; i += 1) {
+        const ch = cleaned[i];
+        if (/\s/.test(ch)) continue;
+        if (/[0-9.]/.test(ch)) {
+          numBuf += ch;
+          continue;
+        }
+        if (numBuf) {
+          const parsedNum = Number(numBuf);
+          if (!Number.isFinite(parsedNum)) return { ok: false, value: 0, error: '숫자 오류' };
+          tokens.push({ type: 'num', value: parsedNum });
+          numBuf = '';
+        }
+        if ('+-*/()'.includes(ch)) {
+          const prev = tokens[tokens.length - 1];
+          const isUnaryMinus = ch === '-' && (!prev || prev.type === 'op' || prev.value === '(');
+          if (isUnaryMinus) {
+            tokens.push({ type: 'num', value: 0 });
+            tokens.push({ type: 'op', value: '-' });
+          } else {
+            tokens.push({ type: 'op', value: ch });
+          }
+        }
+      }
+      if (numBuf) {
+        const parsedNum = Number(numBuf);
+        if (!Number.isFinite(parsedNum)) return { ok: false, value: 0, error: '숫자 오류' };
+        tokens.push({ type: 'num', value: parsedNum });
+      }
+      if (tokens.length === 0) return { ok: false, value: 0, error: '' };
+
+      // 끝이 연산자면 trailing 연산자 제외하고 임시 계산
+      const working = [...tokens];
+      while (working.length > 0 && working[working.length - 1].type === 'op' && working[working.length - 1].value !== ')') {
+        working.pop();
+      }
+      if (working.length === 0) return { ok: false, value: 0, error: '' };
+
+      // Shunting-yard 알고리즘
+      const output = [];
+      const ops = [];
+      const prec = { '+': 1, '-': 1, '*': 2, '/': 2 };
+
+      for (const tk of working) {
+        if (tk.type === 'num') {
+          output.push(tk.value);
+        } else if (tk.value === '(') {
+          ops.push(tk.value);
+        } else if (tk.value === ')') {
+          while (ops.length > 0 && ops[ops.length - 1] !== '(') {
+            output.push(ops.pop());
+          }
+          if (ops[ops.length - 1] === '(') ops.pop();
+        } else {
+          while (ops.length > 0 && ops[ops.length - 1] !== '(' && (prec[ops[ops.length - 1]] || 0) >= (prec[tk.value] || 0)) {
+            output.push(ops.pop());
+          }
+          ops.push(tk.value);
+        }
+      }
+      while (ops.length > 0) {
+        const popOp = ops.pop();
+        if (popOp !== '(') output.push(popOp);
+      }
+
+      const stack = [];
+      for (const item of output) {
+        if (typeof item === 'number') {
+          stack.push(item);
+        } else {
+          const b = stack.pop();
+          const a = stack.pop();
+          if (a === undefined || b === undefined) return { ok: false, value: 0, error: '수식 오류' };
+          if (item === '+') stack.push(a + b);
+          else if (item === '-') stack.push(a - b);
+          else if (item === '*') stack.push(a * b);
+          else if (item === '/') {
+            if (b === 0) return { ok: false, value: 0, error: '0으로 나눌 수 없음' };
+            stack.push(a / b);
+          }
+        }
+      }
+
+      const resVal = stack[0];
+      if (typeof resVal !== 'number' || !Number.isFinite(resVal)) {
+        return { ok: false, value: 0, error: '계산 불가' };
+      }
+      return { ok: true, value: Math.round(resVal), error: '' };
+    }
+
+    function formatCalcExpressionDisplay(exprStr) {
+      return String(exprStr || '0')
+        .replace(/\*/g, '×')
+        .replace(/\//g, '÷')
+        .replace(/([0-9]+)/g, (m) => Number(m).toLocaleString('ko-KR'));
+    }
+
+    function refreshCalcDisplay() {
+      setText('edit-calc-expr', formatCalcExpressionDisplay(calcExpr));
+      const evalRes = evaluateArithmeticExpression(calcExpr);
+      if (evalRes.ok) {
+        setText('edit-calc-preview', `= ${formatKRW(evalRes.value)}`);
+      } else if (evalRes.error) {
+        setText('edit-calc-preview', evalRes.error);
+      } else {
+        setText('edit-calc-preview', '');
+      }
+    }
+
+    function applyCalcResultToAmount(showNotice = false) {
+      const evalRes = evaluateArithmeticExpression(calcExpr);
+      if (!evalRes.ok) {
+        showToast(evalRes.error || '계산할 수 없는 수식입니다.', 'error');
+        return false;
+      }
+      const rounded = Math.max(0, evalRes.value);
+      const amtInput = $('edit-amount');
+      if (amtInput) {
+        amtInput.value = rounded > 0 ? String(rounded) : '';
+      }
+      calcExpr = String(rounded);
+      refreshCalcDisplay();
+      if (showNotice) {
+        showToast(`계산 결과 ${formatKRW(rounded)}이 금액에 적용되었습니다.`, 'success');
+      }
+      return true;
+    }
 
     function getCurrentMonth() {
       const keys = Object.keys(appState.months).sort();
@@ -2848,6 +3044,13 @@ function getOrCreateSheet_() {
       showToast('지출 내역이 추가되었습니다.', 'success');
     });
 
+    function syncCalcPanelVisibility() {
+      const panel = $('edit-calc-panel');
+      const toggleBtn = $('btn-toggle-edit-calc');
+      if (panel) panel.classList.toggle('hidden', isCalcCollapsed);
+      if (toggleBtn) toggleBtn.textContent = isCalcCollapsed ? '계산기 열기' : '계산기 접기';
+    }
+
     function openEditModal(txId) {
       const m = getCurrentMonth();
       const tx = (m.transactions || []).find((item) => item.id === txId);
@@ -2857,8 +3060,14 @@ function getOrCreateSheet_() {
       if ($('edit-date')) $('edit-date').value = tx.date;
       if ($('edit-category')) $('edit-category').value = tx.categoryId;
       if ($('edit-note')) $('edit-note').value = tx.note;
-      if ($('edit-amount')) $('edit-amount').value = tx.amount;
+      const initAmt = Math.max(0, Number(tx.amount) || 0);
+      if ($('edit-amount')) $('edit-amount').value = initAmt > 0 ? String(initAmt) : '';
       if ($('edit-created-at')) $('edit-created-at').value = '';
+
+      calcExpr = String(initAmt);
+      syncCalcPanelVisibility();
+      refreshCalcDisplay();
+
       const modal = $('edit-modal');
       modal?.classList.remove('hidden');
       modal?.classList.add('flex');
@@ -2870,18 +3079,87 @@ function getOrCreateSheet_() {
       modal?.classList.remove('flex');
     }
 
+    on('btn-toggle-edit-calc', 'click', () => {
+      isCalcCollapsed = !isCalcCollapsed;
+      syncCalcPanelVisibility();
+    });
+
+    on('edit-amount', 'input', (e) => {
+      const raw = String(e.target.value || '').trim();
+      calcExpr = raw && Number(raw) > 0 ? String(Math.round(Number(raw))) : '0';
+      refreshCalcDisplay();
+    });
+
+    document.querySelectorAll('.edit-quick-amt').forEach((btn) => {
+      on(btn, 'click', () => {
+        const addVal = Number(btn.getAttribute('data-edit-quick')) || 0;
+        const currentAmt = Math.max(0, Number($('edit-amount')?.value) || 0);
+        const nextAmt = currentAmt + addVal;
+        if ($('edit-amount')) $('edit-amount').value = String(nextAmt);
+        calcExpr = String(nextAmt);
+        refreshCalcDisplay();
+      });
+    });
+
+    document.querySelectorAll('[data-calc-val]').forEach((btn) => {
+      on(btn, 'click', () => {
+        const val = String(btn.getAttribute('data-calc-val') || '');
+        if (!val) return;
+        if (calcExpr === '0') {
+          calcExpr = val === '00' ? '0' : val;
+        } else {
+          calcExpr += val;
+        }
+        refreshCalcDisplay();
+      });
+    });
+
+    document.querySelectorAll('[data-calc-op]').forEach((btn) => {
+      on(btn, 'click', () => {
+        const op = String(btn.getAttribute('data-calc-op') || '');
+        if (!op) return;
+        if (/[+\-*/]$/.test(calcExpr)) {
+          calcExpr = calcExpr.slice(0, -1) + op;
+        } else {
+          calcExpr += op;
+        }
+        refreshCalcDisplay();
+      });
+    });
+
+    document.querySelectorAll('[data-calc-action]').forEach((btn) => {
+      on(btn, 'click', () => {
+        const act = String(btn.getAttribute('data-calc-action') || '');
+        if (act === 'clear') {
+          calcExpr = '0';
+          if ($('edit-amount')) $('edit-amount').value = '';
+          refreshCalcDisplay();
+        } else if (act === 'back') {
+          calcExpr = calcExpr.length > 1 ? calcExpr.slice(0, -1) : '0';
+          refreshCalcDisplay();
+        } else if (act === 'eval') {
+          applyCalcResultToAmount(true);
+        }
+      });
+    });
+
     on('btn-cancel-edit', 'click', closeEditModal);
     on('btn-cancel-edit-2', 'click', closeEditModal);
 
     on('edit-form', 'submit', (e) => {
       e.preventDefault();
+      // 수식이 입력된 상태라면 제출 전에 먼저 계산 적용
+      if (/[+\-*/×÷−]/.test(calcExpr)) {
+        if (!applyCalcResultToAmount(false)) return;
+      }
+
       const txId = String($('edit-id')?.value || '');
       const date = String($('edit-date')?.value || '').trim();
       const categoryId = String($('edit-category')?.value || '').trim();
       const note = String($('edit-note')?.value || '').trim();
       const amount = Number($('edit-amount')?.value || 0);
       if (!txId || !date || !categoryId || !note || amount <= 0) {
-        showToast('입력값을 확인해 주세요.', 'error');
+        showToast('날짜, 카테고리, 내역, 금액(1원 이상)을 확인해 주세요.', 'error');
         return;
       }
       const m = getCurrentMonth();
