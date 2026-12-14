@@ -437,6 +437,13 @@
 .month-step{font-size:12px;padding:6px 8px;white-space:nowrap}
 .month-step:disabled{opacity:.4;cursor:default}
 #month-select{background:#F5F0FA!important;color:#49385F!important;border-color:#C6B3DF!important}
+.month-navigation{display:grid;grid-template-columns:1fr minmax(100px,1.25fr) 1fr;gap:4px;align-items:stretch;padding:4px;background:#F8F6F7;border:1px solid #EAE5E4;border-radius:12px;max-width:100%;min-width:0}
+.month-navigation .month-step{display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;padding:6px 8px;background:#FFFFFF;border:1px solid #EAE5E4;font-weight:500}
+.month-navigation .month-step span{font-size:20px;line-height:1}
+.month-navigation .month-step:not(:disabled):hover{background:#F5F0FA}
+.month-navigation #month-select{width:100%;min-width:0;min-height:44px;border:1px solid #C6B3DF;border-radius:8px;padding:6px 8px;font-size:14px;font-weight:600;text-align:center;font-variant-numeric:tabular-nums;cursor:pointer}
+.month-navigation :focus-visible{outline:2px solid #9981B8;outline-offset:2px}
+@media(max-width:639px){.month-navigation{width:100%;grid-template-columns:1fr minmax(96px,1.2fr) 1fr}.month-navigation .month-step{padding:4px;font-size:12px}}
 </style>
 </head>
 <body class="min-h-screen bg-[#f7f8fa] text-[#111827] font-normal antialiased">
@@ -472,7 +479,11 @@
 
         <!-- 관리 월 선택 및 생성/초기화/삭제 -->
         <div class="relative flex flex-wrap items-center gap-1.5 ml-auto lg:ml-4 min-w-0 max-w-full">
-          <button type="button" id="month-prev" class="month-step" aria-label="이전 달">‹ 이전 달</button><select id="month-select" aria-label="관리 월 선택" class="min-w-0 max-w-full text-xs font-normal bg-slate-100 hover:bg-slate-200/80 text-slate-800 border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#2563eb] cursor-pointer"></select><button type="button" id="month-next" class="month-step" aria-label="다음 달">다음 달 ›</button>
+          <div class="month-navigation" role="group" aria-label="관리 월 이동">
+            <button type="button" id="month-prev" class="month-step" aria-label="이전 달"><span aria-hidden="true">‹</span> 이전 달</button>
+            <select id="month-select" aria-label="관리 월 직접 선택"></select>
+            <button type="button" id="month-next" class="month-step" aria-label="다음 달">다음 달 <span aria-hidden="true">›</span></button>
+          </div>
 
           <button type="button" id="btn-toggle-new-month" class="text-xs font-normal text-[#2563eb] hover:text-blue-800 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg px-2.5 py-1.5 transition cursor-pointer whitespace-nowrap">
             + 새 월 만들기
