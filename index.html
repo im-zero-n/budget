@@ -499,6 +499,36 @@ html[data-demo] :is(#budget-settings-wrap,.save-details,#sheet-settings-panel,#b
 .ledger-tool button:disabled{opacity:.45;cursor:default}
 #apply-budget{background:#dfcfef;color:#483260;font-weight:600}
 .ledger-tool input{accent-color:#815c9b;min-width:17px;height:17px}
+.start-card{color:#494253;border:1px solid #e6dfee;border-radius:18px;background:#fff;padding:16px;font-size:13px;line-height:1.6}
+.start-card[hidden],.start-card [hidden],html[data-demo] .start-card{display:none!important}
+.start-card h2,.start-card h3{font-size:16px;font-weight:650}
+.start-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px}
+.start-card button,.start-card a{min-height:42px;border-radius:11px;padding:8px 11px;font-size:13px;cursor:pointer;color:#5b4777}
+.start-card a{display:inline-block;text-decoration:underline}
+.start-card button:disabled{opacity:.5;cursor:default}
+.start-options{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:8px 0}
+.start-options button{text-align:left;border:1px solid #eae3ef;background:#fffaf6;padding:15px}
+.start-options strong{display:block;font-size:15px;margin-bottom:3px}
+.start-options span{color:#675d6e}
+#welcome-sheet,#setup-next,#tour-next{background:#efe6fc;color:#493460}
+#welcome-demo{background:#eef9f5}
+#connect-guide{margin:auto;max-width:min(94vw,470px);max-height:90dvh;width:100%;overflow:auto}
+#connect-guide progress{width:100%;height:7px;accent-color:#9170bb;margin:10px 0 16px}
+#connect-guide :is(input:not([type=checkbox]),textarea){width:100%;border:1px solid #dbd4e3;border-radius:10px;padding:9px;font-size:14px;margin:6px 0;display:block}
+#connect-guide label{display:block;margin-top:10px}
+#connect-guide label.tool-row{display:flex;gap:8px}
+#connect-guide input[type=url],#connect-guide input[type=text]{min-height:44px;font-size:16px}
+#setup-progress{appearance:none;border:0;background:#f3eef7;border-radius:7px;overflow:hidden}
+#setup-progress::-webkit-progress-bar{background:#f3eef7}
+#setup-progress::-webkit-progress-value{background:#b69ad8;border-radius:7px}
+#setup-progress::-moz-progress-bar{background:#b69ad8}
+#setup-test,#setup-copy,#skip-deploy{background:#f6f1fc}
+@media(max-height:520px){#user-tour{position:static;transform:none;margin:8px auto}body:has(#user-tour:not([hidden])) #user-tour{position:fixed;max-height:42dvh;overflow-y:auto;transform:translateX(-50%)}}
+#setup-result{color:#654887;font-weight:600}
+#user-tour{position:fixed;z-index:35;bottom:12px;left:50%;transform:translateX(-50%);width:min(94vw,460px);box-shadow:0 10px 36px #43315122;margin:0}
+#user-tour p{margin:6px 0 10px}
+.tour-focus{outline:3px solid #ac91d5;outline-offset:3px;scroll-margin-top:20px}
+@media(max-width:640px){.start-options{grid-template-columns:1fr}.start-options button{padding:10px 13px}.start-card button{min-height:44px}#user-tour button{padding:5px 7px;font-size:12px}}
 </style>
 </head>
 <body class="min-h-screen bg-[#f7f8fa] text-[#111827] font-normal antialiased">
@@ -516,6 +546,61 @@ html[data-demo] :is(#budget-settings-wrap,.save-details,#sheet-settings-panel,#b
 
   <!-- 메인 래퍼 -->
   <div class="max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4 sm:space-y-5">
+    <aside id="first-visit" class="start-card" hidden aria-labelledby="start-title">
+      <div class="start-row"><h2 id="start-title">가계부를 어디에 저장할까요?</h2><button id="welcome-close" aria-label="시작 화면 닫기">닫기</button></div>
+      <div class="start-options">
+        <button id="welcome-sheet"><strong>구글 시트 연결</strong><span>PC와 모바일에서 새로고침으로 이어 써요.</span></button>
+        <button id="welcome-demo"><strong>예시로 체험</strong><span>가상 장부로 연습해요. 체험 내용은 저장되지 않아요.</span></button>
+        <button id="welcome-local"><strong>이 브라우저에서 시작</strong><span>브라우저 데이터를 지우면 기록이 사라질 수 있어요.</span></button>
+      </div>
+      <button id="welcome-hide">다시 보지 않기</button>
+    </aside>
+    <dialog id="connect-guide" class="ledger-tool start-card" aria-labelledby="connect-title">
+      <div class="start-row"><h2 id="connect-title">구글 시트 연결</h2><button id="guide-close">닫기</button></div>
+      <progress id="setup-progress" max="5" value="1" aria-label="연결 단계"></progress>
+      <section>
+        <h3>1 / 5　개인용 시트 만들기</h3>
+        <p>본인 Google 계정에서 빈 스프레드시트를 만들고 이름을 정해 주세요. 다른 사람과 공유한 시트는 피해주세요.</p>
+        <a href="https://sheets.new/" target="_blank" rel="noopener noreferrer">새 시트 열기 ↗</a>
+        <p>이미 내 웹 앱을 배포했다면 다른 기기에서도 같은 주소를 사용하세요.</p>
+        <button id="skip-deploy">배포한 웹 앱 주소가 있어요</button>
+      </section>
+      <section hidden>
+        <h3>2 / 5　시트 주소 확인</h3>
+        <label for="setup-sheet">스프레드시트 주소 또는 ID</label>
+        <input id="setup-sheet" type="text" autocomplete="off" spellcheck="false" placeholder="https://docs.google.com/spreadsheets/d/…">
+        <p>주소에서 ID를 추출해 이 화면에서만 코드에 넣어요. 시트의 내용이나 소유자는 확인하지 않아요.</p>
+      </section>
+      <section hidden>
+        <h3>3 / 5　시트에 코드 붙여넣기</h3>
+        <p>새 시트에서 확장 프로그램 → Apps Script를 열고, 새 프로젝트의 기본 코드를 아래 코드로 바꾼 뒤 저장하세요. 기존 프로젝트의 코드는 지우지 마세요.</p>
+        <textarea id="setup-code" readonly rows="5" aria-label="시트 ID가 적용된 코드"></textarea>
+        <button id="setup-copy">코드 복사</button>
+        <p>기본 연결은 5만 자까지 저장합니다. 다른 기기와 동시에 수정하면 충돌할 수 있어요.</p>
+      </section>
+      <section hidden>
+        <h3>4 / 5　웹 앱 배포</h3>
+        <p>Apps Script에서 배포 → 새 배포 → 유형 선택 → 웹 앱을 선택하세요. 실행 계정과 요청 권한을 확인하고 본인이 만든 코드에만 권한을 허용하세요.</p>
+        <p>이 앱은 Google 로그인 없이 웹 앱에 요청해요. 접근 권한을 ‘모든 사용자’로 열면 주소를 아는 누구나 가계부를 읽고 바꿀 수 있어요. 이 위험을 원하지 않으면 닫고 브라우저 저장을 사용하세요.</p>
+        <p>배포를 마쳤다면 끝이 /exec인 웹 앱 URL을 복사하세요. 주소와 전용 접속 링크는 공유하지 마세요.</p>
+      </section>
+      <section hidden>
+        <h3>5 / 5　연결 확인</h3>
+        <label for="setup-url">내 Apps Script 웹 앱 URL</label>
+        <input id="setup-url" type="url" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec">
+        <p>본인이 만든 주소만 입력하세요. 연결 테스트는 읽기만 하며 소유권을 확인하지 않아요. 링크를 다른 사람에게 보내지 마세요.</p>
+        <button id="setup-test">연결 테스트</button>
+        <label class="tool-row"><input type="checkbox" id="setup-auto">변경사항을 시트에 자동 저장</label>
+        <p>꺼 두면 직접 저장해야 해요. 새로고침할 때는 시트를 확인합니다.</p>
+      </section>
+      <p role="status" id="setup-result"></p>
+      <div class="start-row"><button id="setup-back">이전</button><button id="setup-next">다음</button></div>
+    </dialog>
+    <aside id="user-tour" class="start-card" hidden aria-label="가계부 사용법">
+      <div class="start-row"><h2 id="tour-title"></h2><button id="tour-close">닫기</button></div>
+      <p id="tour-text" aria-live="polite"></p>
+      <div class="start-row"><button id="tour-hide">다시 보지 않기</button><button id="tour-skip">건너뛰기</button><button id="tour-back">이전</button><button id="tour-next">다음</button></div>
+    </aside>
     <!-- 상단 헤더: 월 관리, 시트 동기화, JSON/CSV 백업, 예시/초기화 -->
     <header class="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-4 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
       <div class="flex flex-wrap items-center gap-2.5 sm:gap-3 min-w-0">
@@ -589,6 +674,7 @@ html[data-demo] :is(#budget-settings-wrap,.save-details,#sheet-settings-panel,#b
           <input type="file" id="file-import" accept=".json" class="hidden" />
         </label>
         <label class="text-xs border rounded-lg px-2.5 py-1.5 cursor-pointer">지출 내역 가져오기 (CSV)<input type="file" id="file-import-csv" accept=".csv" class="hidden"></label><div class="data-menu-heading">기타 관리</div>
+        <button type="button" id="start-help" class="text-xs border rounded-lg px-2.5 py-1.5">도움말 · 사용법 안내</button>
         <button type="button" id="btn-load-sample" class="text-xs border rounded-lg px-2.5 py-1.5">예시 데이터 체험</button>
         <button type="button" id="btn-clear-all-data" class="text-xs font-normal text-[#b91c1c] hover:text-red-900 bg-white hover:bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5 transition cursor-pointer">
           전체 초기화
@@ -626,6 +712,7 @@ html[data-demo] :is(#budget-settings-wrap,.save-details,#sheet-settings-panel,#b
 
       <!-- URL 입력 및 실행 버튼 -->
       <div class="space-y-2">
+        <button type="button" id="guide-launch" class="tool-trigger">처음부터 단계별로 연결하기</button>
         <label for="sheet-webapp-url" class="block text-xs font-medium text-slate-700">내 Apps Script 웹 앱 URL (<code class="type-caption text-[11px] text-slate-500 font-mono">.../exec</code>)</label>
         <div class="flex flex-col lg:flex-row gap-2">
           <input
@@ -1533,7 +1620,7 @@ function getOrCreateSheet_() {
       ta.value = text;
       ta.style.position = 'fixed';
       ta.style.opacity = '0';
-      document.body.appendChild(ta);
+      (document.querySelector('dialog[open]')||document.body).appendChild(ta);
       ta.select();
       try {
         return document.execCommand('copy')===true;
@@ -1931,6 +2018,9 @@ function getOrCreateSheet_() {
         const raw = readStorageValue(STORAGE_KEY);
         if (!raw) {
           const init = createCleanInitialState();
+          // Only a new ledger gets neutral names. IDs and existing categories stay intact.
+          const names={cat_sub_yt:'[구독] 영상 서비스',cat_sub_jp:'[구독] 정기 구독',cat_req_sv:'[필수] 저축·적금',cat_hb_fg:'[취미] 운동·여가'};
+          for(const cat of init.categories)if(names[cat.id])cat.label=names[cat.id];
           writeStorageValue(STORAGE_KEY, JSON.stringify(init));
           return init;
         }
@@ -3909,7 +3999,8 @@ function getOrCreateSheet_() {
     }
 
     on('sheet-webapp-url', 'input', editSheetTarget);
-    on('btn-save-sheet-config', 'click', async () => {
+    on('btn-save-sheet-config','click',saveSheetSelection);
+    async function saveSheetSelection(){
       const endpoint = $('sheet-webapp-url').value.trim();
       if (!isValidAppsScriptUrl(endpoint)) {
         showToast('올바른 웹 앱 주소를 입력해 주세요. 기존 연결은 그대로 유지됩니다.', 'error');
@@ -3945,8 +4036,10 @@ function getOrCreateSheet_() {
       }
       updateSheetSyncUI();
       showToast('구글 시트 연결을 저장했습니다.', 'success');
+      $('first-visit').hidden=true;
       if (readOnConnect && !localHasData()) await pullFromGoogleSheet(true);
-    });
+      return true;
+    }
 
     on('sheet-auto-sync', 'change', (e) => {
       // When editing a new URL the checkbox belongs to the draft only.
@@ -4657,6 +4750,185 @@ function getOrCreateSheet_() {
       editSheetTarget();
       setText('sheet-test-result','전용 링크에서 가져온 주소예요. 본인 주소인지 확인한 뒤 연결 저장을 눌러 주세요. 저장 전에는 기존 연결이 유지됩니다.');
     }
+    // Onboarding state is device-only and never part of a ledger export.
+    const startKey='budget_intro_v1';
+    function startPrefs(){
+      try{return JSON.parse(localStorage.getItem(startKey))||{};}catch{return {};}
+    }
+    function rememberStart(values){
+      if(isolated())return;
+      try{localStorage.setItem(startKey,JSON.stringify({...startPrefs(),...values}));}
+      catch{showToast('이 브라우저에서는 안내 설정을 유지할 수 없어요.','warning');}
+    }
+    function closeStart(persist=false){
+      $('first-visit').hidden=true;
+      $('user-tour').hidden=true;
+      document.querySelector('.tour-focus')?.classList.remove('tour-focus');
+      if(persist)rememberStart({hidden:true});
+      try{sessionStorage.setItem(startKey,'closed');}catch{}
+    }
+    if(!isDemo && !sheetSyncConfig.endpointUrl && !bookmarkEndpoint &&
+       !readStorageValue(SHEET_CONFIG_KEY) && !recoveryPaused()){
+      const pref=startPrefs();
+      let closed=false;
+      try{closed=sessionStorage.getItem(startKey)==='closed';}catch{}
+      if(!hadLocalState)rememberStart({initial:appState.updatedAt});
+      if(!closed&&!pref.hidden&&!pref.done&&!pref.connected&&(!hadLocalState||pref.initial===appState.updatedAt)){
+        $('first-visit').hidden=false;
+      }
+    }
+    on('welcome-close','click',()=>closeStart());
+    on('welcome-hide','click',()=>closeStart(true));
+    on('welcome-demo','click',()=>$('btn-load-sample').click());
+    const lessons=[
+      ['관리 월 선택','#month-select','화살표로 기록한 월을 이동해요. 다른 달의 기록은 새 월 만들기로 시작하세요.'],
+      ['예산 정하기','section[aria-label="항목별 예산 현황"]','표에서 항목별 예산을 입력하거나 예산 가져오기로 이전 월의 금액을 복사하세요.'],
+      ['지출 추가','#expense-form','날짜와 카테고리, 내역, 금액을 입력하고 지출 추가를 누르세요.'],
+      ['이번 달 확인','#kpi-total-budget','총예산에서 지출을 뺀 잔여 예산과 하루에 쓸 수 있는 금액을 확인하세요.'],
+      ['월 고정 예산 계획','section[aria-label="월 고정 예산 계획"]','반복되는 비용을 계획해 두고 예산 가져오기에서 필요한 항목만 반영하세요.'],
+      ['월별 비교','section[aria-label="월별 비교"]','비교할 월과 항목을 골라 지출이 어떻게 달라졌는지 살펴보세요.']
+    ];
+    let lesson=0;
+    function showLesson(index){
+      if(isolated()||index<0||index>=lessons.length)return;
+      closeStart();
+      lesson=index;
+      const [title,selector,description]=lessons[index];
+      const target=document.querySelector(selector);
+      target.classList.add('tour-focus');
+      target.scrollIntoView({block:'start'});
+      $('user-tour').hidden=false;
+      setText('tour-title',(index+1)+' / '+lessons.length+'　'+title);
+      setText('tour-text',description);
+      $('tour-back').disabled=index===0;
+      setText('tour-next',index===lessons.length-1?'완료':'다음');
+      $('tour-next').focus({preventScroll:true});
+    }
+    on('welcome-local','click',()=>showLesson(0));
+    on('start-help','click',()=>showLesson(0));
+    on('tour-next','click',()=>{
+      if(lesson+1<lessons.length)showLesson(lesson+1);
+      else{rememberStart({done:true});closeStart();}
+    });
+    on('tour-back','click',()=>showLesson(lesson-1));
+    for(const id of ['tour-skip','tour-close','tour-hide'])on(id,'click',()=>closeStart(id==='tour-hide'));
+
+    function spreadsheetId(raw){
+      const value=raw.trim();
+      if(/^[A-Za-z0-9_-]{20,128}$/.test(value))return value;
+      const match=/^https:\/\/docs\.google\.com\/spreadsheets\/(?:u\/\d+\/)?d\/([A-Za-z0-9_-]{20,128})(?:\/(?:edit|view|preview|copy)?)?(?:[?#][^\s]*)?$/.exec(value);
+      return match?.[1]||'';
+    }
+    const guide=$('connect-guide');
+    let stage=0, shortcut=false, verifiedUrl='', checkController=null;
+    function resetCheck(){
+      checkController?.abort();
+      checkController=null;
+      verifiedUrl='';
+      $('setup-test').disabled=false;
+      $('setup-next').disabled=stage===5;
+      setText('setup-result','');
+    }
+    function setupStage(next){
+      stage=next;
+      resetCheck();
+      guide.querySelectorAll('section').forEach((el,i)=>el.hidden=i+1!==stage);
+      $('setup-progress').value=stage;
+      $('setup-back').disabled=stage===1;
+      setText('setup-next',stage===5?'연결 저장':'다음');
+      guide.scrollTop=0;
+    }
+    function startSetup(){
+      if(isolated()||sheetSettingsBusy()||recoveryPaused()){
+        showToast('진행 중인 저장이나 복원 작업을 마친 뒤 다시 시도하세요.','info');return;
+      }
+      shortcut=false;
+      $('setup-auto').checked=false;
+      setupStage(1);
+      guide.showModal();
+    }
+    on('welcome-sheet','click',startSetup);
+    on('guide-launch','click',startSetup);
+    on('guide-close','click',()=>guide.close());
+    on(guide,'close',()=>{
+      resetCheck();
+      for(const id of ['setup-url','setup-sheet','setup-code'])$(id).value='';
+    });
+    on('skip-deploy','click',()=>{shortcut=true;setupStage(5);});
+    on('setup-back','click',()=>{
+      setupStage(shortcut?1:stage-1);
+      shortcut=false;
+    });
+    on('setup-copy','click',async()=>{
+      const code=$('setup-code').value;
+      const ok=await copyTextToClipboard(code);
+      if(!guide.open||stage!==3||code!==$('setup-code').value)return;
+      if(!ok){$('setup-code').focus();$('setup-code').select();}
+      setText('setup-result',ok?'코드를 복사했어요.':'복사하지 못했어요. 선택한 코드를 직접 복사하세요.');
+    });
+    on('setup-url','input',resetCheck);
+    on('setup-test','click',async()=>{
+      resetCheck();
+      const endpoint=$('setup-url').value.trim();
+      if(!/^https:\/\/script\.google\.com\/macros\/s\/[a-zA-Z0-9_-]+\/exec$/.test(endpoint)){
+        setText('setup-result','배포 관리에서 /exec로 끝나는 웹 앱 URL을 복사하세요.');return;
+      }
+      const controller=new AbortController();
+      checkController=controller;
+      $('setup-test').disabled=true;
+      setText('setup-result','시트 응답을 확인하고 있어요.');
+      const timer=setTimeout(()=>controller.abort(),15000);
+      try{
+        const response=await fetch(endpoint+'?t='+Date.now(),{
+          method:'GET',cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal
+        });
+        if(!response.ok)throw Error('HTTP');
+        const json=await response.json();
+        if(checkController!==controller||controller.signal.aborted||endpoint!==$('setup-url').value.trim())return;
+        if(json?.ok!==true||!Object.hasOwn(json,'data'))throw Error('INVALID');
+        if(json.data!==null)validateImportPayload(json.data);
+        verifiedUrl=endpoint;
+        $('setup-next').disabled=false;
+        setText('setup-result',json.data===null?'연결 확인 완료 · 빈 시트입니다.':
+          '연결 확인 완료 · 기존 기록이 있습니다. 기기 기록이 있으면 자동으로 교체하지 않아요.');
+      }catch(error){
+        if(checkController===controller)setText('setup-result',controller.signal.aborted?
+          '응답 시간이 초과됐어요. 인터넷 연결을 확인한 후 다시 시도하세요.':
+          '연결하지 못했어요. 시트 ID, 배포 버전, 실행 권한과 데이터 형식을 확인하세요.');
+      }finally{
+        clearTimeout(timer);
+        if(checkController===controller){checkController=null;$('setup-test').disabled=false;}
+      }
+    });
+    on('setup-next','click',async()=>{
+      if(stage===2){
+        const id=spreadsheetId($('setup-sheet').value);
+        if(!id){setText('setup-result','주소 표시줄에서 Google 스프레드시트 주소 전체를 복사하세요.');return;}
+        $('setup-code').value=APPS_SCRIPT_TEMPLATE.replace('여기에_내_스프레드시트_ID_입력',id);
+      }
+      if(stage<5){setupStage(stage+1);return;}
+      if(!verifiedUrl||verifiedUrl!==$('setup-url').value.trim()||sheetSettingsBusy())return;
+      const endpoint=verifiedUrl, auto=$('setup-auto').checked;
+      if(recoveryPaused()){
+        setText('setup-result','복원 후 저장 범위를 먼저 확인하세요.');return;
+      }
+      guide.close();
+      $('sheet-webapp-url').value=endpoint;
+      editSheetTarget();
+      $('sheet-auto-sync').checked=auto;
+      appState.uiState.sheetSettingsOpen=true;
+      syncSheetSettingsPanelVisibility();
+      if(await saveSheetSelection()){
+        closeStart();
+        rememberStart({connected:true});
+      }else{
+        sheetDraft=null;
+        $('sheet-webapp-url').value=sheetSyncConfig.endpointUrl;
+        setText('sheet-test-result','연결하지 않았어요. 기존 설정을 유지합니다.');
+        updateSheetSyncUI();
+      }
+    });
+
     // Startup reads use only the previously confirmed target, even when uploads are off.
     if (sheetSyncConfig.endpointUrl) {
       pullFromGoogleSheet(true);
