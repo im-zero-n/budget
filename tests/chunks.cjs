@@ -45,44 +45,54 @@ const ctx={
 vm.runInNewContext(code,ctx);
 const get=ctx.doGet;
 const put=(payload,expectedRevision)=>ctx.doPost({postData:{contents:JSON.stringify({payload,expectedRevision})}});
-assert.equal(get().ok,false);
-ctx.initializeBudget();
-assert.throws(ctx.initializeBudget);
-assert.deepEqual(get().data,JSON.parse(old));
-const data={months:{'2026-12':{}},note:''};
-const fill=n=>{data.note='';data.note='한'.repeat(n-JSON.stringify(data).length)};
-const base=get().revision;
-assert.equal(put(data).error,'CONFLICT');
-data.note='a'.repeat(39999-JSON.stringify(data).indexOf('""')-1)+'💸=1+2\n한글';
-assert(put(data,base).ok);
-assert.equal(put(JSON.parse(old),base).error,'CONFLICT');
-assert.deepEqual(get().data,data);
-for(const n of [39999,40000,40001,50000,50001,146780,728024,2000000,2000001,100]){
-  fill(n);
+if(process.argv.includes('--serve')){
+  // JSON lines over a private pipe, never a network listener.
+  legacy='';
+  ctx.initializeBudget();
+  require('node:readline').createInterface({input:process.stdin}).on('line',line=>{
+    const result=line==='GET'?get():ctx.doPost({postData:{contents:line}});
+    console.log(JSON.stringify({result,meta:JSON.parse(cells.get('head'))}));
+  });
+} else {
+  assert.equal(get().ok,false);
+  ctx.initializeBudget();
+  assert.throws(ctx.initializeBudget);
+  assert.deepEqual(get().data,JSON.parse(old));
+  const data={months:{'2026-12':{}},note:''};
+  const fill=n=>{data.note='';data.note='한'.repeat(n-JSON.stringify(data).length)};
+  const base=get().revision;
+  assert.equal(put(data).error,'CONFLICT');
+  data.note='a'.repeat(39999-JSON.stringify(data).indexOf('""')-1)+'💸=1+2\n한글';
+  assert(put(data,base).ok);
+  assert.equal(put(JSON.parse(old),base).error,'CONFLICT');
+  assert.deepEqual(get().data,data);
+  for(const n of [39999,40000,40001,50000,50001,146780,728024,2000000,2000001,100]){
+    fill(n);
+    const before=get();
+    const res=put(data,before.revision);
+    if(n>2000000){assert.equal(res.error,'SIZE_LIMIT');assert.deepEqual(get(),before)}
+    else {assert(res.ok);assert.deepEqual(get().data,data)}
+    console.log(n,'PASS');
+  }
+  fill(100000);
   const before=get();
-  const res=put(data,before.revision);
-  if(n>2000000){assert.equal(res.error,'SIZE_LIMIT');assert.deepEqual(get(),before)}
-  else {assert(res.ok);assert.deepEqual(get().data,data)}
-  console.log(n,'PASS');
+  for(fault of ['partial','bad','pointer']){
+    assert(!put(data,before.revision).ok);
+    assert.deepEqual(get(),before);
+  }
+  fault='';
+  assert(put(data,before.revision).ok);
+  const key=JSON.parse(cells.get('head')).slot+'-1';
+  const original=cells.get(key);
+  for(const corrupt of [null,original+'x',original.replace('J1','J3')]){
+    cells.set(key,corrupt);
+    assert(!get().ok && !put(data,before.revision).ok);
+  }
+  cells.set(key,original);
+  assert.deepEqual(get().data,data);
+  legacy=JSON.stringify(data);
+  assert(!get().ok);
+  legacy=old;
+  assert(get().ok && !locked);
+  console.log('legacy, locking, stale writer, partial write, checksum, marker, damaged chunks PASS');
 }
-fill(100000);
-const before=get();
-for(fault of ['partial','bad','pointer']){
-  assert(!put(data,before.revision).ok);
-  assert.deepEqual(get(),before);
-}
-fault='';
-assert(put(data,before.revision).ok);
-const key=JSON.parse(cells.get('head')).slot+'-1';
-const original=cells.get(key);
-for(const corrupt of [null,original+'x',original.replace('J1','J3')]){
-  cells.set(key,corrupt);
-  assert(!get().ok && !put(data,before.revision).ok);
-}
-cells.set(key,original);
-assert.deepEqual(get().data,data);
-legacy=JSON.stringify(data);
-assert(!get().ok);
-legacy=old;
-assert(get().ok && !locked);
-console.log('legacy, locking, stale writer, partial write, checksum, marker, damaged chunks PASS');

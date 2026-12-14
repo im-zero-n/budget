@@ -25,3 +25,12 @@
 - node tests/chunks.cjs 로 앱에 포함된 스크립트 자체를 가상 시트에서 실행한다.
 - python tests/capacity.py 로 브라우저의 용량 경고와 버전 충돌 처리를 확인한다.
 - python tests/storage_model.py 로 가상 데이터의 월별 크기를 측정한다.
+- TAILWIND_JS를 tests/README.md대로 설정하고 python tests/chunk_devices.py 를 실행한다. 서로 독립된 PC·모바일 크기의 Chromium 프로필 두 개를 사용한다. 브라우저의 GET과 POST를 Node에서 실행하는 실제 템플릿에 전달한다. 모든 외부 요청은 차단하며 시트, 잠금과 해시는 가상 서비스로 대체한다. 22셀에 해당하는 한글·이모지 메모를 전송하고 반대편에서 수정한 내역을 새로고침으로 확인한다.
+
+## 확인된 범위와 남은 위험
+
+단일 셀 길이를 넘는 JSON도 조각이 올바르면 복원할 수 있다. 통합 가상 시험에서는 845,112자 장부가 22셀을 사용했고 모바일에서 한 건 추가한 뒤 845,241자가 됐다. 문자 수는 카테고리와 메모에 따라 달라진다. 실제 Google의 지연 시간과 처리량은 측정하지 않았다. 배포 전에는 아래 동작을 별도로 확인한다.
+
+- [Apps Script 잠금](https://developers.google.com/apps-script/reference/lock/lock-service)이 같은 프로젝트에 적용되는지, 실패 후 재조회에서 마지막 저장본을 확인할 수 있는지 검사한다.
+- [Range.setValues](https://developers.google.com/apps-script/reference/spreadsheet/range#setvaluesvalues)의 수식 해석과 텍스트 보존, 실제 크기별 처리 시간, [Apps Script 제한](https://developers.google.com/apps-script/guides/services/quotas)을 확인한다.
+- 웹 앱을 소유자 권한으로 공개하면 URL을 아는 사람이 기록을 읽거나 쓸 수 있다. 분할 저장이나 버전 식별자는 이 문제를 해결하지 않는다. 친구 초대 전에는 계정별 접근 제어를 별도 검토한다.
