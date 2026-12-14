@@ -35,6 +35,27 @@
     .tabular-nums {
       font-variant-numeric: tabular-nums;
     }
+    /* 모바일 브라우저(특히 iOS Safari)에서 date/month/number/select 기본 최소폭으로 인한 튀어나옴 방지 */
+    input[type="date"],
+    input[type="month"],
+    input[type="number"],
+    input[type="text"],
+    input[type="search"],
+    input[type="url"],
+    input[type="datetime-local"],
+    select,
+    textarea {
+      box-sizing: border-box;
+      min-width: 0;
+      max-width: 100%;
+    }
+    @media (max-width: 639px) {
+      input[type="date"],
+      input[type="month"],
+      select {
+        min-height: 38px;
+      }
+    }
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -68,8 +89,8 @@
   <div class="max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4 sm:space-y-5">
     <!-- 상단 헤더: 월 관리, 시트 동기화, JSON/CSV 백업, 예시/초기화 -->
     <header class="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-4 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-      <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
-        <div>
+      <div class="flex flex-wrap items-center gap-2.5 sm:gap-3 min-w-0">
+        <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-2">
             <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900">월간 가계부</h1>
             <span id="save-indicator" class="text-xs font-normal px-2 py-0.5 rounded-full bg-emerald-50 text-[#15803d] border border-emerald-200">
@@ -83,17 +104,17 @@
         </div>
 
         <!-- 관리 월 선택 및 생성/초기화/삭제 -->
-        <div class="relative flex flex-wrap items-center gap-1.5 ml-auto lg:ml-4">
-          <select id="month-select" aria-label="관리 월 선택" class="text-xs font-normal bg-slate-100 hover:bg-slate-200/80 text-slate-800 border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#2563eb] cursor-pointer"></select>
+        <div class="relative flex flex-wrap items-center gap-1.5 ml-auto lg:ml-4 min-w-0 max-w-full">
+          <select id="month-select" aria-label="관리 월 선택" class="min-w-0 max-w-full text-xs font-normal bg-slate-100 hover:bg-slate-200/80 text-slate-800 border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#2563eb] cursor-pointer"></select>
 
           <button type="button" id="btn-toggle-new-month" class="text-xs font-normal text-[#2563eb] hover:text-blue-800 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg px-2.5 py-1.5 transition cursor-pointer whitespace-nowrap">
             + 새 월 만들기
           </button>
 
           <!-- 새 월 생성 팝오버 -->
-          <div id="new-month-popover" class="hidden items-center gap-1.5 bg-white border border-blue-200 rounded-lg p-1.5 shadow-md z-30">
+          <div id="new-month-popover" class="hidden flex-wrap items-center gap-1.5 bg-white border border-blue-200 rounded-lg p-1.5 shadow-md z-30 max-w-full">
             <span class="text-[11px] font-normal text-slate-600 pl-1 whitespace-nowrap">추가할 월:</span>
-            <input type="month" id="new-month-input" aria-label="새 월 선택" class="text-xs bg-slate-50 border border-slate-300 rounded-md px-2 py-1 text-slate-800 tabular-nums focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
+            <input type="month" id="new-month-input" aria-label="새 월 선택" class="w-full sm:w-auto min-w-0 max-w-full text-xs bg-slate-50 border border-slate-300 rounded-md px-2 py-1 text-slate-800 tabular-nums focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
             <button type="button" id="btn-create-month" class="text-xs font-medium text-white bg-[#2563eb] hover:bg-blue-700 rounded-md px-2.5 py-1 transition cursor-pointer whitespace-nowrap">
               추가
             </button>
@@ -161,7 +182,7 @@
             type="url"
             id="sheet-webapp-url"
             placeholder="https://script.google.com/macros/s/여기에_배포된_고유_코드/exec"
-            class="flex-1 bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563eb]"
+            class="w-full lg:flex-1 min-w-0 max-w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563eb]"
           />
           <div class="flex flex-wrap items-center gap-1.5">
             <button type="button" id="btn-save-sheet-config" class="text-xs font-medium text-white bg-[#2563eb] hover:bg-blue-700 rounded-lg px-3.5 py-2 transition cursor-pointer whitespace-nowrap">
@@ -195,18 +216,18 @@
         <ol class="space-y-2.5 list-none">
           <li class="flex items-start gap-2.5">
             <span class="shrink-0 w-5 h-5 rounded-full bg-blue-100 text-[#2563eb] font-semibold text-[11px] flex items-center justify-center mt-0.5">1</span>
-            <div class="space-y-0.5">
+            <div class="space-y-0.5 min-w-0">
               <div class="font-semibold text-slate-900">구글 스프레드시트 생성 &amp; 시트 ID 복사</div>
               <div>
                 새 구글 스프레드시트를 만든 뒤 주소창의
-                <code class="bg-white px-1.5 py-0.5 rounded border border-slate-200 font-mono text-[11px]">docs.google.com/spreadsheets/d/<strong>[시트_ID]</strong>/edit</code>
+                <code class="bg-white px-1.5 py-0.5 rounded border border-slate-200 font-mono text-[11px] break-all">docs.google.com/spreadsheets/d/<strong>[시트_ID]</strong>/edit</code>
                 에서 <code class="bg-white px-1.5 py-0.5 rounded border border-slate-200 font-mono text-[11px]">/d/</code> 와 <code class="bg-white px-1.5 py-0.5 rounded border border-slate-200 font-mono text-[11px]">/edit</code> 사이의 ID를 복사합니다.
               </div>
             </div>
           </li>
           <li class="flex items-start gap-2.5">
             <span class="shrink-0 w-5 h-5 rounded-full bg-blue-100 text-[#2563eb] font-semibold text-[11px] flex items-center justify-center mt-0.5">2</span>
-            <div class="space-y-0.5">
+            <div class="space-y-0.5 min-w-0">
               <div class="font-semibold text-slate-900">Apps Script 코드 붙여넣기 &amp; 시트 ID 입력</div>
               <div>
                 시트 메뉴 <strong>[확장 프로그램] &gt; [Apps Script]</strong>에서 기존 코드를 지우고 위 <strong>[Apps Script 코드 복사]</strong>로 복사한 코드를 붙여넣습니다. 첫 줄 <code class="bg-white px-1.5 py-0.5 rounded border border-slate-200 font-mono text-[11px]">여기에_내_스프레드시트_ID_입력</code>을 내 ID로 바꾼 뒤 저장(<kbd class="bg-white px-1.5 py-0.5 rounded border border-slate-200 text-[10px] font-mono">Ctrl+S</kbd> / <kbd class="bg-white px-1.5 py-0.5 rounded border border-slate-200 text-[10px] font-mono">Cmd+S</kbd>)합니다.
@@ -215,7 +236,7 @@
           </li>
           <li class="flex items-start gap-2.5">
             <span class="shrink-0 w-5 h-5 rounded-full bg-emerald-100 text-[#15803d] font-semibold text-[11px] flex items-center justify-center mt-0.5">3</span>
-            <div class="space-y-0.5">
+            <div class="space-y-0.5 min-w-0">
               <div class="font-semibold text-slate-900">웹 앱 배포 &amp; URL 저장</div>
               <div>
                 우측 상단 <strong>[배포] &gt; [새 배포]</strong> &gt; <strong>웹 앱</strong> 선택 → <strong>액세스 권한: 모든 사용자</strong>로 배포하고(최초 1회 Google 권한 승인), 생성된 <code class="bg-white px-1.5 py-0.5 rounded border border-slate-200 font-mono text-[11px]">.../exec</code> 주소를 위 입력칸에 넣고 <strong>[연결 저장]</strong> → <strong>[연결 테스트]</strong>를 누릅니다.
@@ -237,13 +258,13 @@
 
     <!-- 1. 상단 KPI 요약 바 -->
     <section aria-label="핵심 요약 지표" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-      <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm">
+      <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm min-w-0">
         <div class="text-xs font-normal text-slate-500">총 예산</div>
         <div id="kpi-total-budget" class="text-lg sm:text-xl font-bold text-slate-900 tabular-nums mt-1">₩0</div>
         <div class="text-xs text-slate-400 mt-1">항목별 예산 합계</div>
       </div>
 
-      <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm">
+      <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm min-w-0">
         <div class="flex items-center justify-between gap-2">
           <span class="text-xs font-normal text-slate-500">총 지출</span>
           <span id="kpi-spent-rate" class="text-xs font-normal text-slate-600 tabular-nums">0.0% 소진</span>
@@ -252,7 +273,7 @@
         <div id="kpi-pure-spent" class="text-xs text-slate-500 tabular-nums mt-1">적금 제외 순수 지출: ₩0</div>
       </div>
 
-      <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm">
+      <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm min-w-0">
         <div class="flex items-center justify-between gap-2">
           <span class="text-xs font-normal text-slate-500">잔여 예산</span>
           <span id="kpi-remain-rate" class="text-xs font-normal text-[#2563eb] tabular-nums">남은 비율 0.0%</span>
@@ -261,12 +282,12 @@
         <div class="text-xs text-slate-400 mt-1">총 예산 − 총 지출</div>
       </div>
 
-      <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm">
+      <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm min-w-0">
         <div class="flex items-center justify-between gap-2">
           <label for="input-days-remaining" class="text-xs font-normal text-slate-500">일평균 여유액</label>
-          <div class="flex items-center gap-1 text-xs text-slate-600">
+          <div class="flex items-center gap-1 text-xs text-slate-600 shrink-0">
             <span>남은</span>
-            <input type="number" id="input-days-remaining" min="1" max="31" value="1" class="w-12 text-right font-normal tabular-nums bg-slate-50 border border-slate-300 rounded px-1.5 py-0.5 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
+            <input type="number" id="input-days-remaining" min="1" max="31" value="1" class="w-12 min-w-0 max-w-full text-right font-normal tabular-nums bg-slate-50 border border-slate-300 rounded px-1.5 py-0.5 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
             <span>일</span>
           </div>
         </div>
@@ -303,7 +324,7 @@
 
       <!-- 표 보기 -->
       <div id="category-table-wrapper" class="hidden overflow-x-auto">
-        <table class="w-full text-left border-collapse text-xs">
+        <table class="w-full min-w-[520px] text-left border-collapse text-xs">
           <thead>
             <tr class="bg-slate-50 border-b border-slate-200 text-xs font-medium text-slate-600">
               <th class="py-2.5 px-3.5 whitespace-nowrap">항목</th>
@@ -337,7 +358,7 @@
     </section>
 
     <!-- 3. 빠른 지출 입력 및 카테고리 관리 (세부 카테고리 단위로 입력·관리) -->
-    <section aria-label="빠른 지출 입력" class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-3">
+    <section aria-label="빠른 지출 입력" class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-3 overflow-hidden">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 class="text-sm sm:text-base font-semibold text-slate-900">빠른 지출 입력</h2>
         <div class="flex flex-wrap items-center gap-1.5">
@@ -354,10 +375,10 @@
       </div>
 
       <!-- 카테고리 추가 / 이름 변경 / 삭제 인라인 바 -->
-      <div id="category-inline-bar" class="hidden flex-wrap items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+      <div id="category-inline-bar" class="hidden flex-wrap items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg p-2.5 max-w-full">
         <span id="category-inline-label" class="text-xs font-normal text-slate-700 whitespace-nowrap">대상 항목:</span>
-        <select id="category-target-select" aria-label="대상 카테고리 선택" class="hidden text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#2563eb] cursor-pointer"></select>
-        <input type="text" id="category-inline-input" placeholder="예: [생활비] 병원 또는 [구독] 넷플릭스" class="flex-1 min-w-[180px] text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
+        <select id="category-target-select" aria-label="대상 카테고리 선택" class="hidden w-full sm:w-auto min-w-0 max-w-full text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#2563eb] cursor-pointer"></select>
+        <input type="text" id="category-inline-input" placeholder="예: [생활비] 병원 또는 [구독] 넷플릭스" class="w-full sm:flex-1 min-w-0 max-w-full text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
         <button type="button" id="btn-confirm-category" class="text-xs font-medium text-white bg-[#2563eb] hover:bg-blue-700 rounded-lg px-3 py-1.5 transition cursor-pointer">
           확인
         </button>
@@ -367,27 +388,27 @@
       </div>
 
       <form id="expense-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-end">
-        <div class="lg:col-span-2">
+        <div class="lg:col-span-2 min-w-0">
           <label for="exp-date" class="block text-xs font-normal text-slate-600 mb-1">날짜</label>
-          <input type="date" id="exp-date" required class="w-full text-xs bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-2 text-slate-900 tabular-nums focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
+          <input type="date" id="exp-date" required class="block w-full min-w-0 max-w-full text-xs bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-2 text-slate-900 tabular-nums focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
         </div>
 
-        <div class="lg:col-span-3">
+        <div class="lg:col-span-3 min-w-0">
           <label for="exp-category" class="block text-xs font-normal text-slate-600 mb-1">카테고리</label>
-          <select id="exp-category" class="w-full text-xs bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-2 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563eb] cursor-pointer"></select>
+          <select id="exp-category" class="block w-full min-w-0 max-w-full text-xs bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-2 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563eb] cursor-pointer"></select>
         </div>
 
-        <div class="lg:col-span-3">
+        <div class="lg:col-span-3 min-w-0">
           <label for="exp-note" class="block text-xs font-normal text-slate-600 mb-1">내역</label>
-          <input type="text" id="exp-note" placeholder="예: 점심 식사, 커피" required class="w-full text-xs bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-2 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
+          <input type="text" id="exp-note" placeholder="예: 점심 식사, 커피" required class="block w-full min-w-0 max-w-full text-xs bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-2 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
         </div>
 
-        <div class="lg:col-span-2">
+        <div class="lg:col-span-2 min-w-0">
           <label for="exp-amount" class="block text-xs font-normal text-slate-600 mb-1">금액 (원)</label>
-          <input type="number" id="exp-amount" min="1" step="1" placeholder="0" required class="w-full text-xs tabular-nums bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-2 text-slate-900 font-normal focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
+          <input type="number" id="exp-amount" min="1" step="1" placeholder="0" required class="block w-full min-w-0 max-w-full text-xs tabular-nums bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-2 text-slate-900 font-normal focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
         </div>
 
-        <div class="lg:col-span-2">
+        <div class="lg:col-span-2 min-w-0">
           <button type="submit" class="w-full text-xs font-medium text-white bg-[#2563eb] hover:bg-blue-700 rounded-lg px-3 py-2 shadow-sm transition cursor-pointer">
             지출 추가
           </button>
@@ -403,7 +424,7 @@
       </div>
     </section>
 
-    <!-- 4. 지출 내역 목록 (페이지 이동 컨트롤을 위쪽 헤더/바에 배치) -->
+    <!-- 4. 지출 내역 목록 (가로 스크롤 + 열 폭 최적화) -->
     <section aria-label="지출 내역 목록" class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
       <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/70 flex flex-col gap-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -427,30 +448,30 @@
           </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
-          <input type="date" id="filter-date" aria-label="날짜 필터" class="text-xs bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-slate-700 tabular-nums focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
-          <select id="filter-category" aria-label="카테고리 필터" class="text-xs bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#2563eb] cursor-pointer">
+        <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 min-w-0">
+          <input type="date" id="filter-date" aria-label="날짜 필터" class="block w-full sm:w-auto min-w-0 max-w-full text-xs bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-slate-700 tabular-nums focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
+          <select id="filter-category" aria-label="카테고리 필터" class="block w-full sm:w-auto min-w-0 max-w-full text-xs bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#2563eb] cursor-pointer">
             <option value="ALL">전체 카테고리</option>
           </select>
-          <input type="search" id="filter-search" placeholder="내역 검색..." aria-label="내역 검색" class="text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-800 w-36 sm:w-44 focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
-          <button type="button" id="btn-sort-date" class="text-xs font-normal text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg px-2.5 py-1.5 transition cursor-pointer">
+          <input type="search" id="filter-search" placeholder="내역 검색..." aria-label="내역 검색" class="block w-full sm:w-44 min-w-0 max-w-full text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
+          <button type="button" id="btn-sort-date" class="w-full sm:w-auto text-xs font-normal text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg px-2.5 py-1.5 transition cursor-pointer whitespace-nowrap">
             날짜: 내림차순 ↓
           </button>
-          <button type="button" id="btn-clear-filters" class="hidden text-xs font-normal text-[#2563eb] hover:text-blue-800 px-2 py-1.5 cursor-pointer">
+          <button type="button" id="btn-clear-filters" class="hidden text-xs font-normal text-[#2563eb] hover:text-blue-800 px-2 py-1.5 cursor-pointer whitespace-nowrap">
             필터 초기화
           </button>
         </div>
       </div>
 
       <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse text-xs">
+        <table class="w-full min-w-[560px] text-left border-collapse text-xs">
           <thead>
             <tr class="bg-slate-50 border-b border-slate-200 text-xs font-medium text-slate-600">
-              <th class="py-2.5 px-3.5 whitespace-nowrap">날짜</th>
-              <th class="py-2.5 px-3.5 whitespace-nowrap">카테고리</th>
-              <th class="py-2.5 px-3.5">내역</th>
-              <th class="py-2.5 px-3.5 text-right whitespace-nowrap">금액</th>
-              <th class="py-2.5 px-3.5 text-right whitespace-nowrap">관리</th>
+              <th class="py-2.5 px-3.5 whitespace-nowrap w-28">날짜</th>
+              <th class="py-2.5 px-3.5 whitespace-nowrap w-44">카테고리</th>
+              <th class="py-2.5 px-3.5 min-w-[180px] sm:min-w-[240px]">내역</th>
+              <th class="py-2.5 px-3.5 text-right whitespace-nowrap w-28">금액</th>
+              <th class="py-2.5 px-3.5 text-right whitespace-nowrap w-24">관리</th>
             </tr>
           </thead>
           <tbody id="tx-table-body" class="divide-y divide-slate-100"></tbody>
@@ -469,9 +490,9 @@
           <p class="text-xs text-slate-500 mt-0.5">비교할 월과 예산 현황 항목을 선택해 예산, 지출, 잔여 예산, 남은 비율을 비교합니다.</p>
         </div>
 
-        <div class="flex items-center gap-2">
-          <label for="compare-category-select" class="text-xs font-normal text-slate-600">항목별 비교:</label>
-          <select id="compare-category-select" aria-label="월별 항목 비교 선택" class="text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-800 font-normal focus:outline-none focus:ring-2 focus:ring-[#2563eb] cursor-pointer">
+        <div class="flex items-center gap-2 min-w-0">
+          <label for="compare-category-select" class="text-xs font-normal text-slate-600 shrink-0">항목별 비교:</label>
+          <select id="compare-category-select" aria-label="월별 항목 비교 선택" class="min-w-0 max-w-full text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-800 font-normal focus:outline-none focus:ring-2 focus:ring-[#2563eb] cursor-pointer">
             <option value="ALL">전체 합계</option>
           </select>
         </div>
@@ -494,7 +515,7 @@
         <div id="monthly-comparison-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
 
         <div class="overflow-x-auto border border-slate-200 rounded-lg">
-          <table class="w-full text-left border-collapse text-xs">
+          <table class="w-full min-w-[560px] text-left border-collapse text-xs">
             <thead>
               <tr class="bg-slate-50 border-b border-slate-200 text-xs font-medium text-slate-600">
                 <th class="py-2.5 px-3.5 whitespace-nowrap">월</th>
@@ -531,7 +552,7 @@
 
       <div id="budget-sheet-plan-body" class="p-4 space-y-4 text-xs">
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 min-w-0">
             <label for="plan-expected-income" class="block text-xs font-normal text-slate-500">기준 예상 수입</label>
             <input
               type="number"
@@ -541,15 +562,15 @@
               value="0"
               disabled
               aria-label="기준 예상 수입"
-              class="mt-1 w-full text-base sm:text-lg font-semibold text-slate-900 tabular-nums bg-slate-100/80 border border-slate-200 rounded-lg px-2.5 py-1 disabled:opacity-100 disabled:cursor-default focus:outline-none focus:ring-2 focus:ring-[#2563eb]"
+              class="mt-1 block w-full min-w-0 max-w-full text-base sm:text-lg font-semibold text-slate-900 tabular-nums bg-slate-100/80 border border-slate-200 rounded-lg px-2.5 py-1 disabled:opacity-100 disabled:cursor-default focus:outline-none focus:ring-2 focus:ring-[#2563eb]"
             />
             <div id="plan-expected-income-formatted" class="text-xs text-slate-500 tabular-nums mt-1">₩0</div>
           </div>
-          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 min-w-0">
             <div class="text-xs font-normal text-slate-500">기준 예상 지출 합계</div>
             <div id="plan-expected-expense" class="text-base sm:text-lg font-semibold text-slate-900 tabular-nums mt-1.5">₩0</div>
           </div>
-          <div class="bg-blue-50/60 border border-blue-200 rounded-xl p-3">
+          <div class="bg-blue-50/60 border border-blue-200 rounded-xl p-3 min-w-0">
             <div class="text-xs font-normal text-[#2563eb]">기준 남는 돈 (예상 수입 − 예상 지출)</div>
             <div id="plan-remaining-money" class="text-base sm:text-lg font-semibold text-[#2563eb] tabular-nums mt-1.5">₩0</div>
           </div>
@@ -567,12 +588,12 @@
             rows="3"
             disabled
             aria-label="고정 메모"
-            class="w-full text-xs text-amber-950 bg-amber-100/40 border border-amber-200 rounded-lg px-2.5 py-2 leading-relaxed disabled:opacity-100 disabled:cursor-default focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563eb]"
+            class="block w-full min-w-0 max-w-full text-xs text-amber-950 bg-amber-100/40 border border-amber-200 rounded-lg px-2.5 py-2 leading-relaxed disabled:opacity-100 disabled:cursor-default focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563eb]"
           ></textarea>
         </div>
 
         <div class="overflow-x-auto border border-slate-200 rounded-lg">
-          <table class="w-full text-left border-collapse text-xs">
+          <table class="w-full min-w-[480px] text-left border-collapse text-xs">
             <thead>
               <tr class="bg-slate-50 border-b border-slate-200 text-xs font-medium text-slate-600">
                 <th class="py-2.5 px-3.5 whitespace-nowrap">그룹</th>
@@ -646,27 +667,27 @@
       <form id="edit-form" class="space-y-3 text-xs">
         <input type="hidden" id="edit-id" />
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <div>
+          <div class="min-w-0">
             <label for="edit-date" class="block text-xs font-normal text-slate-600 mb-1">날짜</label>
-            <input type="date" id="edit-date" required class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-900 tabular-nums focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
+            <input type="date" id="edit-date" required class="block w-full min-w-0 max-w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-900 tabular-nums focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
           </div>
-          <div>
+          <div class="min-w-0">
             <label for="edit-category" class="block text-xs font-normal text-slate-600 mb-1">카테고리</label>
-            <select id="edit-category" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563eb] cursor-pointer"></select>
+            <select id="edit-category" class="block w-full min-w-0 max-w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563eb] cursor-pointer"></select>
           </div>
         </div>
-        <div>
+        <div class="min-w-0">
           <label for="edit-note" class="block text-xs font-normal text-slate-600 mb-1">내역</label>
-          <input type="text" id="edit-note" required class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
+          <input type="text" id="edit-note" required class="block w-full min-w-0 max-w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
         </div>
-        <div>
+        <div class="min-w-0">
           <div class="flex items-center justify-between gap-2 mb-1">
             <label for="edit-amount" class="block text-xs font-normal text-slate-600">금액 (원)</label>
             <button type="button" id="btn-toggle-edit-calc" class="text-[11px] font-medium text-[#2563eb] hover:text-blue-800 cursor-pointer">
               계산기 열기
             </button>
           </div>
-          <input type="number" id="edit-amount" min="1" step="1" required class="w-full tabular-nums bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-900 font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
+          <input type="number" id="edit-amount" min="1" step="1" required class="block w-full min-w-0 max-w-full tabular-nums bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-900 font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
 
           <!-- 계산기 & 빠른 금액 더하기 패널 -->
           <div id="edit-calc-panel" class="hidden mt-2 bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-2">
@@ -713,9 +734,9 @@
           </div>
         </div>
 
-        <div>
+        <div class="min-w-0">
           <label for="edit-created-at" class="block text-xs font-normal text-slate-600 mb-1">입력 타임스탬프 (선택)</label>
-          <input type="datetime-local" id="edit-created-at" step="1" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 tabular-nums focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
+          <input type="datetime-local" id="edit-created-at" step="1" class="block w-full min-w-0 max-w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 tabular-nums focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
         </div>
         <div class="flex items-center justify-end gap-2 pt-1.5">
           <button type="button" id="btn-cancel-edit-2" class="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 font-normal cursor-pointer">취소</button>
@@ -2183,7 +2204,7 @@ function getOrCreateSheet_() {
         tr.innerHTML = `
           <td class="py-2 px-3.5 whitespace-nowrap">${renderSplitCategoryLabel(item.label)}</td>
           <td class="py-2 px-3.5 text-right whitespace-nowrap">
-            <input type="number" min="0" step="1000" value="${budget}" data-budget-row-id="${escapeHtml(item.rowId)}" aria-label="${escapeHtml(item.label)} 예산" class="w-28 text-right font-normal text-slate-900 tabular-nums bg-slate-50 hover:bg-white focus:bg-white border border-slate-300 rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
+            <input type="number" min="0" step="1000" value="${budget}" data-budget-row-id="${escapeHtml(item.rowId)}" aria-label="${escapeHtml(item.label)} 예산" class="w-28 min-w-0 max-w-full text-right font-normal text-slate-900 tabular-nums bg-slate-50 hover:bg-white focus:bg-white border border-slate-300 rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
           </td>
           <td class="py-2 px-3.5 text-right font-normal text-slate-800 tabular-nums whitespace-nowrap">${formatKRW(spent)}</td>
           <td class="py-2 px-3.5 text-right font-normal tabular-nums whitespace-nowrap ${remaining < 0 ? 'text-[#b91c1c]' : 'text-slate-900'}">${formatKRW(remaining)}</td>
@@ -2303,7 +2324,7 @@ function getOrCreateSheet_() {
         tr.innerHTML = `
           <td class="py-2.5 px-3.5 text-slate-600 tabular-nums whitespace-nowrap">${escapeHtml(tx.date)}</td>
           <td class="py-2.5 px-3.5 whitespace-nowrap">${renderSplitCategoryLabel(catLabel)}</td>
-          <td class="py-2.5 px-3.5 text-slate-900">${escapeHtml(tx.note)}</td>
+          <td class="py-2.5 px-3.5 text-slate-900 min-w-[180px] sm:min-w-[240px] break-keep">${escapeHtml(tx.note)}</td>
           <td class="py-2.5 px-3.5 text-right font-normal text-slate-900 tabular-nums whitespace-nowrap">${formatKRW(tx.amount)}</td>
           <td class="py-2.5 px-3.5 text-right whitespace-nowrap">
             <button type="button" data-edit-tx="${escapeHtml(tx.id)}" class="text-xs font-normal text-[#2563eb] hover:text-blue-800 px-2 py-1 rounded hover:bg-blue-50 cursor-pointer">수정</button>
@@ -2488,9 +2509,9 @@ function getOrCreateSheet_() {
             return `<div class="inline-flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1 text-xs"><span class="text-slate-700">${escapeHtml(item.label || '항목')}</span><span class="text-slate-900 tabular-nums">${formatKRW(item.amount)}</span></div>`;
           }
           return `
-            <div class="flex flex-wrap items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg p-1.5">
-              <input type="text" value="${escapeHtml(item.label)}" data-fp-row="${rIdx}" data-fp-item="${iIdx}" data-fp-field="label" class="w-32 text-xs bg-white border border-slate-300 rounded px-2 py-1 text-slate-900" />
-              <input type="number" min="0" step="1000" value="${Math.max(0, Number(item.amount) || 0)}" data-fp-row="${rIdx}" data-fp-item="${iIdx}" data-fp-field="amount" class="w-24 text-right text-xs tabular-nums bg-white border border-slate-300 rounded px-2 py-1 text-slate-900" />
+            <div class="flex flex-wrap items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg p-1.5 max-w-full">
+              <input type="text" value="${escapeHtml(item.label)}" data-fp-row="${rIdx}" data-fp-item="${iIdx}" data-fp-field="label" class="w-32 min-w-0 max-w-full text-xs bg-white border border-slate-300 rounded px-2 py-1 text-slate-900" />
+              <input type="number" min="0" step="1000" value="${Math.max(0, Number(item.amount) || 0)}" data-fp-row="${rIdx}" data-fp-item="${iIdx}" data-fp-field="amount" class="w-24 min-w-0 max-w-full text-right text-xs tabular-nums bg-white border border-slate-300 rounded px-2 py-1 text-slate-900" />
               <button type="button" data-fp-del="${rIdx}:${iIdx}" class="text-xs text-[#b91c1c] hover:text-red-900 px-1.5 py-0.5 rounded hover:bg-rose-50 cursor-pointer">✕</button>
             </div>
           `;
