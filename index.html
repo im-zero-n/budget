@@ -316,6 +316,98 @@
       #plan-breakdown-tbody :is(.plan-mobile-total,.plan-desktop-total){font-weight:600}
       #sheet-subtitle,#save-indicator,#sheet-saved-time-badge{font-size:12px}
     }
+    
+    /* Soft & Lovely — visual overrides only; existing DOM and scripts retained */
+    :root{--lovely-bg:#f8f7f5;--lovely-ink:#514b55;--lovely-muted:#706975;--lovely-line:#eae5e4;--lovely-soft:#f6f5f5;--lovely-accent:#c6b3df;--lovely-accent-ink:#49385f;--lovely-icon:#9981b8;}
+    body.min-h-screen{background:var(--lovely-bg);color:var(--lovely-ink);}
+    body .text-slate-900,body .text-slate-800{color:var(--lovely-ink);}
+    body .text-slate-500,body .text-slate-600,body .text-slate-400{color:var(--lovely-muted);}
+    body .border-slate-200,body .border-slate-300{border-color:var(--lovely-line);}
+    body .divide-slate-100 > :not([hidden]) ~ :not([hidden]){border-color:#f0eceb;}
+    body .bg-slate-50,body .bg-slate-100{background-color:#f5f4f4;}
+    body section[aria-label].bg-white{border-radius:12px;box-shadow:none;}
+    body section[aria-label] > div:first-child.border-b{background:#fff;border-color:var(--lovely-line);}
+    body header.bg-white{background:transparent;border-color:transparent;box-shadow:none;padding-inline:0;}
+    body header #save-indicator,body header #sheet-saved-time-badge{border-color:transparent;background:transparent;}
+    body button.rounded-lg,body select.rounded-lg,body input.rounded-lg,body textarea.rounded-lg,body .expense-date-shell,body .date-filter-shell{border-radius:6px;}
+    body button[class~="bg-[#2563eb]"]{background:var(--lovely-accent);color:var(--lovely-accent-ink);border-color:var(--lovely-accent);box-shadow:none;}
+    body button[class~="bg-[#2563eb]"]:hover{background:#bba5d7;color:var(--lovely-accent-ink);}
+    body button:focus-visible,body select:focus-visible,body input:not(.date-input-overlay):focus-visible,body textarea:focus-visible{outline:2px solid #9981b8;outline-offset:2px;}
+    .expense-date-shell:focus-within,.date-filter-shell:focus-within{outline-color:#9981b8;}
+    body .quick-amt,body .edit-quick-amt{background:#f3f3f5;border-radius:4px;}
+    body thead tr.bg-slate-50{background:#f6f5f5;}
+    body section div.overflow-x-auto.border:has(>table){border-width:0;border-radius:0;}
+    #kpi-grid{background:white;border:1px solid var(--lovely-line);border-radius:12px;padding:6px;gap:0;}
+    #kpi-grid > div{border:0;border-radius:0;box-shadow:none;background:transparent;padding:12px;min-width:0;}
+    #kpi-grid > div + div{border-left:1px solid #f0eceb;}
+    #budget-sheet-plan-body > .grid > div{background:transparent;border:0;border-radius:0;padding:8px 4px;}
+    #budget-sheet-plan-body > .grid > div:last-child{color:#6489bf;}
+    #budget-sheet-plan-body > div:has(> #plan-sheet-notes){background:#fff9e8;border:0;border-radius:4px;}
+    #plan-sheet-notes:disabled{background:transparent;border-color:transparent;padding-inline:0;}
+    #plan-breakdown-tbody .plan-items:not(:has(input)){background:transparent;border:0;border-radius:0;padding:0;gap:6px 10px;}
+    #plan-breakdown-tbody .plan-items > div:not(:has(input)){background:transparent;border:0;border-radius:0;padding:4px 0;gap:6px;}
+    #plan-breakdown-tbody .plan-items > div:not(:has(input)) > span:first-child{color:var(--lovely-muted);}
+    #plan-breakdown-tbody .plan-items > div:not(:has(input)) > span:last-child{color:var(--lovely-ink);font-weight:500;}
+    #monthly-comparison-cards > div{box-shadow:none;border-radius:8px;}
+    #budget-settings-menu{border-color:var(--lovely-line);border-radius:8px;box-shadow:0 8px 24px #514b5518;}
+    #category-chart-body{background:#faf9f8;border-radius:0;}
+    #category-chart-body .relative.w-10{border:0;background:#f0efef;border-radius:5px 5px 0 0;}
+    #category-chart-body .relative.w-10 > div{border-radius:4px 4px 0 0;}
+    #category-chart-wrapper [class~="bg-[#FF9FB2]"]{background-color:#F5ABC2;}
+    #category-chart-wrapper [class~="bg-[#FFD166]"]{background-color:#F5D780;}
+    #category-chart-wrapper [class~="bg-[#83D6A5]"]{background-color:#A9DFC0;}
+    #category-chart-wrapper [class~="bg-[#8FB8FF]"]{background-color:#B0CDF9;}
+    #category-chart-wrapper [class~="bg-[#B0B8C4]"]{background-color:#DCE2EB;}
+    /* Group labels: scoped to exact group badge class combinations, not status badges */
+    span.inline-flex.rounded-md.border[class~="bg-rose-50"][class~="text-[#b91c1c]"]{background:transparent;border:0;border-radius:0;padding-inline:0;color:#AD486B;font-weight:500;gap:4px;} span.inline-flex.rounded-md.border[class~="bg-rose-50"][class~="text-[#b91c1c]"]::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#F5ABC2;flex:none;}
+    span.inline-flex.rounded-md.border[class~="bg-amber-50"][class~="text-amber-800"]{background:transparent;border:0;border-radius:0;padding-inline:0;color:#88621B;font-weight:500;gap:4px;} span.inline-flex.rounded-md.border[class~="bg-amber-50"][class~="text-amber-800"]::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#F5D780;flex:none;}
+    span.inline-flex.rounded-md.border[class~="bg-emerald-50"][class~="text-[#15803d]"]{background:transparent;border:0;border-radius:0;padding-inline:0;color:#397E57;font-weight:500;gap:4px;} span.inline-flex.rounded-md.border[class~="bg-emerald-50"][class~="text-[#15803d]"]::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#A9DFC0;flex:none;}
+    span.inline-flex.rounded-md.border[class~="bg-blue-50"][class~="text-[#1d4ed8]"]{background:transparent;border:0;border-radius:0;padding-inline:0;color:#416FA9;font-weight:500;gap:4px;} span.inline-flex.rounded-md.border[class~="bg-blue-50"][class~="text-[#1d4ed8]"]::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#B0CDF9;flex:none;}
+    span.inline-flex.rounded-md.border[class~="bg-slate-100"][class~="text-slate-700"]{background:transparent;border:0;border-radius:0;padding-inline:0;color:#64748B;font-weight:500;gap:4px;} span.inline-flex.rounded-md.border[class~="bg-slate-100"][class~="text-slate-700"]::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#DCE2EB;flex:none;}
+    /* Decorative CSS masks leave text, accessible names and event targets intact */
+    h1.text-lg::before,section[aria-label] h2::before,#kpi-grid .metric-label::before,label[for="plan-sheet-notes"]::before{content:"";display:inline-block;width:15px;height:15px;vertical-align:-2px;margin-right:5px;background:var(--lovely-icon);mask-repeat:no-repeat;mask-position:center;mask-size:contain;-webkit-mask-repeat:no-repeat;-webkit-mask-position:center;-webkit-mask-size:contain;}
+    h1.text-lg::before{mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%225%22%20y%3D%223%22%20width%3D%2214%22%20height%3D%2218%22%20rx%3D%222%22%2F%3E%3Cpath%20d%3D%22M3%207h4M3%2012h4M3%2017h4M10%208h5M10%2012h5%22%2F%3E%3C%2Fsvg%3E");-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%225%22%20y%3D%223%22%20width%3D%2214%22%20height%3D%2218%22%20rx%3D%222%22%2F%3E%3Cpath%20d%3D%22M3%207h4M3%2012h4M3%2017h4M10%208h5M10%2012h5%22%2F%3E%3C%2Fsvg%3E");}
+    section[aria-label="항목별 예산 현황"] h2::before{mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%2019h16M7%2015V9m5%206V4m5%2011V7%22%2F%3E%3C%2Fsvg%3E");-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%2019h16M7%2015V9m5%206V4m5%2011V7%22%2F%3E%3C%2Fsvg%3E");}
+    section[aria-label="빠른 지출 입력"] h2::before{mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m4%2020%204-1%2012-12-3-3L5%2016zM14%207l3%203%22%2F%3E%3C%2Fsvg%3E");-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m4%2020%204-1%2012-12-3-3L5%2016zM14%207l3%203%22%2F%3E%3C%2Fsvg%3E");}
+    section[aria-label="지출 내역 목록"] h2::before{mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M6%203h12v18l-3-2-3%202-3-2-3%202zM9%208h6M9%2012h6%22%2F%3E%3C%2Fsvg%3E");-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M6%203h12v18l-3-2-3%202-3-2-3%202zM9%208h6M9%2012h6%22%2F%3E%3C%2Fsvg%3E");}
+    section[aria-label="월별 비교"] h2::before{mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%2019h16M7%2015V9m5%206V4m5%2011V7%22%2F%3E%3C%2Fsvg%3E");-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%2019h16M7%2015V9m5%206V4m5%2011V7%22%2F%3E%3C%2Fsvg%3E");}
+    section[aria-label="월 고정 예산 계획"] h2::before{mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%225%22%20y%3D%223%22%20width%3D%2214%22%20height%3D%2218%22%20rx%3D%222%22%2F%3E%3Cpath%20d%3D%22M3%207h4M3%2012h4M3%2017h4M10%208h5M10%2012h5%22%2F%3E%3C%2Fsvg%3E");-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%225%22%20y%3D%223%22%20width%3D%2214%22%20height%3D%2218%22%20rx%3D%222%22%2F%3E%3Cpath%20d%3D%22M3%207h4M3%2012h4M3%2017h4M10%208h5M10%2012h5%22%2F%3E%3C%2Fsvg%3E");}
+    #sheet-settings-panel h2::before{mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%225%22%20y%3D%223%22%20width%3D%2214%22%20height%3D%2218%22%20rx%3D%222%22%2F%3E%3Cpath%20d%3D%22M3%207h4M3%2012h4M3%2017h4M10%208h5M10%2012h5%22%2F%3E%3C%2Fsvg%3E");-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%225%22%20y%3D%223%22%20width%3D%2214%22%20height%3D%2218%22%20rx%3D%222%22%2F%3E%3Cpath%20d%3D%22M3%207h4M3%2012h4M3%2017h4M10%208h5M10%2012h5%22%2F%3E%3C%2Fsvg%3E");}
+    #kpi-grid > div:nth-child(1) .metric-label::before{mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%223%22%20y%3D%226%22%20width%3D%2218%22%20height%3D%2214%22%20rx%3D%223%22%2F%3E%3Cpath%20d%3D%22M3%208V5l14-2v3M16%2012h5v4h-5z%22%2F%3E%3C%2Fsvg%3E");-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%223%22%20y%3D%226%22%20width%3D%2218%22%20height%3D%2214%22%20rx%3D%223%22%2F%3E%3Cpath%20d%3D%22M3%208V5l14-2v3M16%2012h5v4h-5z%22%2F%3E%3C%2Fsvg%3E");}
+    #kpi-grid > div:nth-child(2) .metric-label::before{mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M6%203h12v18l-3-2-3%202-3-2-3%202zM9%208h6M9%2012h6%22%2F%3E%3C%2Fsvg%3E");-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M6%203h12v18l-3-2-3%202-3-2-3%202zM9%208h6M9%2012h6%22%2F%3E%3C%2Fsvg%3E");}
+    #kpi-grid > div:nth-child(3) .metric-label::before{mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%2010a7%207%200%200%201%2012-3l3-2v6l2%201v4h-3l-2%204h-3v-3H9v3H6l-2-5H2v-4h3zM15%2010h.01%22%2F%3E%3C%2Fsvg%3E");-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%2010a7%207%200%200%201%2012-3l3-2v6l2%201v4h-3l-2%204h-3v-3H9v3H6l-2-5H2v-4h3zM15%2010h.01%22%2F%3E%3C%2Fsvg%3E");}
+    #kpi-grid > div:nth-child(4) .metric-label::before{mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%223%22%20y%3D%225%22%20width%3D%2218%22%20height%3D%2216%22%20rx%3D%223%22%2F%3E%3Cpath%20d%3D%22M7%203v4m10-4v4M3%2010h18m4%204h2m3%200h2%22%2F%3E%3C%2Fsvg%3E");-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%223%22%20y%3D%225%22%20width%3D%2218%22%20height%3D%2216%22%20rx%3D%223%22%2F%3E%3Cpath%20d%3D%22M7%203v4m10-4v4M3%2010h18m4%204h2m3%200h2%22%2F%3E%3C%2Fsvg%3E");}
+    label[for="plan-sheet-notes"]::before{mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%204h16v11l-5%205H4zM15%2020v-5h5M8%208h8M8%2012h5%22%2F%3E%3C%2Fsvg%3E");-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%204h16v11l-5%205H4zM15%2020v-5h5M8%208h8M8%2012h5%22%2F%3E%3C%2Fsvg%3E");}
+    h1.text-lg::before{width:22px;height:22px;vertical-align:-4px;}
+    #kpi-grid > div:nth-child(2) .metric-label::before{background:#599374;}
+    #kpi-grid > div:nth-child(3) .metric-label::before{background:#6489bf;}
+    #kpi-grid > div:nth-child(4) .metric-label::before,label[for="plan-sheet-notes"]::before{background:#b38f51;}
+    @media(min-width:640px){
+      #plan-breakdown-tbody .plan-items > div:not(:has(input)):not(:last-child){border-right:1px solid var(--lovely-line);padding-right:10px;}
+    }
+    @media(min-width:640px) and (max-width:1023px){
+      #kpi-grid > div:nth-child(3){border-left:0;}
+      #kpi-grid > div:nth-child(n+3){border-top:1px solid #f0eceb;}
+    }
+    @media(max-width:639px){
+      #kpi-grid > div{padding:10px 7px;}
+      #kpi-grid > div:nth-child(3){border-left:0;}
+      #kpi-grid > div:nth-child(n+3){border-top:1px solid #f0eceb;}
+      #kpi-grid .metric-label::before{width:12px;height:12px;margin-right:3px;}
+      #budget-sheet-plan-body{padding-inline:10px;}
+      #budget-sheet-plan-body > .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+      #budget-sheet-plan-body > .grid > div:last-child{grid-column:1/-1;border-top:1px solid #f0eceb;}
+      #plan-table th:first-child{width:21%;padding-left:4px;}
+      #plan-table th:last-child{width:25%;padding-right:4px;}
+      #plan-breakdown-tbody .plan-group{padding-left:4px;}
+      #plan-breakdown-tbody .plan-desktop-total{padding-right:4px;padding-top:14px;}
+      #plan-breakdown-tbody .plan-items:not(:has(input)){gap:0;}
+      #plan-breakdown-tbody .plan-items > div:not(:has(input)){padding:5px 0;gap:4px;}
+      #plan-breakdown-tbody .plan-items > div:not(:has(input)) + div:not(:has(input)){border-top:1px solid #f0eceb;}
+      #plan-breakdown-tbody .plan-group > :first-child{padding-inline:0;}
+    }
+    @media(max-width:339px){#kpi-grid > div{border-left:0!important;}#kpi-grid > div + div{border-top:1px solid #f0eceb;}}
+
     </style>
 </head>
 <body class="min-h-screen bg-[#f7f8fa] text-[#111827] font-normal antialiased">
