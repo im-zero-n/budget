@@ -218,16 +218,28 @@
       .date-filter-shell {width:100%; flex:0 0 auto;}
       #tx-filter-toggle {display:inline-flex; align-items:center;}
       #tx-filters:not(.filters-open) {display:none;}
-      #plan-table, #plan-breakdown-tbody {display:block; width:100%; min-width:0;}
-      #plan-table thead {display:none;}
-      #plan-breakdown-tbody tr {display:block; padding:12px; min-width:0;}
-      #plan-breakdown-tbody td {display:block; width:100%; min-width:0; padding:0;}
-      #plan-breakdown-tbody .plan-group {display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;}
-      #plan-breakdown-tbody .plan-desktop-total {display:none;}
-      .plan-mobile-total {display:inline; font-weight:600; white-space:nowrap;}
-      #plan-breakdown-tbody .plan-items {flex-direction:column; flex-wrap:nowrap; overflow-x:auto; padding-bottom:3px;}
-      #plan-breakdown-tbody .plan-items input[data-fp-field=label] {width:120px;}
-      #plan-breakdown-tbody .plan-items input[data-fp-field=amount] {width:90px;}
+      #plan-table {display:table;width:100%;min-width:0;table-layout:fixed;}
+      #plan-table thead {display:table-header-group;}
+      #plan-breakdown-tbody {display:table-row-group;}
+      #plan-breakdown-tbody tr {display:table-row;}
+      #plan-table th,#plan-breakdown-tbody td {display:table-cell;padding:8px 4px;vertical-align:middle;min-width:0;}
+      #plan-table th:first-child {width:20%;}
+      #plan-table th:last-child {width:29%;}
+      #plan-table th:nth-child(2) {white-space:normal;}
+      #plan-breakdown-tbody .plan-group {display:table-cell;vertical-align:middle;white-space:normal;}
+      #plan-breakdown-tbody .plan-group > :first-child {max-width:100%;white-space:normal;overflow-wrap:anywhere;padding-left:3px;padding-right:3px;}
+      #plan-breakdown-tbody .plan-desktop-total {display:table-cell;vertical-align:middle;white-space:normal;overflow-wrap:anywhere;}
+      .plan-mobile-total {display:none;}
+      #plan-breakdown-tbody .plan-items {flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:4px;overflow:visible;padding:0;}
+      #plan-breakdown-tbody .plan-items > div {display:flex;width:100%;max-width:100%;min-width:0;box-sizing:border-box;justify-content:space-between;gap:3px;padding:4px;white-space:normal;}
+      #plan-breakdown-tbody .plan-items > div > span:first-child {flex:1 1 0;min-width:0;white-space:normal;overflow-wrap:anywhere;}
+      #plan-breakdown-tbody .plan-items > div > span:last-child {flex:0 1 auto;min-width:0;text-align:right;white-space:normal;overflow-wrap:anywhere;}
+      #plan-breakdown-tbody .plan-items > div:has(input) {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px;}
+      #plan-breakdown-tbody .plan-items input[data-fp-field=label],#plan-breakdown-tbody .plan-items input[data-fp-field=amount] {width:100%;max-width:100%;min-width:0;padding:4px;}
+      #plan-breakdown-tbody .plan-items input[data-fp-field=label] {grid-column:1/-1;}
+      #plan-breakdown-tbody .plan-items input[data-fp-field=amount] {grid-column:1;}
+      #plan-breakdown-tbody .plan-items [data-fp-del] {grid-column:2;padding:4px;}
+      #plan-breakdown-tbody .plan-items [data-fp-add] {align-self:flex-start;max-width:100%;white-space:normal;}
       #kpi-grid {grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px;}
       #kpi-grid > div {padding:10px;}
       #kpi-grid > div > .flex {flex-wrap:wrap; gap:2px;}
