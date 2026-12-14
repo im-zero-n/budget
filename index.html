@@ -483,7 +483,7 @@
         <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-2">
             <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900">월간 가계부</h1>
-            <span id="save-indicator" class="text-xs font-normal px-2 py-0.5 rounded-full bg-emerald-50 text-[#15803d] border border-emerald-200">
+            <span id="save-indicator" role="status" aria-live="polite" class="text-xs font-normal px-2 py-0.5 rounded-full bg-emerald-50 text-[#15803d] border border-emerald-200">
               브라우저 저장됨
             </span>
             <span id="sheet-saved-time-badge" class="hidden items-center text-xs font-normal px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 tabular-nums">
@@ -2286,7 +2286,7 @@ function getOrCreateSheet_() {
         }
 
         validateImportPayload(remote);validatedAt=performance.now();
-        if(isSilentStartup&&meta.base===version(remote)&&!meta.pending&&appState.updatedAt===version(remote)&&JSON.stringify({months:remote.months,categories:remote.categories,fixedPlan:remote.fixedPlan||remote.planDetails,uiState:remote.uiState})===JSON.stringify({months:appState.months,categories:appState.categories,fixedPlan:appState.fixedPlan,uiState:appState.uiState})){syncBlocked=false;syncLabel('구글 시트 확인 완료 · 변경 없음');return;}
+        if(isSilentStartup&&meta.base===version(remote)&&!meta.pending&&appState.updatedAt===version(remote)&&JSON.stringify({months:remote.months,categories:remote.categories,fixedPlan:remote.fixedPlan||remote.planDetails})===JSON.stringify({months:appState.months,categories:appState.categories,fixedPlan:appState.fixedPlan})){syncBlocked=false;syncLabel('구글 시트 확인 완료 · 변경 없음');return;}
         if(JSON.stringify({months:remote.months,categories:remote.categories,fixedPlan:remote.fixedPlan||remote.planDetails,uiState:remote.uiState})!==JSON.stringify({months:appState.months,categories:appState.categories,fixedPlan:appState.fixedPlan,uiState:appState.uiState})){
           if(isSilentStartup)setSheetLoadingOverlay(true,'가계부를 불러오는 중','기존 가계부를 안전하게 보관하고 있어요.');
           if(!await protectMutation('시트 불러오기 전',true)){syncBlocked=true;syncLabel('자동 백업 실패 · 불러오기 중단',true);return;}
@@ -2318,7 +2318,7 @@ function getOrCreateSheet_() {
         candidate.categories = cats;
         candidate.months = nextMonths;
         candidate.activeMonth = isSilentStartup ? visitMonthKey : (nextMonths[remote.activeMonth] ? remote.activeMonth : visitMonthKey);
-        if (remote.uiState) {
+        if (remote.uiState && (!isSilentStartup||!hadLocalState)) {
           candidate.uiState = sanitizeUiState(remote.uiState);
         }
         if (remote.updatedAt || remote.exportedAt) {
@@ -2478,7 +2478,7 @@ function getOrCreateSheet_() {
       if(recoveryWorking||syncBusy||mutationWorking)return;
       if(!validRecoverySnapshot(point.snapshot)){setText('recovery-status','복구 지점 형식 오류');return;}
       const connected=Boolean(sheetSyncConfig.endpointUrl);const cloud=connected&&$('recovery-cloud').checked;const restoreEndpoint=sheetSyncConfig.endpointUrl;
-      if(!await askConfirmation('현재 가계부를 저장 기록에 남긴 뒤 선택한 시점으로 돌아갑니다. '+(cloud?'구글 시트에도 복원 결과를 저장합니다. 다른 데이터가 감지되면 저장을 중단합니다.':'구글 시트 자동 저장은 일시 중지됩니다.')+'',{title:'복구 지점으로 복원할까요?',action:'복원하기',backup:true}))return;
+      if(!await askConfirmation('현재 가계부를 저장 기록에 남긴 뒤 선택한 시점으로 돌아갑니다. '+(cloud?'구글 시트에도 복원 결과를 저장합니다. 다른 데이터가 감지되면 저장을 중단합니다.':'이 기기에서만 복원합니다. 자동 저장이 켜져 있다면 일시 중지됩니다.')+'',{title:'복구 지점으로 복원할까요?',action:'복원하기',backup:true}))return;
       if(recoveryWorking||syncBusy||mutationWorking)return;
       recoveryWorking=true;
       const before=JSON.stringify(appState);
@@ -2494,7 +2494,7 @@ function getOrCreateSheet_() {
         pausedHere=true;
         const next=JSON.parse(JSON.stringify(point.snapshot));
         validateImportPayload(next);
-        next.updatedAt=new Date().toISOString();
+        next.updatedAt=new Date(Math.max(Date.now(),(Date.parse(appState.updatedAt)||0)+1)).toISOString();
         if(!durableRecoveryWrite(STORAGE_KEY,JSON.stringify(next)))throw Error('복원 데이터를 지속 저장하지 못했습니다.');
         committed=true;clearExpenseUndo();
         appState=next;txDateSortOrder=next.txDateSortOrder;selectedCompareMonths=next.selectedCompareMonths;txCurrentPage=1;isBudgetPlanEditing=false;
@@ -3431,7 +3431,7 @@ function getOrCreateSheet_() {
             if(new Set(cats.map(c=>c.id)).size!==cats.length)throw Error('변환 후 중복 카테고리 ID');
             for(const m of Object.values(nextMonths))if(new Set(m.transactions.map(t=>t.id)).size!==m.transactions.length)throw Error('변환 후 중복 지출 ID');
             if (keys.length === 0) throw new Error('가져올 월별 데이터가 없습니다.');
-            if(!await askConfirmation('현재 데이터를 교체합니다. 가져올 데이터: '+preview.months+'개월, 지출 '+preview.transactions+'건. 자동 백업 후 진행할까요?',{title:'백업 파일을 불러올까요?',action:'불러오기',backup:true}))return;
+            if(!await askConfirmation('현재 데이터를 교체합니다. 가져올 데이터: '+preview.months+'개월, 지출 '+preview.transactions+'건. 자동 백업 후 진행할까요?',{title:'저장한 가계부를 불러올까요?',action:'불러오기',backup:true}))return;
             if(!await protectMutation('가계부 파일 열기 전'))return;
             const candidate={...appState};
             candidate.categories = cats;
@@ -4017,7 +4017,7 @@ function getOrCreateSheet_() {
         appState.uiState.fixedPlanExpanded = true;
         syncFixedPlanPanelVisibility();
       }
-      saveState();
+      saveState({localOnly:true});
       renderFixedPlanSection();
     });
     on('plan-expected-income', 'input', (e) => {
