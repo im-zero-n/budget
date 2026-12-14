@@ -408,7 +408,18 @@
     }
     @media(max-width:339px){#kpi-grid > div{border-left:0!important;}#kpi-grid > div + div{border-top:1px solid #f0eceb;}}
 
-    </style>
+    
+.feedback-stack{position:fixed;right:16px;bottom:max(16px,env(safe-area-inset-bottom));z-index:60;width:min(360px,calc(100% - 32px));display:flex;flex-direction:column;gap:8px;pointer-events:none}
+#feedback-messages,#expense-undo-list{display:flex;flex-direction:column;gap:8px;min-width:0;overflow:auto;pointer-events:auto;max-height:25vh}
+#feedback-messages:empty,#expense-undo-list[hidden]{display:none}
+.feedback-toast,.feedback-undo{padding:12px;border-radius:10px;box-shadow:0 3px 12px #514b551a;font-size:13px;overflow-wrap:anywhere}
+.feedback-toast{background:#fff;color:#514b55;border:1px solid #eae5e4;display:flex;align-items:start;gap:8px}
+.feedback-toast[data-type=success]{border-left:3px solid #43865f}.feedback-toast[data-type=error]{border-left:3px solid #ad486b}.feedback-toast[data-type=warning]{border-left:3px solid #9b751f}.feedback-toast[data-type=info]{border-left:3px solid #527bb5}
+.feedback-toast button{margin-left:auto;flex-shrink:0;color:#817a86}
+.feedback-undo{background:#514b55;color:white}.feedback-undo button{color:#e2cff8;min-height:32px;flex-shrink:0}
+.feedback-undo progress{display:block;width:100%;height:4px;accent-color:#c6b3df;margin-top:6px}
+@media(max-width:639px){.feedback-stack{right:12px;width:calc(100% - 24px);bottom:max(12px,env(safe-area-inset-bottom))}}
+</style>
 </head>
 <body class="min-h-screen bg-[#f7f8fa] text-[#111827] font-normal antialiased">
   <!-- 시트에서 불러오기 중 로딩 오버레이 -->
@@ -421,7 +432,7 @@
   </div>
 
   <!-- 토스트 알림 컨테이너 -->
-  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
+  <div id="toast-container" class="feedback-stack" aria-label="작업 안내"><div id="feedback-messages" aria-live="polite"></div><div id="expense-undo-list" hidden aria-label="실행 취소"></div></div>
 
   <!-- 메인 래퍼 -->
   <div class="max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4 sm:space-y-5">
@@ -498,7 +509,7 @@
       </div></div>
     <button type="button" id="btn-storage-emergency" hidden class="text-xs text-amber-700 underline">저장 불안정 · JSON 백업 다운로드</button>
     </header>
-    <div id="expense-undo-list" hidden role="status" class="fixed bottom-4 right-4 left-4 sm:left-auto z-50 rounded-lg shadow-lg text-xs text-white" style="background:#514b55;max-height:40vh;overflow:auto"></div>
+
     <dialog id="recovery-dialog" style="width:min(92vw,480px);max-height:85vh;overflow:auto;border:1px solid #eae5e4;border-radius:12px;padding:20px;background:white;color:#514b55">
       <h2 class="font-semibold">자동 백업 및 복구</h2>
       <p class="text-xs my-2">이 브라우저에 최대 10개, 30일 보관합니다. 브라우저 데이터 삭제 시 사라질 수 있습니다.</p>
@@ -1343,22 +1354,15 @@ function getOrCreateSheet_() {
       return `${timeStr} KST`;
     }
 
-    function showToast(message, type = 'info') {
-      const container = $('toast-container');
-      if (!container) return;
-      const toast = document.createElement('div');
-      const colorMap = {
-        success: 'bg-slate-900 text-white border-slate-700',
-        error: 'bg-[#b91c1c] text-white border-red-800',
-        info: 'bg-white text-slate-800 border-slate-300'
-      };
-      toast.className = `pointer-events-auto border rounded-lg px-3.5 py-2.5 text-xs font-normal shadow-lg transition-opacity duration-200 ${colorMap[type] || colorMap.info}`;
-      toast.textContent = message;
-      container.appendChild(toast);
-      setTimeout(() => {
-        toast.style.opacity = '0';
-        setTimeout(() => toast.remove(), 220);
-      }, 3000);
+    function showToast(message,type='info'){
+      const host=$('feedback-messages');if(!host)return;
+      const toast=document.createElement('div');toast.className='feedback-toast';toast.dataset.type=type;
+      const label=document.createElement('span');label.textContent=message;
+      const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','안내 닫기');
+      let timer;const dismiss=()=>{clearTimeout(timer);toast.remove();};close.onclick=dismiss;
+      toast.append(label,close);host.append(toast);
+      while(host.children.length>3)host.firstElementChild.querySelector('button').click();
+      timer=setTimeout(dismiss,type==='error'?6000:type==='warning'?5000:3000);
     }
 
     function copyTextToClipboard(text) {
@@ -2396,9 +2400,23 @@ function getOrCreateSheet_() {
       for(const row of plan?.breakdownRows||[]){if(!obj(row)||(row.items!==undefined&&!Array.isArray(row.items)))throw Error('고정 예산 행 오류');for(const item of row.items||[])if(!obj(item)||(item.amount!==undefined&&!amount(item.amount)))throw Error('고정 예산 금액 오류');}
       return {months:Object.keys(p.months).length,transactions:Object.values(p.months).reduce((n,m)=>n+m.transactions.length,0)};
     }
+    let undoFeedbackTicker=null;
     function renderExpenseUndo(){
-      const host=$('expense-undo-list');if(!host)return;host.replaceChildren();host.hidden=!undoEntries.size;
-      for(const [key,e] of undoEntries){const row=document.createElement('div');row.className='flex items-center justify-between gap-2 p-2';const label=document.createElement('span');label.textContent='지출 삭제 · '+e.tx.note+' · 20초 이내 취소';const btn=document.createElement('button');btn.type='button';btn.className='underline whitespace-nowrap';btn.textContent='실행 취소';btn.onclick=()=>undoExpense(key);row.append(label,btn);host.append(row);}
+      const host=$('expense-undo-list');if(!host)return;
+      const focused=document.activeElement?.dataset?.undoKey;
+      host.replaceChildren();host.hidden=!undoEntries.size;
+      for(const [key,e] of undoEntries){
+        const row=document.createElement('div');row.className='feedback-undo';row.dataset.undoKey=key;
+        const top=document.createElement('div');top.className='flex items-center justify-between gap-2';
+        const label=document.createElement('span');label.textContent=(e.tx.note||'지출')+'을(를) 삭제했습니다.';
+        const btn=document.createElement('button');btn.type='button';btn.className='underline whitespace-nowrap';btn.textContent='실행 취소';btn.dataset.undoKey=key;btn.onclick=()=>undoExpense(key);
+        const time=document.createElement('div');time.className='text-xs';time.dataset.undoTime='';
+        const progress=document.createElement('progress');progress.max=20000;progress.setAttribute('aria-label','실행 취소 남은 시간');
+        top.append(label,btn);row.append(top,time,progress);host.append(row);
+        if(focused===key)btn.focus({preventScroll:true});
+      }
+      function tick(){for(const row of host.children){const e=undoEntries.get(row.dataset.undoKey);if(!e)continue;const left=Math.max(0,e.expires-Date.now());row.querySelector('[data-undo-time]').textContent='실행 취소 가능 · '+Math.ceil(left/1000)+'초';row.querySelector('progress').value=left;}}
+      tick();if(undoFeedbackTicker!==null)clearInterval(undoFeedbackTicker);undoFeedbackTicker=undoEntries.size?setInterval(tick,250):null;
     }
     function undoExpense(key){
       const e=undoEntries.get(key);if(!e)return false;
@@ -2939,7 +2957,7 @@ function getOrCreateSheet_() {
           rememberExpenseUndo(appState.activeMonth,curMonth,tx,index);
           saveState();
           recalculateAll();
-          showToast('지출 내역이 삭제되었습니다.', 'info');
+          // 삭제 결과는 실행 취소 안내에서 한 번만 표시합니다.
         });
       });
     }
