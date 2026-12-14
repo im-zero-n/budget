@@ -273,7 +273,12 @@
       }
       #kpi-grid :is(#kpi-total-budget,#kpi-total-spent,#kpi-remaining-budget,#kpi-daily-avg)::-webkit-scrollbar {display:none;}
     }
-  </style>
+   
+    #budget-settings-menu{position:absolute;right:0;top:100%;z-index:35;width:220px;background:white;border:1px solid #cbd5e1;border-radius:10px;padding:8px;box-shadow:0 8px 24px #0002}
+    #budget-settings-menu>button,#budget-settings-menu>label{display:block;width:100%;text-align:left;margin:3px 0}
+    #budget-settings-menu[hidden],#btn-sync-retry[hidden]{display:none!important}
+    @media(max-width:639px){#budget-settings-menu{position:fixed;bottom:12px;left:12px;right:12px;top:auto;width:auto}}
+    </style>
 </head>
 <body class="min-h-screen bg-[#f7f8fa] text-[#111827] font-normal antialiased">
   <!-- 시트 불러오기 중 로딩 오버레이 -->
@@ -303,7 +308,7 @@
               시트 저장 시각: 기록 없음
             </span>
           </div>
-          <p id="sheet-subtitle" class="text-xs text-slate-500 mt-0.5">새로고침 시 가장 최근 데이터 자동 백업</p>
+          <p id="sheet-subtitle" class="text-xs text-slate-500 mt-0.5">현재 기기에 저장 중</p><button type="button" id="btn-sync-retry" hidden class="text-xs border border-slate-300 rounded-lg px-2 py-1">다시 시도</button>
         </div>
 
         <!-- 관리 월 선택 및 생성/초기화/삭제 -->
@@ -336,7 +341,7 @@
       </div>
 
       <!-- 시트 연동 및 데이터 입출력 버튼 -->
-      <div class="flex flex-wrap items-center gap-1.5 justify-end">
+      <div id="budget-settings-wrap" class="relative flex justify-end"><button type="button" id="budget-settings-toggle" aria-expanded="false" aria-controls="budget-settings-menu" class="text-xs border border-slate-300 rounded-lg px-3 py-2 bg-white">⚙ 설정</button><div id="budget-settings-menu" hidden>
         <button type="button" id="btn-sheet-pull" class="text-xs font-normal text-[#15803d] hover:text-green-900 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg px-2.5 py-1.5 transition cursor-pointer">
           시트 불러오기
         </button>
@@ -359,7 +364,7 @@
         <button type="button" id="btn-clear-all-data" class="text-xs font-normal text-[#b91c1c] hover:text-red-900 bg-white hover:bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5 transition cursor-pointer">
           전체 초기화
         </button>
-      </div>
+      </div></div>
     </header>
 
     <!-- 사용자별 구글 시트 웹 앱 연결 설정 패널 (디폴트 접힘) -->
@@ -1638,6 +1643,7 @@ function getOrCreateSheet_() {
       }
     }
 
+    const hadLocalState = Boolean(readStorageValue(STORAGE_KEY));
     let appState = loadState();
     let txDateSortOrder = appState.txDateSortOrder;
     let txCurrentPage = 1;
@@ -1900,7 +1906,7 @@ function getOrCreateSheet_() {
         }
         return {
           endpointUrl: resolvedUrl,
-          autoSync: Boolean(parsed?.autoSync) || (!parsed?.lastSyncedAt && Boolean(resolvedUrl)),
+          autoSync: typeof parsed?.autoSync==='boolean' ? parsed.autoSync : Boolean(resolvedUrl),
           lastSyncedAt: String(parsed?.lastSyncedAt || '')
         };
       } catch (_) {
@@ -1910,6 +1916,14 @@ function getOrCreateSheet_() {
 
     let sheetSyncConfig = loadSheetConfig();
     let sheetAutoPushTimer = null;
+    let syncBusy=false, syncQueued=false, syncBlocked=false, syncRetries=0;
+    function syncMeta(endpoint=sheetSyncConfig.endpointUrl){try{return JSON.parse(readStorageValue('budget_sync_meta:'+endpoint)||'{}')}catch(e){return {}}}
+    function setSyncMeta(p,endpoint=sheetSyncConfig.endpointUrl){writeStorageValue('budget_sync_meta:'+endpoint,JSON.stringify({...syncMeta(endpoint),...p}));}
+    function syncLabel(t,error=false){setText('sheet-subtitle',t);$('sheet-subtitle').style.color=error?'#b91c1c':'#475569';$('btn-sync-retry').hidden=!error;}
+    function version(d){return String(d?.updatedAt||d?.exportedAt||'');}
+    async function fetchSheet(endpoint){const res=await fetch(endpoint+(endpoint.includes('?')?'&':'?')+'t='+Date.now(),{cache:'no-store'});if(!res.ok)throw Error('HTTP '+res.status);const j=await res.json();if(j?.ok!==true)throw Error('시트 응답 오류');return j.data;}
+    function localHasData(){return hadLocalState||Object.values(appState.months).some(m=>m.transactions.length>0)||appState.fixedPlan.expectedIncome>0;}
+
 
     function saveSheetConfig() {
       try {
@@ -1984,7 +1998,7 @@ function getOrCreateSheet_() {
       const nowIso = new Date().toISOString();
       return {
         exportedAt: nowIso,
-        updatedAt: nowIso,
+        updatedAt: appState.updatedAt || nowIso,
         activeMonth: appState.activeMonth,
         txDateSortOrder,
         selectedCompareMonths,
@@ -1995,47 +2009,36 @@ function getOrCreateSheet_() {
       };
     }
 
-    async function pushToGoogleSheet(isAuto = false) {
-      const endpoint = String(sheetSyncConfig.endpointUrl || '').trim();
-      if (!endpoint) {
-        if (!isAuto) {
-          showToast('먼저 [시트 연결 설정]에서 내 Apps Script 웹 앱 URL을 저장해 주세요.', 'error');
-          appState.uiState.sheetSettingsOpen = true;
-          saveState();
-          syncSheetSettingsPanelVisibility();
+    async function pushToGoogleSheet(isAuto=false){
+      const endpoint=sheetSyncConfig.endpointUrl;
+      if(isAuto&&(!sheetSyncConfig.autoSync||syncBlocked))return;
+      if(!isValidAppsScriptUrl(endpoint)){if(!isAuto)showToast('먼저 시트를 연결해 주세요.','error');return;}
+      if(syncBusy){syncQueued=true;return;}
+      syncBusy=true;syncQueued=false;clearTimeout(sheetAutoPushTimer);
+      try{
+        syncLabel('구글 시트에 저장 중...');
+        const remote=await fetchSheet(endpoint);
+        if(endpoint!==sheetSyncConfig.endpointUrl)return;
+        const meta=syncMeta(endpoint);
+        if(remote && version(remote)!==meta.base && version(remote)!==appState.updatedAt){
+          if(isAuto){syncBlocked=true;syncLabel('데이터 충돌 · 설정에서 저장 또는 불러오기 선택',true);return;}
+          if(!confirm('시트에 다른 데이터가 있습니다. 시트 데이터를 백업하고 이 기기 데이터로 덮어쓸까요?')){syncLabel('저장 보류',true);return;}
+          triggerDownload('시트_충돌_백업.json',JSON.stringify(remote,null,2),'application/json');
         }
-        return;
-      }
-      if (!isValidAppsScriptUrl(endpoint)) {
-        if (!isAuto) {
-          showToast('웹 앱 URL은 https://script.google.com/macros/s/.../exec 형식이어야 합니다.', 'error');
-        }
-        return;
-      }
-      try {
-        updateSheetSyncUI(isAuto ? '시트 자동 저장 중...' : '시트에 저장 중...');
-        const payload = buildBackupPayload();
-        const res = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ payload })
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const json = await res.json();
-        if (json && json.ok === false) throw new Error(json.error || '시트 저장 실패');
-        sheetSyncConfig.lastSyncedAt = formatKstDateTime(json?.updatedAt || payload.updatedAt);
-        saveSheetConfig();
-        updateSheetSyncUI();
-        if (!isAuto) {
-          showToast('내 구글 시트에 저장했습니다.', 'success');
-        }
-      } catch (err) {
-        console.error('Sheet push failed:', err);
-        updateSheetSyncUI('시트 저장 실패 (권한/URL 확인)');
-        if (!isAuto) {
-          showToast(`시트 저장 실패: ${err?.message || '웹 앱 배포 설정을 확인해 주세요.'}`, 'error');
-        }
-      }
+        const payload=buildBackupPayload();
+        const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({payload})});
+        if(!res.ok)throw Error('HTTP '+res.status);
+        const j=await res.json();if(j?.ok!==true)throw Error('저장 응답 오류');
+        setSyncMeta({base:payload.updatedAt,pending:appState.updatedAt!==payload.updatedAt},endpoint);
+        if(endpoint!==sheetSyncConfig.endpointUrl)return;
+        sheetSyncConfig.lastSyncedAt=formatKstDateTime(j.updatedAt||new Date());saveSheetConfig();updateSheetSyncUI();
+        syncRetries=0;syncBlocked=false;syncLabel('구글 시트에 저장 완료 · '+sheetSyncConfig.lastSyncedAt);
+        if(!isAuto)showToast('내 구글 시트에 저장했습니다.','success');
+      }catch(e){
+        if(endpoint!==sheetSyncConfig.endpointUrl)return;
+        setSyncMeta({pending:true},endpoint);syncLabel('시트 저장 실패 · 이 기기 기록 확인 후 재시도',true);
+        if(sheetSyncConfig.autoSync&&syncRetries<3)sheetAutoPushTimer=setTimeout(()=>pushToGoogleSheet(true),[3000,10000,30000][syncRetries++]);
+      }finally{syncBusy=false;if(syncQueued&&!syncBlocked&&sheetSyncConfig.autoSync)scheduleSheetAutoPush();}
     }
 
     async function pullFromGoogleSheet(isSilentStartup = false) {
@@ -2055,6 +2058,9 @@ function getOrCreateSheet_() {
         }
         return;
       }
+      if(syncBusy)return;
+      syncBusy=true;
+      const localAtStart=appState.updatedAt;
       if (isSilentStartup) setSheetLoadingOverlay(true);
       try {
         updateSheetSyncUI('시트에서 불러오는 중...');
@@ -2064,11 +2070,16 @@ function getOrCreateSheet_() {
         const json = await res.json();
         if (json && json.ok === false) throw new Error(json.error || '시트 불러오기 실패');
         const remote = json?.data;
+        if(endpoint!==sheetSyncConfig.endpointUrl)return;
+        if(appState.updatedAt!==localAtStart){syncBlocked=true;syncLabel('불러오기 중 변경 발생 · 데이터 확인 필요',true);return;}
+        const meta=syncMeta(endpoint);
+        if(remote?.months && isSilentStartup && localHasData() && (meta.pending || (!meta.base && version(remote)!==appState.updatedAt))){syncBlocked=true;syncLabel('이 기기와 시트 데이터 확인 필요 · 설정에서 선택',true);return;}
+        if(remote?.months && !isSilentStartup){if(!confirm('현재 가계부를 백업한 뒤 시트 데이터로 바꿀까요?'))return;exportJsonBackup();}
         if (!remote || !remote.months || typeof remote.months !== 'object') {
           if (!isSilentStartup) {
             showToast('연결된 시트에 아직 저장된 데이터가 없습니다.', 'info');
           }
-          updateSheetSyncUI();
+          setSyncMeta({base:'',pending:localHasData()},endpoint);syncBlocked=false;syncLabel('시트에 저장된 데이터 없음');
           return;
         }
 
@@ -2082,12 +2093,6 @@ function getOrCreateSheet_() {
         );
         const remoteUpdatedMs = Date.parse(String(remote.updatedAt || remote.exportedAt || '')) || 0;
         const localUpdatedMs = Date.parse(String(appState.updatedAt || '')) || 0;
-        if (isSilentStartup && remoteTxCount === 0 && localTxCount > 0 && localUpdatedMs >= remoteUpdatedMs) {
-          updateSheetSyncUI();
-          scheduleSheetAutoPush();
-          return;
-        }
-
         const cats = sanitizeCategoriesList(remote.categories || appState.categories);
         const nextMonths = {};
         Object.keys(remote.months).forEach((k) => {
@@ -2117,9 +2122,11 @@ function getOrCreateSheet_() {
           };
         }
         writeStorageValue(STORAGE_KEY, JSON.stringify(appState));
+        setSyncMeta({base:version(remote),pending:false},endpoint);syncBlocked=false;
         sheetSyncConfig.lastSyncedAt = formatKstDateTime(json?.updatedAt || remote.updatedAt || new Date().toISOString());
         saveSheetConfig();
         updateSheetSyncUI();
+        syncLabel('시트에서 불러오기 완료 · '+sheetSyncConfig.lastSyncedAt);
         syncSheetSettingsPanelVisibility();
         syncFixedPlanPanelVisibility();
         recalculateAll();
@@ -2127,18 +2134,21 @@ function getOrCreateSheet_() {
           showToast('내 구글 시트에서 데이터를 불러왔습니다.', 'success');
         }
       } catch (err) {
+        syncBlocked=true;syncLabel('시트 불러오기 실패 · 다시 시도',true);
         console.error('Sheet pull failed:', err);
         updateSheetSyncUI('시트 연결 실패 (권한/URL 확인)');
         if (!isSilentStartup) {
           showToast(`시트 불러오기 실패: ${err?.message || '웹 앱 권한을 확인해 주세요.'}`, 'error');
         }
       } finally {
+        syncBusy=false;
         if (isSilentStartup) setSheetLoadingOverlay(false);
       }
     }
 
     function scheduleSheetAutoPush() {
-      if (!sheetSyncConfig.autoSync || !sheetSyncConfig.endpointUrl) return;
+      if (!sheetSyncConfig.autoSync || !sheetSyncConfig.endpointUrl || syncBlocked) return;
+      syncLabel('변경 사항 저장 대기 중');
       if (sheetAutoPushTimer) clearTimeout(sheetAutoPushTimer);
       sheetAutoPushTimer = setTimeout(() => {
         sheetAutoPushTimer = null;
@@ -2153,9 +2163,10 @@ function getOrCreateSheet_() {
         appState.selectedCompareMonths = selectedCompareMonths;
         appState.uiState = sanitizeUiState(appState.uiState);
         writeStorageValue(STORAGE_KEY, JSON.stringify(appState));
+        if(sheetSyncConfig.endpointUrl)setSyncMeta({pending:true});
         const t = formatKstTimeOnly(new Date());
         setText('save-indicator', t ? `브라우저 저장됨 (${t})` : '브라우저 저장됨');
-        if (options.immediateSheetSync) {
+        if (options.immediateSheetSync && sheetSyncConfig.autoSync) {
           pushToGoogleSheet(true);
         } else {
           scheduleSheetAutoPush();
@@ -3131,12 +3142,10 @@ function getOrCreateSheet_() {
 
     on('btn-sheet-settings', 'click', () => {
       appState.uiState.sheetSettingsOpen = !Boolean(appState.uiState.sheetSettingsOpen);
-      saveState();
       syncSheetSettingsPanelVisibility();
     });
     on('btn-close-sheet-settings', 'click', () => {
       appState.uiState.sheetSettingsOpen = false;
-      saveState();
       syncSheetSettingsPanelVisibility();
     });
     on('btn-save-sheet-config', 'click', () => {
@@ -3158,6 +3167,7 @@ function getOrCreateSheet_() {
       sheetSyncConfig.autoSync = Boolean(e.target.checked);
       saveSheetConfig();
       updateSheetSyncUI();
+      if(!e.target.checked){clearTimeout(sheetAutoPushTimer);syncLabel('시트 자동 저장 꺼짐');}else if(syncMeta().pending)scheduleSheetAutoPush();
     });
     on('btn-test-sheet-config', 'click', async () => {
       const endpoint = String($('sheet-webapp-url')?.value || sheetSyncConfig.endpointUrl || '').trim();
@@ -3635,6 +3645,14 @@ function getOrCreateSheet_() {
       showToast('기본 메모를 복원했습니다.', 'info');
     });
 
+    on('budget-settings-toggle','click',()=>{const m=$('budget-settings-menu');m.hidden=!m.hidden;$('budget-settings-toggle').setAttribute('aria-expanded',String(!m.hidden));});
+    function closeBudgetSettings(){$('budget-settings-menu').hidden=true;$('budget-settings-toggle').setAttribute('aria-expanded','false');}
+    document.addEventListener('click',e=>{if(!$('budget-settings-wrap').contains(e.target))closeBudgetSettings();});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape')closeBudgetSettings();});
+    $('budget-settings-menu').addEventListener('click',e=>{if(e.target.closest('button'))closeBudgetSettings();});
+    on('btn-sync-retry','click',()=>{syncRetries=0;if(syncBlocked)pullFromGoogleSheet(false);else pushToGoogleSheet(false);});
+    window.addEventListener('online',()=>{if(syncMeta().pending&&!syncBlocked)scheduleSheetAutoPush();});
+    syncLabel(sheetSyncConfig.endpointUrl?(sheetSyncConfig.autoSync?'구글 시트 연결 확인 중':'시트 자동 저장 꺼짐'):'현재 기기에만 저장 중');
     updateSheetSyncUI(sheetUrlUpdatedByParam ? 'URL 파라미터로 시트 자동 연결됨' : null);
     recalculateAll();
     if (sheetSyncConfig.endpointUrl) {
