@@ -45,7 +45,20 @@ const ctx={
 vm.runInNewContext(code,ctx);
 const get=ctx.doGet;
 const put=(payload,expectedRevision)=>ctx.doPost({postData:{contents:JSON.stringify({payload,expectedRevision})}});
-if(process.argv.includes('--serve')){
+if(process.argv.includes('--smoke')){
+  legacy='';
+  const smoke=fs.readFileSync(__dirname+'/GoogleStorageTest.gs','utf8');
+  let count=0, summary;
+  vm.runInNewContext(smoke+';runBudgetStorageTest()',{
+    ...ctx,
+    SpreadsheetApp:{create:()=>{count++;return book},flush:ctx.SpreadsheetApp.flush},
+    ContentService:{MimeType:{},createTextOutput:s=>({setMimeType:()=>({getContent:()=>s})})},
+    console:{log:line=>{summary=JSON.parse(line)}}
+  });
+  assert.equal(count,1);
+  assert(summary.ok && summary.sizes.length===4);
+  console.log('offline rehearsal of GoogleStorageTest.gs PASS');
+} else if(process.argv.includes('--serve')){
   // JSON lines over a private pipe, never a network listener.
   legacy='';
   ctx.initializeBudget();
