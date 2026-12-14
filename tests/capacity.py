@@ -28,7 +28,12 @@ with sync_playwright() as pw:
  sheetSyncConfig.autoSync=true;
  window.calls=[];
  window.resizePayload=n=>{appState.fixedPlan.notesText='한글🌱"';appState.fixedPlan.notesText+='x'.repeat(n-JSON.stringify(buildBackupPayload()).length);renderUnifiedSave()};
- window.fetch=async(url,opt)=>{calls.push(opt.method||'GET');return {ok:true,json:async()=>({ok:true,data:null})}};
+ window.saved=null;
+ window.fetch=async(url,opt)=>{
+   calls.push(opt.method||'GET');
+   if(opt.method==='POST')saved=JSON.parse(opt.body).payload;
+   return {ok:true,json:async()=>({ok:true,data:saved})};
+ };
  }"""
     )
     for n, phrase in [
@@ -62,11 +67,12 @@ with sync_playwright() as pw:
     ] == ev("appState.fixedPlan.notesText")
     print("file backup PASS")
     ev(
-        """async()=>{resizePayload(49999);window.fetch=async()=>{calls.push('GET');resizePayload(50001);return {ok:true,json:async()=>({ok:true,data:null})}};await pushToGoogleSheet(true)}"""
+        """async()=>{resizePayload(49999);window.fetch=async()=>{calls.push('GET');resizePayload(50001);return {ok:true,json:async()=>({ok:true,data:saved})}};await pushToGoogleSheet(true)}"""
     )
-    assert ev("calls.join()") == "GET"
+    assert ev("calls.join()") == "GET" and ev("!syncBlocked && syncMeta().pending")
     print("growth during request PASS")
     ev("""async()=>{
+        sheetSyncConfig.endpointUrl='https://script.google.com/macros/s/fake-chunks/exec';
         window.snapshot={ok:true,data:null,storage:'chunks-v2',revision:'a'};
         window.fetch=async(url,opt)=>{
           if(opt.method==='POST'){
@@ -81,15 +87,23 @@ with sync_playwright() as pw:
         resizePayload(728024);
         await pushToGoogleSheet(true);
     }""")
-    assert ev("""sheetLimit()===2000000 && syncMeta().revision==='b' && !syncMeta().pending &&
-      JSON.stringify(snapshot.data).length===728024 && $('capacity-warning').hidden""")
+    assert ev(
+        """sheetLimit()===2000000 && syncMeta().revision==='b' && !syncMeta().pending &&
+      JSON.stringify(snapshot.data).length===728024 && $('capacity-warning').hidden"""
+    )
     print("multi-cell push and revision PASS")
-    ev("""async()=>{window.race=true;resizePayload(728025);await pushToGoogleSheet(true)}""")
+    ev(
+        """async()=>{window.race=true;resizePayload(728025);await pushToGoogleSheet(true)}"""
+    )
     assert ev("syncBlocked && syncMeta().pending && !sheetAutoPushTimer")
-    ev("""async()=>{window.race=false;syncBlocked=false;snapshot.revision='c';await pushToGoogleSheet(true)}""")
+    ev(
+        """async()=>{window.race=false;syncBlocked=false;snapshot.revision='c';await pushToGoogleSheet(true)}"""
+    )
     assert ev("syncBlocked && snapshot.revision==='c' && syncMeta().pending")
     print("concurrent POST and changed revision with identical timestamps blocked PASS")
-    ev("""async()=>{window.fetch=async()=>({ok:true,json:async()=>({ok:true,data:null})});
-        await pullFromGoogleSheet(true);}""")
+    ev(
+        """async()=>{window.fetch=async()=>({ok:true,json:async()=>({ok:true,data:null})});
+        await pullFromGoogleSheet(true);}"""
+    )
     assert ev("sheetLimit()===50000 && syncBlocked && syncMeta().pending")
     print("legacy downgrade blocked PASS")
