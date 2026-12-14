@@ -2178,6 +2178,7 @@ function getOrCreateSheet_() {
       queueMicrotask(renderUnifiedSave);
     }
 
+    let loadingDelayTimer;
     function setSheetLoadingOverlay(visible, title = '구글 시트에서 불러오는 중...', desc = '저장된 가계부 데이터를 동기화하고 있어요.') {
       const el = $('sheet-loading-overlay');
       if (!el) return;
@@ -2185,6 +2186,8 @@ function getOrCreateSheet_() {
       setText('sheet-loading-desc', desc);
       el.classList.toggle('hidden', !visible);
       el.classList.toggle('flex', visible);
+      clearTimeout(loadingDelayTimer);
+      if(visible)loadingDelayTimer=setTimeout(()=>setText('sheet-loading-desc','평소보다 시간이 조금 더 걸리고 있어요.'),8000);
     }
 
     function buildBackupPayload() {
@@ -2482,6 +2485,7 @@ function getOrCreateSheet_() {
       let storedBefore;let previousPause=recoveryPaused()?'1':'0';let pausedHere=false,committed=false;
       try{
         storedBefore=window.localStorage.getItem(STORAGE_KEY);
+        if(storedBefore!==null&&!volatileWrites.has(STORAGE_KEY)&&JSON.parse(storedBefore).updatedAt!==appState.updatedAt)throw Error('다른 탭에서 가계부가 변경되었습니다. 새로고침 후 확인해 주세요.');
         if(cloud){const remote=await fetchSheet(restoreEndpoint);if(remote&&version(remote)!==syncMeta(restoreEndpoint).base&&version(remote)!==appState.updatedAt)throw Error('구글 시트에 다른 데이터가 있습니다. 복원을 중단했습니다.');}
         await createRecoveryPoint('복원 전');
         if(restoreEndpoint!==sheetSyncConfig.endpointUrl||syncBusy||JSON.stringify(appState)!==before||window.localStorage.getItem(STORAGE_KEY)!==storedBefore)throw Error('백업 중 데이터가 변경되었습니다. 다시 시도해 주세요.');
@@ -2569,6 +2573,7 @@ function getOrCreateSheet_() {
         }
       } catch (err) {
         console.error('Failed to save state:', err);
+        reportBrowserSave('memory');
         showToast('브라우저 저장소에 저장하지 못했습니다.', 'error');
       }
     }
