@@ -2242,8 +2242,8 @@ function getOrCreateSheet_() {
         }
 
         validateImportPayload(remote);
-        if(localHasData()&&JSON.stringify(remote.months)!==JSON.stringify(appState.months)){
-          if(!await protectMutation('시트 불러오기 전',true))return;
+        if(localHasData()&&JSON.stringify({months:remote.months,categories:remote.categories,fixedPlan:remote.fixedPlan||remote.planDetails,uiState:remote.uiState})!==JSON.stringify({months:appState.months,categories:appState.categories,fixedPlan:appState.fixedPlan,uiState:appState.uiState})){
+          if(!await protectMutation('시트 불러오기 전',true)){syncBlocked=true;syncLabel('자동 백업 실패 · 불러오기 중단',true);return;}
           if(endpoint!==sheetSyncConfig.endpointUrl||recoveryPaused())return;
         }
         const remoteTxCount = Object.values(remote.months).reduce(
@@ -2310,7 +2310,7 @@ function getOrCreateSheet_() {
     }
 
     function scheduleSheetAutoPush() {
-      if(recoveryPaused()||recoveryWorking)return;
+      if(recoveryPaused()||recoveryWorking||mutationWorking)return;
       if (!sheetSyncConfig.autoSync || !sheetSyncConfig.endpointUrl || syncBlocked) return;
       syncLabel('변경 사항 저장 대기 중');
       if (sheetAutoPushTimer) clearTimeout(sheetAutoPushTimer);
@@ -3401,7 +3401,9 @@ function getOrCreateSheet_() {
       reader.readAsText(file, 'utf-8');
     });
 
-    on('btn-load-sample', 'click', () => {
+    on('btn-load-sample', 'click', async () => {
+      if(!confirm('현재 데이터를 예시 데이터로 교체합니다. 독립 체험 모드는 다음 개발 단계에서 제공됩니다. 자동 백업 후 진행할까요?'))return;
+      if(!await protectMutation('예시 데이터 교체 전'))return;
       appState = createSampleState();
       txCurrentPage = 1;
       saveState();
@@ -3424,6 +3426,7 @@ function getOrCreateSheet_() {
     async function executeClearAllData(withBackup = false) {
       if (withBackup) exportJsonBackup();
       if(!await protectMutation('전체 초기화 전'))return;
+      if($('clear-all-modal')?.classList.contains('hidden'))return;
       const preservedSheetUrl = String(sheetSyncConfig.endpointUrl || readPersistedSheetUrl() || '').trim();
       appState = createCleanInitialState();
       txCurrentPage = 1;
@@ -3459,7 +3462,9 @@ function getOrCreateSheet_() {
     });
     async function resetCurrentMonthTx(withBackup) {
       if (withBackup) exportJsonBackup();
+      const target=appState.activeMonth;
       if(!await protectMutation('월 지출 초기화 전'))return;
+      if(appState.activeMonth!==target||$('reset-month-modal')?.classList.contains('hidden'))return;
       const m = getCurrentMonth();
       m.transactions = [];
       txCurrentPage = 1;
