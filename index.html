@@ -456,6 +456,10 @@
 .feedback-toast,.feedback-undo{border-radius:12px;font-size:13px}
 .save-details{font-size:12px;color:#817A86}
 #sheet-saved-time-badge{display:none!important}
+.data-menu-heading{font-size:12px;font-weight:600;color:#817A86;padding:8px 4px 2px;grid-column:1/-1}
+#recovery-dialog::backdrop{background:#514b5570}
+#recovery-dialog button{min-height:36px}
+@media(max-width:639px){#recovery-dialog button{min-height:44px}}
 </style>
 </head>
 <body class="min-h-screen bg-[#f7f8fa] text-[#111827] font-normal antialiased">
@@ -523,7 +527,7 @@
       </div>
 
       <!-- 시트 연동 및 데이터 입출력 버튼 -->
-      <div id="budget-settings-wrap" class="relative flex justify-end"><button type="button" id="budget-settings-toggle" aria-expanded="false" aria-controls="budget-settings-menu" class="text-xs border border-slate-300 rounded-lg px-3 py-2 bg-white">⚙ 설정</button><div id="budget-settings-menu" hidden>
+      <div id="budget-settings-wrap" class="relative flex justify-end"><button type="button" id="budget-settings-toggle" aria-expanded="false" aria-controls="budget-settings-menu" class="text-xs border border-slate-300 rounded-lg px-3 py-2 bg-white">⚙ 설정</button><div id="budget-settings-menu" hidden><div class="data-menu-heading">구글 시트 연결</div>
         <button type="button" id="btn-sheet-pull" class="text-xs font-normal text-[#15803d] hover:text-green-900 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg px-2.5 py-1.5 transition cursor-pointer">
           시트에서 불러오기
         </button>
@@ -533,10 +537,10 @@
         <button type="button" id="btn-sheet-settings" class="text-xs font-normal text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg px-2.5 py-1.5 transition cursor-pointer">
           구글 시트 연결
         </button>
-        <button type="button" id="btn-load-sample" class="text-xs font-normal text-[#2563eb] hover:text-blue-800 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg px-2.5 py-1.5 transition cursor-pointer">
+        <div class="data-menu-heading">이전 기록</div><button type="button" id="btn-load-sample" class="text-xs font-normal text-[#2563eb] hover:text-blue-800 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg px-2.5 py-1.5 transition cursor-pointer">
           예시 데이터 체험
         </button>
-        <button type="button" id="btn-recovery-points" class="text-xs border rounded-lg px-2.5 py-1.5">가계부 저장 기록</button>
+        <button type="button" id="btn-recovery-points" class="text-xs border rounded-lg px-2.5 py-1.5">이전 기록으로 돌아가기</button><div class="data-menu-heading">파일 관리</div>
         <button type="button" id="btn-export-json" class="text-xs font-normal text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200/80 border border-slate-300 rounded-lg px-2.5 py-1.5 transition cursor-pointer">
           가계부 파일로 저장
         </button>
@@ -544,7 +548,7 @@
           저장한 가계부 불러오기
           <input type="file" id="file-import" accept=".json" class="hidden" />
         </label>
-        <label class="text-xs border rounded-lg px-2.5 py-1.5 cursor-pointer">지출 내역 가져오기 (CSV)<input type="file" id="file-import-csv" accept=".csv" class="hidden"></label><button type="button" id="btn-clear-all-data" class="text-xs font-normal text-[#b91c1c] hover:text-red-900 bg-white hover:bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5 transition cursor-pointer">
+        <label class="text-xs border rounded-lg px-2.5 py-1.5 cursor-pointer">지출 내역 가져오기 (CSV)<input type="file" id="file-import-csv" accept=".csv" class="hidden"></label><div class="data-menu-heading">기타 관리</div><button type="button" id="btn-clear-all-data" class="text-xs font-normal text-[#b91c1c] hover:text-red-900 bg-white hover:bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5 transition cursor-pointer">
           전체 초기화
         </button>
       </div></div>
@@ -561,11 +565,11 @@
     </dialog>
 
     <!-- 사용자별 구글 시트 웹 앱 연결 설정 패널 (디폴트 접힘) -->
-    <section id="sheet-settings-panel" aria-label="구글 구글 시트 연결" class="hidden bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-sm space-y-4 text-xs">
+    <section id="sheet-settings-panel" aria-label="구글 시트 연결" class="hidden bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-sm space-y-4 text-xs">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
         <div>
-          <h2 class="text-sm sm:text-base font-semibold text-slate-900">개인 구글 스프레드구글 시트 연결</h2>
-          <p class="text-xs text-slate-500 mt-0.5">스프레드시트를 한 번 연동해두면, 해당 기기에서 데이터 손실 없이 계속 이용할 수 있습니다.</p>
+          <h2 class="text-sm sm:text-base font-semibold text-slate-900">구글 시트 연결</h2>
+          <p class="text-xs text-slate-500 mt-0.5">구글 시트에 저장하면 다른 기기에서도 가계부를 불러올 수 있습니다.</p>
         </div>
         <div class="flex items-center gap-2">
           <span id="sheet-sync-status" class="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 tabular-nums">연결 안 됨</span>
@@ -2103,7 +2107,7 @@ function getOrCreateSheet_() {
     let syncBusy=false, syncQueued=false, syncBlocked=false, syncRetries=0;
     function syncMeta(endpoint=sheetSyncConfig.endpointUrl){try{return JSON.parse(readStorageValue('budget_sync_meta:'+endpoint)||'{}')}catch(e){return {}}}
     function setSyncMeta(p,endpoint=sheetSyncConfig.endpointUrl){writeStorageValue('budget_sync_meta:'+endpoint,JSON.stringify({...syncMeta(endpoint),...p}));}
-    function renderUnifiedSave(){const el=$('save-indicator');if(!el)return;const connected=Boolean(sheetSyncConfig.endpointUrl),paused=recoveryPaused(),pending=connected&&syncMeta().pending;const status=browserSaveResult!=='durable'?'이 기기 저장 상태 확인 필요':paused&&connected?'자동 저장 일시 중지':syncStatusError?'구글 시트 저장 상태 확인 필요':!connected||!sheetSyncConfig.autoSync?'이 기기에 저장됨':syncBusy||pending?'저장 중 또는 저장 대기':syncStatusVerified?'모든 변경 사항 저장됨':'이 기기에 저장됨 · 시트 확인 대기';el.textContent=status;el.style.color=browserSaveResult!=='durable'||paused||syncStatusError?'#9B751F':'#43865F';}
+    function renderUnifiedSave(){const el=$('save-indicator');if(!el)return;const connected=Boolean(sheetSyncConfig.endpointUrl),paused=recoveryPaused(),pending=connected&&syncMeta().pending;const status=browserSaveResult!=='durable'?'이 기기 저장 상태 확인 필요':paused&&connected?'자동 저장 일시 중지':(syncStatusError||syncBlocked)?'구글 시트 저장 상태 확인 필요':!connected||!sheetSyncConfig.autoSync?'이 기기에 저장됨':syncBusy||pending?'저장 중 또는 저장 대기':syncStatusVerified?'모든 변경 사항 저장됨':'이 기기에 저장됨 · 시트 확인 대기';el.textContent=status;el.style.color=browserSaveResult!=='durable'||paused||syncStatusError||syncBlocked?'#9B751F':'#43865F';}
     var syncStatusError=false,syncStatusVerified=false;
     function syncLabel(t,error=false){syncStatusError=error;syncStatusVerified=/저장 완료|확인 완료|동기화 재개|불러오기 완료/.test(t)&&!error;queueMicrotask(renderUnifiedSave);const paused=recoveryPaused()&&Boolean(sheetSyncConfig.endpointUrl);$('btn-resume-recovery').hidden=!paused;if(paused){t='자동 저장 일시 중지 · 이 브라우저에만 저장 중';error=false;}setText('sheet-subtitle',t);$('sheet-subtitle').style.color=error?'#b91c1c':'#475569';$('btn-sync-retry').hidden=!error;}
     function version(d){return String(d?.updatedAt||d?.exportedAt||'');}
@@ -2253,7 +2257,7 @@ function getOrCreateSheet_() {
       syncBusy=true;
       const localAtStart=appState.updatedAt;
       const pullStarted=performance.now();let fetchedAt=pullStarted,validatedAt=pullStarted,backupAt=pullStarted;
-      if (isSilentStartup) setSheetLoadingOverlay(true);
+      if (isSilentStartup) setSheetLoadingOverlay(true,'가계부를 불러오는 중','저장된 가계부를 확인하고 있어요.');
       try {
         updateSheetSyncUI('시트에서 불러오는 중...');
         const sep = endpoint.includes('?') ? '&' : '?';
@@ -2279,6 +2283,7 @@ function getOrCreateSheet_() {
         validateImportPayload(remote);validatedAt=performance.now();
         if(isSilentStartup&&meta.base===version(remote)&&!meta.pending&&appState.updatedAt===version(remote)&&JSON.stringify({months:remote.months,categories:remote.categories,fixedPlan:remote.fixedPlan||remote.planDetails,uiState:remote.uiState})===JSON.stringify({months:appState.months,categories:appState.categories,fixedPlan:appState.fixedPlan,uiState:appState.uiState})){syncBlocked=false;syncLabel('구글 시트 확인 완료 · 변경 없음');return;}
         if(JSON.stringify({months:remote.months,categories:remote.categories,fixedPlan:remote.fixedPlan||remote.planDetails,uiState:remote.uiState})!==JSON.stringify({months:appState.months,categories:appState.categories,fixedPlan:appState.fixedPlan,uiState:appState.uiState})){
+          if(isSilentStartup)setSheetLoadingOverlay(true,'가계부를 불러오는 중','기존 가계부를 안전하게 보관하고 있어요.');
           if(!await protectMutation('시트 불러오기 전',true)){syncBlocked=true;syncLabel('자동 백업 실패 · 불러오기 중단',true);return;}
           if(endpoint!==sheetSyncConfig.endpointUrl||recoveryPaused())return;
         }
@@ -2467,15 +2472,17 @@ function getOrCreateSheet_() {
     async function restoreRecoveryPoint(point){
       if(recoveryWorking||syncBusy||mutationWorking)return;
       if(!validRecoverySnapshot(point.snapshot)){setText('recovery-status','복구 지점 형식 오류');return;}
-      const connected=Boolean(sheetSyncConfig.endpointUrl);const cloud=connected&&$('recovery-cloud').checked;
+      const connected=Boolean(sheetSyncConfig.endpointUrl);const cloud=connected&&$('recovery-cloud').checked;const restoreEndpoint=sheetSyncConfig.endpointUrl;
       if(!await askConfirmation('현재 가계부를 저장 기록에 남긴 뒤 선택한 시점으로 돌아갑니다. '+(cloud?'구글 시트에도 복원 결과를 저장합니다. 다른 데이터가 감지되면 저장을 중단합니다.':'구글 시트 자동 저장은 일시 중지됩니다.')+'',{title:'복구 지점으로 복원할까요?',action:'복원하기',backup:true}))return;
+      if(recoveryWorking||syncBusy||mutationWorking)return;
       recoveryWorking=true;
       const before=JSON.stringify(appState);
       let storedBefore;let previousPause=recoveryPaused()?'1':'0';let pausedHere=false,committed=false;
       try{
         storedBefore=window.localStorage.getItem(STORAGE_KEY);
+        if(cloud){const remote=await fetchSheet(restoreEndpoint);if(remote&&version(remote)!==syncMeta(restoreEndpoint).base&&version(remote)!==appState.updatedAt)throw Error('구글 시트에 다른 데이터가 있습니다. 복원을 중단했습니다.');}
         await createRecoveryPoint('복원 전');
-        if(syncBusy||JSON.stringify(appState)!==before||window.localStorage.getItem(STORAGE_KEY)!==storedBefore)throw Error('백업 중 데이터가 변경되었습니다. 다시 시도해 주세요.');
+        if(restoreEndpoint!==sheetSyncConfig.endpointUrl||syncBusy||JSON.stringify(appState)!==before||window.localStorage.getItem(STORAGE_KEY)!==storedBefore)throw Error('백업 중 데이터가 변경되었습니다. 다시 시도해 주세요.');
         clearTimeout(sheetAutoPushTimer);syncQueued=false;
         if(!durableRecoveryWrite('budget_recovery_pause_v1','1'))throw Error('동기화 중지 설정을 저장하지 못했습니다.');
         pausedHere=true;
@@ -2491,7 +2498,7 @@ function getOrCreateSheet_() {
         }
         setText('recovery-status',cloud&&recoveryPaused()?'이 기기 복원 완료 · 구글 시트 저장 확인 필요':'선택한 시점으로 돌아왔습니다.');
       }catch(e){if(pausedHere&&!committed)durableRecoveryWrite('budget_recovery_pause_v1',previousPause);setText('recovery-status',e.message||'복원 실패');}
-      finally{recoveryWorking=false;await renderRecoveryPoints();}
+      finally{recoveryWorking=false;renderUnifiedSave();await renderRecoveryPoints();}
     }
     async function resumeRecoveryFromSheet(){
       if(recoveryWorking||syncBusy||mutationWorking||!recoveryPaused())return;
@@ -4040,6 +4047,7 @@ function getOrCreateSheet_() {
     window.addEventListener('resize',()=>closeMetricTips());window.addEventListener('scroll',()=>closeMetricTips(),true);
     updateSheetSyncUI(sheetUrlUpdatedByParam ? 'URL 파라미터로 시트 자동 연결됨' : null);
     recalculateAll();
+    renderUnifiedSave();
     if (sheetSyncConfig.endpointUrl) {
       pullFromGoogleSheet(true);
     }
