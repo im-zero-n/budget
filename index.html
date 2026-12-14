@@ -351,9 +351,6 @@
     #plan-breakdown-tbody .plan-items > div:not(:has(input)) > span:last-child{color:var(--lovely-ink);font-weight:500;}
     #monthly-comparison-cards > div{box-shadow:none;border-radius:8px;}
     #budget-settings-menu{border-color:var(--lovely-line);border-radius:8px;box-shadow:0 8px 24px #514b5518;}
-    #category-chart-body{background:#faf9f8;border-radius:0;}
-    #category-chart-body .relative.w-10{border:0;background:#f0efef;border-radius:5px 5px 0 0;}
-    #category-chart-body .relative.w-10 > div{border-radius:4px 4px 0 0;}
     #category-chart-wrapper [class~="bg-[#FF9FB2]"]{background-color:#F5ABC2;}
     #category-chart-wrapper [class~="bg-[#FFD166]"]{background-color:#F5D780;}
     #category-chart-wrapper [class~="bg-[#83D6A5]"]{background-color:#A9DFC0;}
@@ -529,6 +526,104 @@ html[data-demo] :is(#budget-settings-wrap,.save-details,#sheet-settings-panel,#b
 #user-tour p{margin:6px 0 10px}
 .tour-focus{outline:3px solid #ac91d5;outline-offset:3px;scroll-margin-top:20px}
 @media(max-width:640px){.start-options{grid-template-columns:1fr}.start-options button{padding:10px 13px}.start-card button{min-height:44px}#user-tour button{padding:5px 7px;font-size:12px}}
+/* Compact controls and readable summaries */
+:root{--lovely-muted:#635c69;--control-radius:8px;--focus:#6c4898;--positive:#226b46;--warning:#835609}
+body :is(button,summary,a,input,select,textarea,[tabindex]):focus-visible,
+body label:has(.date-input-overlay:focus-visible){outline:2px solid var(--focus);outline-offset:2px}
+body :is(button,select,input,textarea).rounded-lg,body .tool-trigger,body .calc-field{border-radius:var(--control-radius)}
+body button:disabled{cursor:not-allowed}
+body button:not(:disabled),summary{cursor:pointer}
+body :is(table,.tabular-nums){font-variant-numeric:tabular-nums}
+body :is(th,td){vertical-align:middle}
+body :is(h2,h3){line-height:1.45}
+#kpi-grid .metric-info{display:inline-flex;width:24px;height:24px;font-size:14px;vertical-align:middle}
+#kpi-grid .metric-symbol{font-size:14px}
+#kpi-grid .metric-tip{font-size:13px;line-height:1.6;max-width:calc(100vw - 24px)}
+#kpi-grid .flex{flex-wrap:wrap;row-gap:1px}
+#kpi-grid .tabular-nums,#monthly-comparison-cards .tabular-nums{overflow-wrap:anywhere}
+#kpi-grid .text-slate-400{color:var(--lovely-muted)}
+#save-indicator{overflow-wrap:anywhere}
+.save-details summary{padding-block:4px}
+#category-table-wrapper td:first-child,#tx-table-body td:nth-child(2),#tx-table-body td:nth-child(3){white-space:normal;overflow-wrap:anywhere;word-break:normal}
+:is(#category-table-body,#tx-table-body) td span{min-width:0;max-width:100%;flex-wrap:wrap}
+#tx-table-body td:nth-child(3){font-size:13px}
+#tx-table-body td:nth-child(4){font-weight:600;font-size:13px}
+#tx-table-body button,#category-table-body input{min-height:34px;border-radius:var(--control-radius)}
+#tx-table-body [data-edit-tx]{background:#f4effa;color:#624188}
+#tx-table-body [data-del-tx]{color:#a12944;background:#fff4f6}
+#tx-table-body .tx-empty{padding:24px 12px;text-align:center;font-size:13px;line-height:1.6}
+.tx-empty button{margin:10px auto 0;display:block;background:#f3ecfb;color:#5b3879;padding:5px 14px}
+#category-chart-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));min-width:0;gap:12px 24px;padding:0;background:white;border:none;align-items:start}
+.usage-row{display:grid;gap:6px;min-width:0;padding:10px 0;border-top:1px solid var(--lovely-line);font-size:13px;overflow-wrap:anywhere}
+.usage-row>div{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.usage-row .usage-track{height:10px;background:#f0edf1;border-radius:8px;overflow:hidden}
+.usage-track span{height:100%;border-radius:inherit}
+.usage-row small{font-size:12px;color:var(--lovely-muted)}
+.usage-row strong{font-weight:600}
+.usage-row[data-over] strong{color:#a12944}
+#category-chart-wrapper>div:first-child{font-weight:600}
+#edit-modal{overscroll-behavior:contain}
+#edit-modal>div{max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain}
+html:has(#edit-modal.flex){overflow:hidden}
+#edit-modal #btn-cancel-edit{min-width:40px;color:#53475c}
+#edit-modal [data-calc-op]{font-size:16px}
+#edit-modal #edit-calc-expr,.ledger-tool .tool-row span{min-width:0;overflow-wrap:anywhere}
+#edit-modal :is(select,input),#expense-form :is(select,input){min-width:0}
+#budget-settings-menu{border-radius:14px}
+#budget-settings-menu button,#budget-settings-menu label{border-radius:var(--control-radius)}
+#budget-settings-menu :is(button,label):hover{background:#f5f0fa}
+#budget-settings-menu label:focus-within{outline:2px solid var(--focus)}
+#budget-settings-menu label input[type=file]{display:block;position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+#btn-view-budget-chart[aria-pressed=true],#btn-view-budget-table[aria-pressed=true]{color:var(--lovely-accent-ink);background:#efe6fa;font-weight:600}
+@media(min-width:768px){
+ body header.bg-white{padding-block:4px}
+ #tx-table-body td{padding-block:6px}
+ #tx-table-body td:nth-child(3){max-width:34vw}
+ #category-table-wrapper td:first-child{max-width:25vw}
+ #tx-table-body td:nth-child(2){max-width:20vw}
+}
+@media(max-width:767px){
+ body header.bg-white{padding-block:0;gap:8px}
+ #budget-settings-wrap{width:100%}
+ #budget-settings-toggle{width:100%;justify-content:center}
+ header button,#expense-form button,#tx-filter-toggle,#btn-clear-filters,#tx-pagination-bar button,#tx-table-body button,
+ #category-table-body input,body .quick-amt,body .tool-trigger,body .calc-field,body #exp-calc summary,
+ [aria-label="빠른 지출 입력"] button,[aria-label="항목별 예산 현황"] button,.ledger-tool button{min-height:44px}
+ #expense-form :is(select,input:not(.date-input-overlay)),#tx-filters :is(select,input:not(.date-input-overlay)),#edit-form :is(input,select),
+ #category-table-body input,body .calc-field{font-size:16px;min-height:44px}
+ #exp-calc summary{line-height:44px}
+ #expense-form .expense-date-shell,#tx-filters .date-filter-shell{min-height:44px}
+ #category-table-wrapper table,table:has(#tx-table-body){min-width:0;width:100%;display:block}
+ #category-table-wrapper thead,table:has(#tx-table-body) thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ #category-table-body,#tx-table-body{display:block}
+ #category-table-body tr,#tx-table-body tr{display:grid;align-items:center;gap:5px 10px;padding:12px 14px}
+ #category-table-body td,#tx-table-body td{display:block;min-width:0;max-width:100%;padding:0;white-space:normal;overflow-wrap:anywhere}
+ #tx-table-body tr{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"date actions" "name amount" "category category";gap:3px 8px}
+ #tx-table-body td:nth-child(1){grid-area:date}
+ #tx-table-body td:nth-child(2){grid-area:category}
+ #tx-table-body td:nth-child(3){grid-area:name;font-weight:550;font-size:14px}
+ #tx-table-body td:nth-child(4){grid-area:amount;font-size:15px;max-width:40vw;justify-self:end}
+ #tx-table-body td:nth-child(5){grid-area:actions;justify-self:end}
+ #tx-table-body button{min-width:44px}
+ #tx-table-body tr:has(.tx-empty){display:block}
+ #category-table-body tr{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"item budget" "spent remaining" "status rate"}
+ #category-table-body td:nth-child(1){grid-area:item}
+ #category-table-body td:nth-child(2){grid-area:budget}
+ #category-table-body td:nth-child(3){grid-area:spent;text-align:left}
+ #category-table-body td:nth-child(4){grid-area:remaining}
+ #category-table-body td:nth-child(5){grid-area:rate}
+ #category-table-body td:nth-child(6){grid-area:status;text-align:left}
+ #category-table-body td[data-caption]:before{content:attr(data-caption);color:var(--lovely-muted);font-size:12px;margin-right:5px}
+ #category-table-body td:nth-child(2):before{display:block;margin:0 0 3px}
+ #category-table-body input{width:100%;max-width:100%;padding-inline:6px}
+ #edit-modal{padding:8px}
+ #edit-modal>div{max-height:calc(100dvh - 16px);padding:14px!important}
+ #edit-modal input{width:100%}
+ #user-tour:has(~dialog[open]),body:has(#edit-modal.flex) #user-tour{visibility:hidden}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;transition-duration:0s!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
+}
 </style>
 </head>
 <body class="min-h-screen bg-[#f7f8fa] text-[#111827] font-normal antialiased">
@@ -840,7 +935,7 @@ html[data-demo] :is(#budget-settings-wrap,.save-details,#sheet-settings-panel,#b
       <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="text-sm sm:text-base font-semibold text-slate-900">항목별 예산 현황</h2>
-          <p class="text-xs text-slate-500 mt-0.5">예산 금액을 직접 수정하면 총 예산, 잔여 예산, 일평균 여유액이 즉시 재계산됩니다.</p>
+          <p class="text-xs text-slate-500 mt-0.5">예산을 바꾸면 잔액과 하루 여유액이 다시 계산돼요.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <button type="button" class="tool-trigger" id="copy-budget">예산 가져오기</button>
@@ -883,17 +978,9 @@ html[data-demo] :is(#budget-settings-wrap,.save-details,#sheet-settings-panel,#b
       <div id="category-chart-wrapper" class="hidden p-4 space-y-3 bg-white">
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
           <span>항목별 예산 사용률</span>
-          <div class="flex flex-wrap items-center gap-2.5">
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#FF9FB2]"></span>[구독]</span>
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#FFD166]"></span>[필수]</span>
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#83D6A5]"></span>[취미]</span>
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#8FB8FF]"></span>[생활비]</span>
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#B0B8C4]"></span>[기타 지출]</span>
-          </div>
+          <span class="font-normal">지출 / 예산</span>
         </div>
-        <div class="overflow-x-auto pb-1">
-          <div id="category-chart-body" class="min-w-max grid gap-3.5 items-end pt-2 px-3 pb-2 border-b border-slate-200 bg-slate-50/40 rounded-t-lg"></div>
-        </div>
+        <div id="category-chart-body"></div>
       </div>
     </section>
 
@@ -1189,11 +1276,11 @@ html[data-demo] :is(#budget-settings-wrap,.save-details,#sheet-settings-panel,#b
     <div class="flex gap-2 mt-4"><button type="button" id="common-confirm-cancel" class="flex-1 border rounded-lg p-3">취소</button><button type="button" id="common-confirm-ok" class="flex-1 rounded-lg p-3 font-medium">실행</button></div>
   </dialog>
   <!-- 지출 내역 수정 모달 (미니 계산기 + 빠른 금액 더하기 포함, 디폴트 접힘) -->
-  <div id="edit-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/40 backdrop-blur-[1px] p-4 overflow-y-auto">
+  <div id="edit-modal" role="dialog" aria-modal="true" aria-labelledby="edit-title" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/40 backdrop-blur-[1px] p-4 overflow-y-auto">
     <div class="bg-white border border-slate-200 rounded-xl shadow-xl max-w-md w-full p-4 sm:p-5 space-y-3.5 my-auto">
       <div class="flex items-center justify-between">
-        <h3 class="text-sm sm:text-base font-semibold text-slate-900">지출 내역 수정</h3>
-        <button type="button" id="btn-cancel-edit" class="text-slate-400 hover:text-slate-700 text-sm font-medium px-1.5 py-0.5 cursor-pointer">✕</button>
+        <h3 id="edit-title" class="text-sm sm:text-base font-semibold text-slate-900">지출 내역 수정</h3>
+        <button type="button" id="btn-cancel-edit" aria-label="수정창 닫기" class="text-slate-400 hover:text-slate-700 text-sm font-medium px-1.5 py-0.5 cursor-pointer">✕</button>
       </div>
       <form id="edit-form" class="space-y-3 text-xs">
         <input type="hidden" id="edit-id" />
@@ -1221,7 +1308,8 @@ html[data-demo] :is(#budget-settings-wrap,.save-details,#sheet-settings-panel,#b
           <input type="text" inputmode="numeric" data-money id="edit-amount" min="1" step="1" required class="block w-full min-w-0 max-w-full tabular-nums bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-900 font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
 
           <!-- 계산기 & 빠른 금액 더하기 패널 -->
-          <label class="text-xs text-slate-600">지출 구분 <select id="edit-savings" class="calc-field"><option value="auto">자동 · 내역에 적금 포함</option><option value="false">일반 지출</option><option value="true">저축·적금</option></select></label>\n          <div id="edit-calc-panel" class="hidden mt-2 bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-2">
+          <label class="block mt-3 text-xs text-slate-600">지출 구분 <select id="edit-savings" class="calc-field block mt-1 w-full"><option value="auto">자동 · 내역에 적금 포함</option><option value="false">일반 지출</option><option value="true">저축·적금</option></select></label>
+          <div id="edit-calc-panel" class="hidden mt-2 bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-2">
             <input id="edit-expression" class="calc-field w-full" maxlength="250" aria-label="수정 계산식" placeholder="괄호와 사칙연산 사용 가능">
             <!-- 빠른 금액 더하기 -->
             <div class="flex flex-wrap items-center gap-1">
@@ -1668,34 +1756,29 @@ function getOrCreateSheet_() {
         return {
           badge: 'bg-rose-50 text-[#b91c1c] border-rose-200',
           bar: 'bg-[#FF9FB2]',
-          chartText: 'text-[#d96b83]'
         };
       }
       if (text.startsWith('[필수]')) {
         return {
           badge: 'bg-amber-50 text-amber-800 border-amber-200',
           bar: 'bg-[#FFD166]',
-          chartText: 'text-[#b58924]'
         };
       }
       if (text.startsWith('[취미]')) {
         return {
           badge: 'bg-emerald-50 text-[#15803d] border-emerald-200',
           bar: 'bg-[#83D6A5]',
-          chartText: 'text-[#3d9462]'
         };
       }
       if (text.startsWith('[생활비]')) {
         return {
           badge: 'bg-blue-50 text-[#1d4ed8] border-blue-200',
           bar: 'bg-[#8FB8FF]',
-          chartText: 'text-[#4c79c7]'
         };
       }
       return {
         badge: 'bg-slate-100 text-slate-700 border-slate-200',
         bar: 'bg-[#B0B8C4]',
-        chartText: 'text-[#64748B]'
       };
     }
 
@@ -2353,7 +2436,7 @@ function getOrCreateSheet_() {
       const localChanges = connected && !sheetSyncConfig.autoSync && meta.pending && !localRisk;
       setText('browser-save-detail', localChanges ? '시트에 반영되지 않은 변경이 있어요. 데이터 관리에서 ‘지금 시트에 저장’을 선택하세요.' : detail);
       setText('save-indicator', status);
-      $('save-indicator').style.color = localRisk || overLimit || paused || syncStatusError || syncBlocked ? '#9B751F' : '#43865F';
+      $('save-indicator').style.color = localRisk || overLimit || paused || syncStatusError || syncBlocked ? 'var(--warning)' : 'var(--positive)';
       $('btn-resume-recovery').hidden = !paused;
       $('btn-sync-retry').hidden = !connected || overLimit || paused || !syncStatusError;
     }
@@ -3036,6 +3119,8 @@ function getOrCreateSheet_() {
       const chartBtn = $('btn-view-budget-chart');
       const isChart = appState.uiState?.budgetViewMode === 'chart';
 
+      tableBtn?.setAttribute('aria-pressed',String(!isChart));
+      chartBtn?.setAttribute('aria-pressed',String(isChart));
       if (tableBtn) {
         tableBtn.className = !isChart
           ? 'text-xs font-medium px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-2xs transition cursor-pointer'
@@ -3053,43 +3138,37 @@ function getOrCreateSheet_() {
       if (!chartBody) return;
 
       chartBody.innerHTML = '';
-      if (rowsData.length === 0) {
-        chartBody.style.gridTemplateColumns = '1fr';
-        chartBody.innerHTML = `<div class="py-4 text-center text-xs text-slate-400">표시할 항목이 없습니다.</div>`;
+      if(!rowsData.some(row=>row.budget || row.spent)){
+        chartBody.textContent='예산이나 지출을 입력하면 항목별 사용률이 표시돼요.';
         return;
       }
-
-      chartBody.style.gridTemplateColumns = `repeat(${rowsData.length}, minmax(104px, 1fr))`;
-
-      rowsData.forEach(({ item, budget, spent, remaining, remPct, status }) => {
-        const spentRate = budget > 0 ? (spent / budget) * 100 : (spent > 0 ? 100 : 0);
-        const barHeightPct = spent > 0 ? Math.min(100, Math.max(4, spentRate)) : 0;
-        const parsed = extractGroupAndItem(item.label);
-        const titleText = item.isGroup ? item.group : parsed.category;
-        const subText = item.isGroup ? '합산 항목' : parsed.group;
-        const groupColorStyle = getGroupColorStyle(item.group);
-        const barColorClass = groupColorStyle.bar;
-        const titleColorClass = groupColorStyle.chartText;
-
-        const col = document.createElement('div');
-        col.className = 'flex flex-col items-center gap-1.5 pt-1 px-1';
-        col.innerHTML = `
-          <div class="text-[11px] font-medium tabular-nums ${spentRate > 100 ? 'text-[#b91c1c]' : 'text-slate-800'}">${spentRate.toFixed(1)}%</div>
-          <div class="relative w-10 h-28 rounded-t-md bg-slate-200/80 border border-slate-200 flex items-end overflow-hidden" title="${escapeHtml(item.label)} · 예산 사용률 ${spentRate.toFixed(1)}% (지출 ${formatKRW(spent)} / 예산 ${formatKRW(budget)} · 잔여 ${formatKRW(remaining)}, 남은 비율 ${remPct.toFixed(1)}%)">
-            <div class="w-full rounded-t-xs transition-all duration-300 ${barColorClass}" style="height: ${barHeightPct.toFixed(1)}%;"></div>
-          </div>
-          <div class="w-full text-center space-y-0.5 pt-0.5">
-            <div class="text-xs font-semibold ${titleColorClass} truncate" title="${escapeHtml(item.label)}">${escapeHtml(titleText)}</div>
-            <div class="type-caption text-[11px] text-slate-500 truncate">${escapeHtml(subText)}</div>
-            <div class="text-[11px] text-slate-800 tabular-nums">${formatKRW(spent)}</div>
-            <div class="type-caption text-[11px] text-slate-500 tabular-nums">/ ${formatKRW(budget)}</div>
-            <div class="pt-0.5">
-              <span class="inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full border ${status.badgeClass} type-status">${escapeHtml(status.label)}</span>
-            </div>
-          </div>
-        `;
-        chartBody.appendChild(col);
-      });
+      for(const {item,budget,spent,remaining,status} of rowsData){
+        const pct=budget>0?spent/budget*100:null;
+        const row=document.createElement('div');
+        row.className='usage-row tabular-nums';
+        if(remaining<0)row.dataset.over='';
+        const header=document.createElement('div');
+        const label=document.createElement('span');
+        label.innerHTML=renderSplitCategoryLabel(item.label);
+        const rate=document.createElement('strong');
+        rate.textContent=pct===null?'예산 미설정':pct.toFixed(1)+'% 사용';
+        header.append(label,rate);
+        const track=document.createElement('div');
+        track.className='usage-track';
+        track.setAttribute('aria-hidden','true');
+        const bar=document.createElement('span');
+        bar.className=getGroupColorStyle(item.group).bar;
+        bar.style.width=Math.min(100,pct??0)+'%';
+        track.append(bar);
+        const details=document.createElement('div');
+        const values=document.createElement('small');
+        values.textContent=formatKRW(spent)+' / '+formatKRW(budget);
+        const state=document.createElement('strong');
+        state.textContent=remaining<0?formatKRW(-remaining)+' 초과':budget?status.label:'예산 없음';
+        details.append(values,state);
+        row.append(header,track,details);
+        chartBody.append(row);
+      }
     }
 
     function renderCategoryTable(monthData, metrics) {
@@ -3133,8 +3212,8 @@ function getOrCreateSheet_() {
         const breakdownSuffix = breakdownParts.length > 0 ? `(${breakdownParts.join(', ')})` : '';
 
         const introHtml = alerts.length === 0
-          ? `<p class="text-slate-700 leading-relaxed">현재 예산 현황이 접혀 있으며, 점검이 필요한 항목은 <strong class="font-semibold text-slate-900">총 0개</strong>입니다. 모든 항목이 여유 상태입니다.</p>`
-          : `<p class="text-slate-700 leading-relaxed">현재 예산 현황이 접혀 있으며, 점검이 필요한 항목은 <strong class="font-semibold text-slate-900">총 ${alerts.length}개</strong>${escapeHtml(breakdownSuffix)}입니다.</p>`;
+          ? `<p class="text-slate-700 leading-relaxed">주의 또는 초과 항목이 없어요.</p>`
+          : `<p class="text-slate-700 leading-relaxed">확인할 항목은 <strong class="font-semibold text-slate-900">총 ${alerts.length}개</strong>${escapeHtml(breakdownSuffix)}입니다.</p>`;
 
         const cardsHtml = alerts.length === 0
           ? ''
@@ -3150,7 +3229,7 @@ function getOrCreateSheet_() {
                       <span class="text-sm font-medium text-slate-900">${escapeHtml(a.item.label)}</span>
                     </div>
                     <div class="text-xs tabular-nums text-slate-600">
-                      예산 사용 <strong class="font-semibold ${a.status.pctTextClass}">${a.spentRate.toFixed(1)}%</strong> · 남은 비율 <strong class="font-semibold ${a.status.pctTextClass}">${a.remPct.toFixed(1)}%</strong>
+                      ${a.budget ? '예산 사용 '+a.spentRate.toFixed(1)+'%' : '예산 미설정'}
                     </div>
                   </div>
                   <div class="flex flex-wrap items-center gap-1.5 text-xs text-slate-700 tabular-nums">
@@ -3175,11 +3254,12 @@ function getOrCreateSheet_() {
           </td>
           <td class="py-2 px-3.5 text-right font-normal text-slate-800 tabular-nums whitespace-nowrap">${formatKRW(spent)}</td>
           <td class="py-2 px-3.5 text-right font-normal tabular-nums whitespace-nowrap ${remaining < 0 ? 'text-[#b91c1c]' : 'text-slate-900'}">${formatKRW(remaining)}</td>
-          <td class="py-2 px-3.5 text-right font-normal tabular-nums whitespace-nowrap ${status.pctTextClass}">${remPct.toFixed(1)}%</td>
+          <td class="py-2 px-3.5 text-right font-normal tabular-nums whitespace-nowrap ${status.pctTextClass}">${budget>0?remPct.toFixed(1)+'%':'—'}</td>
           <td class="py-2 px-3.5 text-center whitespace-nowrap">
             <span class="inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full border ${status.badgeClass} type-status">${escapeHtml(status.label)}</span>
           </td>
         `;
+        ['예산','지출','잔액','남은 비율'].forEach((name,i)=>tr.cells[i+1].dataset.caption=name);
         tbody.appendChild(tr);
       });
 
@@ -3281,7 +3361,18 @@ function getOrCreateSheet_() {
 
       tbody.innerHTML = '';
       if (pageItems.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-xs text-slate-400">표시할 지출 내역이 없습니다.</td></tr>`;
+        const cell=tbody.insertRow().insertCell();
+        cell.colSpan=5;
+        cell.className='tx-empty';
+        cell.textContent=hasFilter?'조건에 맞는 지출이 없어요.':'이번 달에 기록한 지출이 없어요.';
+        const action=document.createElement('button');
+        action.type='button';
+        action.textContent=hasFilter?'필터 초기화':'첫 지출 입력하기';
+        action.onclick=()=>{
+          if(hasFilter){$('btn-clear-filters').click();$('tx-filter-toggle').focus();}
+          else $('exp-note').focus();
+        };
+        cell.append(action);
         return;
       }
 
@@ -3299,6 +3390,9 @@ function getOrCreateSheet_() {
             <button type="button" data-del-tx="${escapeHtml(tx.id)}" class="text-xs font-normal text-[#b91c1c] hover:text-red-800 px-2 py-1 rounded hover:bg-rose-50 cursor-pointer">삭제</button>
           </td>
         `;
+        for(const button of tr.querySelectorAll('button')){
+          button.setAttribute('aria-label',button.textContent+' · '+tx.date+' '+tx.note);
+        }
         tbody.appendChild(tr);
       });
 
@@ -3391,7 +3485,7 @@ function getOrCreateSheet_() {
             <div><div class="type-caption text-[11px] text-slate-500">잔여</div><div class="font-medium mt-0.5 ${remaining < 0 ? 'text-[#b91c1c]' : 'text-[#2563eb]'}">${formatKRW(remaining)}</div></div>
           </div>
           <div class="mt-2 flex items-center justify-between type-caption text-[11px] text-slate-500 tabular-nums">
-            <span>남은 비율: <span class="font-medium ${status.pctTextClass}">${remPct.toFixed(1)}%</span></span>
+            <span>남은 비율: <span class="font-medium ${status.pctTextClass}">${budget>0?remPct.toFixed(1)+'%':'—'}</span></span>
             <button type="button" data-jump-month="${escapeHtml(mKey)}" class="text-[#2563eb] hover:underline cursor-pointer">해당 월 보기 →</button>
           </div>
         `;
@@ -3404,7 +3498,7 @@ function getOrCreateSheet_() {
           <td class="py-2.5 px-3.5 text-right text-slate-800 tabular-nums whitespace-nowrap">${formatKRW(budget)}</td>
           <td class="py-2.5 px-3.5 text-right text-slate-800 tabular-nums whitespace-nowrap">${formatKRW(spent)}</td>
           <td class="py-2.5 px-3.5 text-right font-medium tabular-nums whitespace-nowrap ${remaining < 0 ? 'text-[#b91c1c]' : 'text-[#2563eb]'}">${formatKRW(remaining)}</td>
-          <td class="py-2.5 px-3.5 text-right tabular-nums whitespace-nowrap ${status.pctTextClass}">${remPct.toFixed(1)}%</td>
+          <td class="py-2.5 px-3.5 text-right tabular-nums whitespace-nowrap ${status.pctTextClass}">${budget>0?remPct.toFixed(1)+'%':'—'}</td>
           <td class="py-2.5 px-3.5 text-center whitespace-nowrap"><span class="inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full border ${status.badgeClass} type-status">${escapeHtml(status.label)}</span></td>
           <td class="py-2.5 px-3.5 text-right whitespace-nowrap"><button type="button" data-jump-month="${escapeHtml(mKey)}" class="text-xs text-[#2563eb] hover:underline cursor-pointer">이동</button></td>
         `;
@@ -3609,7 +3703,7 @@ function getOrCreateSheet_() {
       setText('kpi-total-budget', formatKRW(metrics.totalBudget));
       setText('kpi-total-spent', formatKRW(metrics.totalSpent));
       const spentRate = metrics.totalBudget > 0 ? (metrics.totalSpent / metrics.totalBudget) * 100 : 0;
-      setText('kpi-spent-rate', metrics.totalBudget === 0 ? (metrics.totalSpent > 0 ? '예산 미설정' : '0.0% 사용') : `${spentRate.toFixed(1)}% 사용`);
+      setText('kpi-spent-rate', metrics.totalBudget === 0 ? '예산 미설정' : `${spentRate.toFixed(1)}% 사용`);
       const spentColor = metrics.totalSpent > metrics.totalBudget ? '#b91c1c' : metrics.totalBudget === 0 ? '#64748b' : spentRate >= 85 ? '#b45309' : '#15803d';
       for (const id of ['kpi-total-spent','kpi-spent-rate']) $(id).style.color = spentColor;
       setText('kpi-pure-spent', `적금을 제외한 지출: ${formatKRW(metrics.pureSpent)}`);
@@ -3620,7 +3714,7 @@ function getOrCreateSheet_() {
         remEl.className = `text-lg sm:text-xl font-bold tabular-nums mt-1 ${metrics.remainingBudget < 0 ? 'text-[#b91c1c]' : 'text-[#2563eb]'}`;
       }
       const remRate = metrics.totalBudget > 0 ? (metrics.remainingBudget / metrics.totalBudget) * 100 : 0;
-      setText('kpi-remain-rate', `남은 비율 ${remRate.toFixed(1)}%`);
+      setText('kpi-remain-rate', metrics.totalBudget===0?'남은 비율 —':`남은 비율 ${remRate.toFixed(1)}%`);
 
       const daysInput = $('input-days-remaining');
       if (daysInput && document.activeElement !== daysInput) {
@@ -4467,9 +4561,13 @@ function getOrCreateSheet_() {
       const toggleBtn = $('btn-toggle-edit-calc');
       const isCollapsed = Boolean(appState.uiState?.calcCollapsed);
       if (panel) panel.classList.toggle('hidden', isCollapsed);
-      if (toggleBtn) toggleBtn.textContent = isCollapsed ? '계산기 열기' : '계산기 접기';
+      if (toggleBtn) {
+        toggleBtn.textContent = isCollapsed ? '계산기 열기' : '계산기 접기';
+        toggleBtn.setAttribute('aria-expanded',String(!isCollapsed));
+      }
     }
 
+    let editReturnId=null;
     function openEditModal(txId) {
       const m = getCurrentMonth();
       const tx = (m.transactions || []).find((item) => item.id === txId);
@@ -4492,6 +4590,9 @@ function getOrCreateSheet_() {
       const modal = $('edit-modal');
       modal?.classList.remove('hidden');
       modal?.classList.add('flex');
+      editReturnId=tx.id;
+      $('edit-note').focus({preventScroll:true});
+      modal.firstElementChild.scrollTop=0;
     }
 
     function closeEditModal() {
@@ -4502,6 +4603,12 @@ function getOrCreateSheet_() {
       const modal = $('edit-modal');
       modal?.classList.add('hidden');
       modal?.classList.remove('flex');
+      const id=editReturnId;
+      editReturnId=null;
+      if(id)queueMicrotask(()=>{
+        const trigger=[...document.querySelectorAll('[data-edit-tx]')].find(btn=>btn.dataset.editTx===id);
+        (trigger||$('exp-note')).focus({preventScroll:true});
+      });
     }
 
     on('btn-toggle-edit-calc', 'click', () => {
@@ -4577,6 +4684,20 @@ function getOrCreateSheet_() {
       if(changed&&!await askConfirmation('저장하지 않은 수정 내용이 사라집니다.',{title:'수정을 취소할까요?',action:'수정 취소'}))return;
       closeEditModal();
     }
+    on('edit-modal','keydown',event=>{
+      if(confirmationOpen)return;
+      if(event.key==='Escape'){
+        event.preventDefault();
+        event.stopPropagation();
+        requestCloseEdit();
+      }else if(event.key==='Tab'){
+        const controls=[...$('edit-modal').querySelectorAll('button,input,select,textarea')]
+          .filter(el=>!el.disabled&&el.getClientRects().length);
+        const first=controls[0],last=controls.at(-1);
+        if(event.shiftKey && document.activeElement===first){event.preventDefault();last.focus();}
+        if(!event.shiftKey && document.activeElement===last){event.preventDefault();first.focus();}
+      }
+    });
     on('btn-cancel-edit', 'click', requestCloseEdit);
     on('btn-cancel-edit-2', 'click', requestCloseEdit);
 
@@ -4722,7 +4843,16 @@ function getOrCreateSheet_() {
     on('budget-settings-toggle','click',()=>{const m=$('budget-settings-menu');m.hidden=!m.hidden;$('budget-settings-toggle').setAttribute('aria-expanded',String(!m.hidden));});
     function closeBudgetSettings(){$('budget-settings-menu').hidden=true;$('budget-settings-toggle').setAttribute('aria-expanded','false');}
     document.addEventListener('click',e=>{if(!$('budget-settings-wrap').contains(e.target))closeBudgetSettings();});
-    document.addEventListener('keydown',e=>{if(e.key==='Escape')closeBudgetSettings();});
+    document.addEventListener('keydown',e=>{
+      if(e.key!=='Escape'||e.defaultPrevented||document.querySelector('dialog[open]'))return;
+      if(!$('budget-settings-menu').hidden){
+        closeBudgetSettings();$('budget-settings-toggle').focus();
+      }else if(!$('new-month-popover').classList.contains('hidden')){
+        $('btn-cancel-new-month').click();$('btn-toggle-new-month').focus();
+      }else if(!$('user-tour').hidden){
+        closeStart();$('budget-settings-toggle').focus();
+      }
+    });
     $('budget-settings-menu').addEventListener('click',e=>{if(e.target.closest('button,input[type=file]'))closeBudgetSettings();});
     on('btn-sync-retry','click',()=>{syncRetries=0;if(syncBlocked)pullFromGoogleSheet(false);else pushToGoogleSheet(false);});
     window.addEventListener('online',()=>{if(!isolated()&&syncMeta().pending&&!syncBlocked)scheduleSheetAutoPush();});
@@ -4730,7 +4860,11 @@ function getOrCreateSheet_() {
     // Explanations are display-only; never change or save budget data.
     function closeMetricTips(except){document.querySelectorAll('.metric-info').forEach(el=>{if(el!==except)el.setAttribute('aria-expanded','false')});}
     function openMetricTip(el){closeMetricTips(el);el.setAttribute('aria-expanded','true');const tip=el.querySelector('.metric-tip'),r=el.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;tip.style.left=Math.max(12,Math.min(r.left,innerWidth-w-12))+'px';tip.style.top=(r.bottom+h+8>innerHeight?Math.max(8,r.top-h-6):r.bottom+6)+'px';}
-    document.querySelectorAll('.metric-info').forEach(el=>{
+    document.querySelectorAll('.metric-info').forEach((el,i)=>{
+      const tip=el.querySelector('.metric-tip');
+      tip.id='metric-tip-'+i;
+      el.setAttribute('aria-describedby',tip.id);
+      el.setAttribute('aria-label',el.parentElement.firstChild.textContent.trim()+' 설명');
       el.addEventListener('click',e=>{e.stopPropagation();openMetricTip(el)});
       el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();el.click()}});
       el.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')openMetricTip(el)});
