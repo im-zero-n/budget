@@ -49,7 +49,44 @@
       min-width: 0;
       max-width: 100%;
     }
+    /* 날짜 입력은 브라우저 내부 편집 영역의 고유 최소 폭까지 함께 제한 */
+    input[type="date"] {
+      box-sizing: border-box !important;
+      min-width: 0 !important;
+      min-inline-size: 0 !important;
+      max-width: 100% !important;
+    }
+    input[type="date"]::-webkit-date-and-time-value {
+      min-width: 0;
+      width: 100%;
+      text-align: left;
+    }
+    input[type="date"]::-webkit-datetime-edit {
+      min-width: 0;
+      padding: 0;
+    }
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      flex: 0 0 auto;
+      margin: 0 0 0 2px;
+      padding: 0;
+    }
+    #plan-breakdown-tbody td:first-child > span {
+      max-width: 100%;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
     @media (max-width: 639px) {
+      input[type="date"] {
+        display: block;
+        width: 100% !important;
+        font-size: 14px !important;
+        padding-left: 0.5rem !important;
+        padding-right: 0.35rem !important;
+      }
+      input[type="date"]::-webkit-datetime-edit-fields-wrapper {
+        display: flex;
+        min-width: 0;
+      }
       input[type="date"],
       input[type="month"],
       select {
@@ -434,30 +471,30 @@
           </div>
 
           <!-- 상단 페이지 넘기기 바 -->
-          <div id="tx-pagination-bar" class="hidden items-center gap-2 text-xs">
-            <span id="tx-page-range-label" class="text-slate-500 tabular-nums">1–10 / 0건</span>
-            <div class="inline-flex items-center gap-1">
-              <button type="button" id="btn-tx-prev-page" class="font-normal text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:pointer-events-none border border-slate-300 rounded-lg px-2.5 py-1 transition cursor-pointer">
+          <div id="tx-pagination-bar" class="hidden w-full sm:w-auto flex-wrap items-center justify-between sm:justify-start gap-2 text-xs min-w-0">
+            <span id="tx-page-range-label" class="text-slate-500 tabular-nums whitespace-nowrap">1–10 / 0건</span>
+            <div class="flex flex-wrap items-center gap-1 min-w-0">
+              <button type="button" id="btn-tx-prev-page" class="shrink-0 font-normal text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:pointer-events-none border border-slate-300 rounded-lg px-2.5 py-1 transition cursor-pointer">
                 이전
               </button>
-              <span id="tx-page-info" class="font-medium text-slate-800 tabular-nums px-2">1 / 1 페이지</span>
-              <button type="button" id="btn-tx-next-page" class="font-normal text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:pointer-events-none border border-slate-300 rounded-lg px-2.5 py-1 transition cursor-pointer">
+              <span id="tx-page-info" class="font-medium text-slate-800 tabular-nums px-1.5 whitespace-nowrap">1 / 1 페이지</span>
+              <button type="button" id="btn-tx-next-page" class="shrink-0 font-normal text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:pointer-events-none border border-slate-300 rounded-lg px-2.5 py-1 transition cursor-pointer">
                 다음
               </button>
             </div>
           </div>
         </div>
 
-        <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 min-w-0">
+        <div class="grid grid-cols-1 min-[390px]:grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-2.5 min-w-0">
           <input type="date" id="filter-date" aria-label="날짜 필터" class="block w-full sm:w-auto min-w-0 max-w-full text-xs bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-slate-700 tabular-nums focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
           <select id="filter-category" aria-label="카테고리 필터" class="block w-full sm:w-auto min-w-0 max-w-full text-xs bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#2563eb] cursor-pointer">
             <option value="ALL">전체 카테고리</option>
           </select>
-          <input type="search" id="filter-search" placeholder="내역 검색..." aria-label="내역 검색" class="block w-full sm:w-44 min-w-0 max-w-full text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
-          <button type="button" id="btn-sort-date" class="w-full sm:w-auto text-xs font-normal text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg px-2.5 py-1.5 transition cursor-pointer whitespace-nowrap">
+          <input type="search" id="filter-search" placeholder="내역 검색..." aria-label="내역 검색" class="block w-full min-[390px]:col-span-2 sm:col-span-1 sm:w-44 min-w-0 max-w-full text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
+          <button type="button" id="btn-sort-date" class="w-full sm:w-auto min-w-0 text-xs font-normal text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg px-2.5 py-1.5 transition cursor-pointer whitespace-nowrap">
             날짜: 내림차순 ↓
           </button>
-          <button type="button" id="btn-clear-filters" class="hidden text-xs font-normal text-[#2563eb] hover:text-blue-800 px-2 py-1.5 cursor-pointer whitespace-nowrap">
+          <button type="button" id="btn-clear-filters" class="hidden min-[390px]:col-span-2 sm:col-span-1 justify-self-start text-xs font-normal text-[#2563eb] hover:text-blue-800 px-2 py-1.5 cursor-pointer whitespace-nowrap">
             필터 초기화
           </button>
         </div>
@@ -592,13 +629,13 @@
           ></textarea>
         </div>
 
-        <div class="overflow-x-auto border border-slate-200 rounded-lg">
-          <table class="w-full min-w-[480px] text-left border-collapse text-xs">
+        <div class="w-full min-w-0 overflow-x-auto border border-slate-200 rounded-lg">
+          <table class="w-full min-w-0 sm:min-w-[480px] table-fixed sm:table-auto text-left border-collapse text-xs">
             <thead>
               <tr class="bg-slate-50 border-b border-slate-200 text-xs font-medium text-slate-600">
-                <th class="py-2.5 px-3.5 whitespace-nowrap">그룹</th>
-                <th class="py-2.5 px-3.5">고정 세부 항목 및 금액</th>
-                <th class="py-2.5 px-3.5 text-right whitespace-nowrap">합계</th>
+                <th class="w-[22%] py-2.5 px-2 sm:px-3.5 whitespace-normal sm:whitespace-nowrap">그룹</th>
+                <th class="w-[43%] py-2.5 px-2 sm:px-3.5 break-keep">고정 세부 항목 및 금액</th>
+                <th class="w-[35%] py-2.5 px-2 sm:px-3.5 text-right whitespace-nowrap">합계</th>
               </tr>
             </thead>
             <tbody id="plan-breakdown-tbody" class="divide-y divide-slate-100"></tbody>
@@ -2506,13 +2543,13 @@ function getOrCreateSheet_() {
         const subtotal = computeRowSubtotal(row);
         const itemsHtml = row.items.map((item, iIdx) => {
           if (!isBudgetPlanEditing) {
-            return `<div class="inline-flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1 text-xs"><span class="text-slate-700">${escapeHtml(item.label || '항목')}</span><span class="text-slate-900 tabular-nums">${formatKRW(item.amount)}</span></div>`;
+            return `<div class="flex w-full sm:w-auto min-w-0 items-center justify-between sm:justify-start gap-2 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1 text-xs"><span class="min-w-0 break-words text-slate-700">${escapeHtml(item.label || '항목')}</span><span class="shrink-0 whitespace-nowrap text-slate-900 tabular-nums">${formatKRW(item.amount)}</span></div>`;
           }
           return `
-            <div class="flex flex-wrap items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg p-1.5 max-w-full">
-              <input type="text" value="${escapeHtml(item.label)}" data-fp-row="${rIdx}" data-fp-item="${iIdx}" data-fp-field="label" class="w-32 min-w-0 max-w-full text-xs bg-white border border-slate-300 rounded px-2 py-1 text-slate-900" />
-              <input type="number" min="0" step="1000" value="${Math.max(0, Number(item.amount) || 0)}" data-fp-row="${rIdx}" data-fp-item="${iIdx}" data-fp-field="amount" class="w-24 min-w-0 max-w-full text-right text-xs tabular-nums bg-white border border-slate-300 rounded px-2 py-1 text-slate-900" />
-              <button type="button" data-fp-del="${rIdx}:${iIdx}" class="text-xs text-[#b91c1c] hover:text-red-900 px-1.5 py-0.5 rounded hover:bg-rose-50 cursor-pointer">✕</button>
+            <div class="flex w-full sm:w-auto min-w-0 flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg p-1.5">
+              <input type="text" value="${escapeHtml(item.label)}" data-fp-row="${rIdx}" data-fp-item="${iIdx}" data-fp-field="label" class="block w-full sm:w-32 min-w-0 max-w-full text-xs bg-white border border-slate-300 rounded px-2 py-1 text-slate-900" />
+              <input type="number" min="0" step="1000" value="${Math.max(0, Number(item.amount) || 0)}" data-fp-row="${rIdx}" data-fp-item="${iIdx}" data-fp-field="amount" class="block w-full sm:w-24 min-w-0 max-w-full text-right text-xs tabular-nums bg-white border border-slate-300 rounded px-2 py-1 text-slate-900" />
+              <button type="button" data-fp-del="${rIdx}:${iIdx}" class="self-end sm:self-auto shrink-0 text-xs text-[#b91c1c] hover:text-red-900 px-1.5 py-0.5 rounded hover:bg-rose-50 cursor-pointer">✕</button>
             </div>
           `;
         }).join('');
@@ -2524,9 +2561,9 @@ function getOrCreateSheet_() {
         const tr = document.createElement('tr');
         tr.className = 'align-top hover:bg-slate-50/60';
         tr.innerHTML = `
-          <td class="py-2.5 px-3.5 whitespace-nowrap">${renderGroupBadge(row.group)}</td>
-          <td class="py-2.5 px-3.5"><div class="flex flex-wrap items-center gap-1.5">${itemsHtml}${addBtn}</div></td>
-          <td class="py-2.5 px-3.5 text-right font-medium text-slate-900 tabular-nums whitespace-nowrap">${formatKRW(subtotal)}</td>
+          <td class="w-[22%] py-2.5 px-2 sm:px-3.5 align-top whitespace-normal sm:whitespace-nowrap">${renderGroupBadge(row.group)}</td>
+          <td class="w-[43%] py-2.5 px-2 sm:px-3.5 align-top min-w-0"><div class="flex min-w-0 flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2">${itemsHtml}${addBtn}</div></td>
+          <td class="w-[35%] py-2.5 px-1.5 sm:px-3.5 text-right align-top font-medium text-[11px] sm:text-xs text-slate-900 tabular-nums whitespace-nowrap">${formatKRW(subtotal)}</td>
         `;
         tbody.appendChild(tr);
       });
