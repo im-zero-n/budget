@@ -2109,7 +2109,7 @@ function getOrCreateSheet_() {
     function setSyncMeta(p,endpoint=sheetSyncConfig.endpointUrl){writeStorageValue('budget_sync_meta:'+endpoint,JSON.stringify({...syncMeta(endpoint),...p}));}
     function renderUnifiedSave(){const el=$('save-indicator');if(!el)return;const connected=Boolean(sheetSyncConfig.endpointUrl),paused=recoveryPaused(),pending=connected&&syncMeta().pending;const status=browserSaveResult!=='durable'?'이 기기 저장 상태 확인 필요':paused&&connected?'자동 저장 일시 중지':(syncStatusError||syncBlocked)?'구글 시트 저장 상태 확인 필요':!connected||!sheetSyncConfig.autoSync?'이 기기에 저장됨':syncBusy||pending?'저장 중 또는 저장 대기':syncStatusVerified&&syncMeta().base===appState.updatedAt?'모든 변경 사항 저장됨':'이 기기에 저장됨 · 시트 확인 대기';el.textContent=status;el.style.color=browserSaveResult!=='durable'||paused||syncStatusError||syncBlocked?'#9B751F':'#43865F';}
     var syncStatusError=false,syncStatusVerified=false;
-    function syncLabel(t,error=false){const verified=/저장 완료|확인 완료|동기화 재개|불러오기 완료/.test(t)&&!error;if(error)syncStatusError=true;else if(verified)syncStatusError=false;syncStatusVerified=verified;queueMicrotask(renderUnifiedSave);const paused=recoveryPaused()&&Boolean(sheetSyncConfig.endpointUrl);$('btn-resume-recovery').hidden=!paused;if(paused){t='자동 저장 일시 중지 · 이 브라우저에만 저장 중';error=false;}setText('sheet-subtitle',t);$('sheet-subtitle').style.color=error?'#b91c1c':'#475569';$('btn-sync-retry').hidden=!error;}
+    function syncLabel(t,error=false){const verified=/저장 완료|확인 완료|동기화 재개|불러오기 완료/.test(t)&&!error;if(error)syncStatusError=true;else if(verified)syncStatusError=false;syncStatusVerified=verified;queueMicrotask(renderUnifiedSave);const paused=recoveryPaused()&&Boolean(sheetSyncConfig.endpointUrl);$('btn-resume-recovery').hidden=!paused;if(paused&&!error){t='자동 저장 일시 중지 · 이 브라우저에만 저장 중';}setText('sheet-subtitle',t);$('sheet-subtitle').style.color=error?'#b91c1c':'#475569';$('btn-sync-retry').hidden=!error;}
     function version(d){return String(d?.updatedAt||d?.exportedAt||'');}
     async function fetchSheet(endpoint){const res=await fetch(endpoint+(endpoint.includes('?')?'&':'?')+'t='+Date.now(),{cache:'no-store'});if(!res.ok)throw Error('HTTP '+res.status);const j=await res.json();if(j?.ok!==true)throw Error('시트 응답 오류');return j.data;}
     function localHasData(){return hadLocalState||Object.values(appState.months).some(m=>m.transactions.length>0)||appState.fixedPlan.expectedIncome>0;}
@@ -2247,7 +2247,7 @@ function getOrCreateSheet_() {
         if (!isSilentStartup) {
           showToast('먼저 [구글 시트 연결]에서 내 Apps Script 웹 앱 URL을 저장해 주세요.', 'error');
           appState.uiState.sheetSettingsOpen = true;
-          saveState();
+          saveState({localOnly:true});
           syncSheetSettingsPanelVisibility();
         }
         return;
@@ -2555,15 +2555,16 @@ function getOrCreateSheet_() {
     on('btn-resume-recovery','click',()=>$('btn-recovery-points').click());
     on('btn-recovery-points','click',()=>{$('recovery-cloud').checked=Boolean(sheetSyncConfig.endpointUrl&&sheetSyncConfig.autoSync&&!recoveryPaused()&&!syncBlocked);$('recovery-dialog').showModal();renderRecoveryPoints();});
     on('recovery-close','click',()=>{if(!recoveryWorking)$('recovery-dialog').close();});
-    on('recovery-create','click',async()=>{if(recoveryWorking||mutationWorking)return;recoveryWorking=true;try{await createRecoveryPoint('수동 생성');setText('recovery-status','복구 지점 저장 완료');await renderRecoveryPoints();}catch(e){setText('recovery-status','백업 실패');}finally{recoveryWorking=false;}});
+    on('recovery-create','click',async()=>{if(recoveryWorking||mutationWorking||syncBusy)return;recoveryWorking=true;try{await createRecoveryPoint('수동 생성');setText('recovery-status','복구 지점 저장 완료');await renderRecoveryPoints();}catch(e){setText('recovery-status','백업 실패');}finally{recoveryWorking=false;if(sheetSyncConfig.endpointUrl&&syncMeta().pending)scheduleSheetAutoPush();}});
     on('btn-storage-emergency','click',()=>exportJsonBackup());
     function saveState(options = {}) {
       try {
-        appState.updatedAt = new Date().toISOString();
+        if(!options.localOnly)appState.updatedAt = new Date(Math.max(Date.now(),(Date.parse(appState.updatedAt)||0)+1)).toISOString();
         appState.txDateSortOrder = txDateSortOrder;
         appState.selectedCompareMonths = selectedCompareMonths;
         appState.uiState = sanitizeUiState(appState.uiState);
         writeStorageValue(STORAGE_KEY, JSON.stringify(appState));
+        if(options.localOnly)return;
         if(sheetSyncConfig.endpointUrl)setSyncMeta({pending:true});
 
         if (options.immediateSheetSync && sheetSyncConfig.autoSync) {
@@ -3052,7 +3053,7 @@ function getOrCreateSheet_() {
               return;
             }
             selectedCompareMonths = sortedKeys.filter((k) => next.has(k));
-            saveState();
+            saveState({localOnly:true});
             renderMonthlyComparison(sortedKeys);
           });
           selectorEl.appendChild(lbl);
@@ -3111,7 +3112,7 @@ function getOrCreateSheet_() {
           const target = e.currentTarget.getAttribute('data-jump-month');
           if (target && appState.months[target]) {
             appState.activeMonth = target;
-            saveState();
+            saveState({localOnly:true});
             recalculateAll();
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }
@@ -3314,11 +3315,11 @@ function getOrCreateSheet_() {
     }
 
     function adjacentMonth(key,delta){const [y,m]=key.split('-').map(Number);const d=new Date(y,m-1+delta,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');}
-    for(const [id,delta] of [['month-prev',-1],['month-next',1]])on(id,'click',()=>{const key=adjacentMonth(appState.activeMonth,delta);if(!appState.months[key])return;appState.activeMonth=key;saveState();recalculateAll();});
+    for(const [id,delta] of [['month-prev',-1],['month-next',1]])on(id,'click',()=>{const key=adjacentMonth(appState.activeMonth,delta);if(!appState.months[key])return;appState.activeMonth=key;saveState({localOnly:true});recalculateAll();});
     on('month-select', 'change', (e) => {
       if (appState.months[e.target.value]) {
         appState.activeMonth = e.target.value;
-        saveState();
+        saveState({localOnly:true});
         recalculateAll();
       }
     });
@@ -3827,7 +3828,7 @@ function getOrCreateSheet_() {
 
     on('btn-toggle-edit-calc', 'click', () => {
       appState.uiState.calcCollapsed = !Boolean(appState.uiState.calcCollapsed);
-      saveState();
+      saveState({localOnly:true});
       syncCalcPanelVisibility();
     });
 
@@ -3948,7 +3949,7 @@ function getOrCreateSheet_() {
     on('btn-sort-date', 'click', () => {
       txDateSortOrder = txDateSortOrder === 'desc' ? 'asc' : 'desc';
       txCurrentPage = 1;
-      saveState();
+      saveState({localOnly:true});
       renderTransactionsTable(getCurrentMonth());
     });
     on('filter-date', 'input', syncFilterDateDisplay);
@@ -3973,18 +3974,18 @@ function getOrCreateSheet_() {
     on('btn-view-budget-table', 'click', () => {
       appState.uiState.budgetViewMode = 'table';
       appState.uiState.categoryTableCollapsed = false;
-      saveState();
+      saveState({localOnly:true});
       recalculateAll();
     });
     on('btn-view-budget-chart', 'click', () => {
       appState.uiState.budgetViewMode = 'chart';
       appState.uiState.categoryTableCollapsed = false;
-      saveState();
+      saveState({localOnly:true});
       recalculateAll();
     });
     on('btn-toggle-category-table', 'click', () => {
       appState.uiState.categoryTableCollapsed = !Boolean(appState.uiState.categoryTableCollapsed);
-      saveState();
+      saveState({localOnly:true});
       recalculateAll();
     });
     on('input-days-remaining', 'change', (e) => {
@@ -3996,18 +3997,18 @@ function getOrCreateSheet_() {
     on('compare-category-select', 'change', () => renderMonthlyComparison(Object.keys(appState.months).sort()));
     on('btn-compare-all-months', 'click', () => {
       selectedCompareMonths = null;
-      saveState();
+      saveState({localOnly:true});
       renderMonthlyComparison(Object.keys(appState.months).sort());
     });
     on('btn-compare-recent-3', 'click', () => {
       const keys = Object.keys(appState.months).sort();
       selectedCompareMonths = keys.slice(-3);
-      saveState();
+      saveState({localOnly:true});
       renderMonthlyComparison(keys);
     });
     on('btn-toggle-budget-plan', 'click', () => {
       appState.uiState.fixedPlanExpanded = !(appState.uiState.fixedPlanExpanded !== false);
-      saveState();
+      saveState({localOnly:true});
       syncFixedPlanPanelVisibility();
     });
     on('btn-edit-budget-plan', 'click', () => {
