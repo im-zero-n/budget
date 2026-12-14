@@ -1,0 +1,18 @@
+# 가계부 브라우저 테스트
+
+Python 3.10 이상과 Playwright, Chromium을 사용합니다. 시스템에 Chromium이 없으면 `python -m playwright install chromium`으로 설치하세요.
+
+저장소 루트에서 실행합니다. `TAILWIND_JS`에는 앱이 사용하는 Tailwind Play CDN 스크립트를 로컬에 내려받은 경로를 지정하세요. 브라우저 테스트가 실행되는 동안 외부 요청은 차단됩니다.
+
+```sh
+python -m pip install playwright
+export TAILWIND_JS=/tmp/budget-tailwind.js
+curl --fail --location https://cdn.tailwindcss.com --output "$TAILWIND_JS"
+python tests/regression.py
+python tests/connections.py
+```
+
+- `regression.py`는 저장, 복원, 동기화, 파일, 로딩, 화면, 기존 기능을 검사합니다.
+- `connections.py`는 PC와 모바일 크기의 독립 Chromium 프로필에서 같은 가상 시트를 사용합니다. 최초 연결, 재접속, 자동 저장 끄기, 연결 테스트, 북마크, 복원 후 일시 중지를 검사합니다.
+
+두 테스트 모두 매번 새 프로필과 가상의 데이터로 실행합니다. 실제 Apps Script 배포나 휴대폰 기종별 동작, 두 기기의 동시 쓰기 안전성은 별도 검증이 필요합니다.
