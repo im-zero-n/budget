@@ -498,6 +498,7 @@
       </div></div>
     <button type="button" id="btn-storage-emergency" hidden class="text-xs text-amber-700 underline">저장 불안정 · JSON 백업 다운로드</button>
     </header>
+    <div id="expense-undo-list" hidden role="status" class="fixed bottom-4 right-4 left-4 sm:left-auto z-50 rounded-lg shadow-lg text-xs text-white" style="background:#514b55;max-height:40vh;overflow:auto"></div>
     <dialog id="recovery-dialog" style="width:min(92vw,480px);max-height:85vh;overflow:auto;border:1px solid #eae5e4;border-radius:12px;padding:20px;background:white;color:#514b55">
       <h2 class="font-semibold">자동 백업 및 복구</h2>
       <p class="text-xs my-2">이 브라우저에 최대 10개, 30일 보관합니다. 브라우저 데이터 삭제 시 사라질 수 있습니다.</p>
@@ -1016,7 +1017,7 @@
           취소
         </button>
         <button type="button" id="btn-reset-modal-no-backup" class="px-3 py-2 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-xs font-medium text-[#b91c1c] transition cursor-pointer">
-          백업 없이 바로 초기화
+          자동 백업 후 초기화
         </button>
         <button type="button" id="btn-reset-modal-with-backup" class="px-3.5 py-2 rounded-lg bg-[#2563eb] hover:bg-blue-700 text-xs font-medium text-white shadow-sm transition cursor-pointer">
           백업 파일 다운로드 후 초기화
@@ -2165,7 +2166,7 @@ function getOrCreateSheet_() {
 
     async function pushToGoogleSheet(isAuto=false,recoveryOverride=false){
       const endpoint=sheetSyncConfig.endpointUrl;
-      if((recoveryPaused()||recoveryWorking)&&!recoveryOverride){syncLabel('복원 후 동기화 중지 · 복구 메뉴에서 재개');return;}
+      if((recoveryPaused()||recoveryWorking||mutationWorking)&&!recoveryOverride){syncLabel('복원 후 동기화 중지 · 복구 메뉴에서 재개');return;}
       if(isAuto&&(!sheetSyncConfig.autoSync||syncBlocked))return;
       if(!isValidAppsScriptUrl(endpoint)){if(!isAuto)showToast('먼저 시트를 연결해 주세요.','error');return;}
       if(syncBusy){syncQueued=true;return;}
@@ -2198,7 +2199,7 @@ function getOrCreateSheet_() {
     }
 
     async function pullFromGoogleSheet(isSilentStartup = false) {
-      if(recoveryPaused()||recoveryWorking){syncLabel('복원 후 동기화 중지 · 복구 메뉴에서 재개');return;}
+      if(recoveryPaused()||recoveryWorking||mutationWorking){syncLabel('복원 후 동기화 중지 · 복구 메뉴에서 재개');return;}
       const endpoint = String(sheetSyncConfig.endpointUrl || '').trim();
       if (!endpoint) {
         if (!isSilentStartup) {
@@ -2240,6 +2241,11 @@ function getOrCreateSheet_() {
           return;
         }
 
+        validateImportPayload(remote);
+        if(localHasData()&&JSON.stringify(remote.months)!==JSON.stringify(appState.months)){
+          if(!await protectMutation('시트 불러오기 전',true))return;
+          if(endpoint!==sheetSyncConfig.endpointUrl||recoveryPaused())return;
+        }
         const remoteTxCount = Object.values(remote.months).reduce(
           (acc, rm) => acc + (Array.isArray(rm?.transactions) ? rm.transactions.length : 0),
           0
@@ -2352,8 +2358,56 @@ function getOrCreateSheet_() {
       return point;
     }
     let recoveryWorking=false;
+    let mutationWorking=false;
+    const undoEntries=new Map();
+    function clearExpenseUndo(){for(const entry of undoEntries.values())clearTimeout(entry.timer);undoEntries.clear();renderExpenseUndo();}
+    async function protectMutation(reason,allowSyncBusy=false){
+      if(mutationWorking||recoveryWorking||(syncBusy&&!allowSyncBusy)){showToast('다른 저장 또는 복구 작업이 진행 중입니다. 다시 시도해 주세요.','error');return false;}
+      mutationWorking=true;
+      try{
+        const before=JSON.stringify(appState),stored=window.localStorage.getItem(STORAGE_KEY);
+        await createRecoveryPoint(reason);
+        if(before!==JSON.stringify(appState)||stored!==window.localStorage.getItem(STORAGE_KEY)||recoveryWorking||(syncBusy&&!allowSyncBusy))throw Error('백업 중 데이터가 변경되었습니다.');
+        clearExpenseUndo();return true;
+      }catch(e){showToast('작업 중단: '+(e.message||'자동 백업 실패'),'error');return false;}
+      finally{mutationWorking=false;}
+    }
+    function validateImportPayload(p){
+      const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
+      const amount=x=>(typeof x==='number'||(typeof x==='string'&&x.trim()!==''))&&Number.isFinite(Number(x))&&Number(x)>=0;
+      if(!obj(p)||!obj(p.months)||!Object.keys(p.months).length)throw Error('월별 데이터 형식 오류');
+      const cats=p.categories??p.expenseSubCategories;
+      if(cats!==undefined&&(!Array.isArray(cats)||!cats.length||cats.some(c=>typeof c==='string'?!c.trim():!obj(c)||!(c.label||c.name)||(c.defaultBudget!==undefined&&!amount(c.defaultBudget)))))throw Error('카테고리 형식 오류');
+      const ids=(cats||[]).filter(c=>obj(c)&&c.id).map(c=>String(c.id));if(new Set(ids).size!==ids.length)throw Error('중복 카테고리 ID');
+      for(const [key,m] of Object.entries(p.months)){
+        if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(key)||!obj(m)||!Array.isArray(m.transactions))throw Error('월 또는 지출 형식 오류: '+key);
+        const budgets=m.budgetsById??m.budgets??{};if(!obj(budgets)||Object.values(budgets).some(v=>!amount(v)))throw Error('예산 금액 오류: '+key);
+        const txIds=new Set();for(const t of m.transactions){
+          if(!obj(t)||!amount(t.amount)||Number(t.amount)<=0)throw Error('지출 금액 오류: '+key);
+          if(t.id){const id=String(t.id);if(txIds.has(id))throw Error('중복 지출 ID: '+key);txIds.add(id);}
+          if(t.date!==undefined&&(!/^\d{4}-\d{2}-\d{2}$/.test(t.date)||!Number.isFinite(Date.parse(t.date))||new Date(t.date).toISOString().slice(0,10)!==t.date))throw Error('지출 날짜 오류: '+key);
+        }
+      }
+      const plan=p.fixedPlan??p.planDetails;if(plan!==undefined&&(!obj(plan)||(plan.expectedIncome!==undefined&&!amount(plan.expectedIncome))||(plan.breakdownRows!==undefined&&!Array.isArray(plan.breakdownRows))))throw Error('고정 예산 형식 오류');
+      return {months:Object.keys(p.months).length,transactions:Object.values(p.months).reduce((n,m)=>n+m.transactions.length,0)};
+    }
+    function renderExpenseUndo(){
+      const host=$('expense-undo-list');if(!host)return;host.replaceChildren();host.hidden=!undoEntries.size;
+      for(const [key,e] of undoEntries){const row=document.createElement('div');row.className='flex items-center justify-between gap-2 p-2';const label=document.createElement('span');label.textContent='지출 삭제 · '+e.tx.note+' · 20초 이내 취소';const btn=document.createElement('button');btn.type='button';btn.className='underline whitespace-nowrap';btn.textContent='실행 취소';btn.onclick=()=>undoExpense(key);row.append(label,btn);host.append(row);}
+    }
+    function undoExpense(key){
+      const e=undoEntries.get(key);if(!e)return false;
+      if(mutationWorking||recoveryWorking||syncBusy){showToast('저장 또는 복구 중입니다. 다시 시도해 주세요.','error');return false;}
+      const month=appState.months[e.month];
+      if(Date.now()>=e.expires||month!==e.ledger||!catsListContains(e.tx.categoryId)||month.transactions.some(t=>t.id===e.tx.id)){clearTimeout(e.timer);undoEntries.delete(key);renderExpenseUndo();showToast('실행 취소할 수 없습니다.','error');return false;}
+      month.transactions.splice(Math.min(e.index,month.transactions.length),0,e.tx);clearTimeout(e.timer);undoEntries.delete(key);renderExpenseUndo();saveState();recalculateAll();showToast('삭제한 지출을 복원했습니다.','success');return true;
+    }
+    function rememberExpenseUndo(month,ledger,tx,index){
+      const key=crypto.randomUUID(),entry={month,ledger,tx:{...tx},index,expires:Date.now()+20000};
+      entry.timer=setTimeout(()=>{undoEntries.delete(key);renderExpenseUndo();},20000);undoEntries.set(key,entry);renderExpenseUndo();
+    }
     async function restoreRecoveryPoint(point){
-      if(recoveryWorking||syncBusy)return;
+      if(recoveryWorking||syncBusy||mutationWorking)return;
       if(!validRecoverySnapshot(point.snapshot)){setText('recovery-status','복구 지점 형식 오류');return;}
       const cloud=$('recovery-cloud').checked;
       if(!confirm('현재 데이터를 백업한 후 선택한 복구 지점으로 복원할까요?'))return;
@@ -2370,7 +2424,7 @@ function getOrCreateSheet_() {
         const next=JSON.parse(JSON.stringify(point.snapshot));
         next.updatedAt=new Date().toISOString();
         if(!durableRecoveryWrite(STORAGE_KEY,JSON.stringify(next)))throw Error('복원 데이터를 지속 저장하지 못했습니다.');
-        committed=true;
+        committed=true;clearExpenseUndo();
         appState=next;txDateSortOrder=next.txDateSortOrder;selectedCompareMonths=next.selectedCompareMonths;txCurrentPage=1;isBudgetPlanEditing=false;
         if(sheetSyncConfig.endpointUrl)setSyncMeta({pending:true});
         recalculateAll();syncLabel('복원 후 동기화 중지 · 복구 메뉴에서 재개');
@@ -2382,7 +2436,7 @@ function getOrCreateSheet_() {
       finally{recoveryWorking=false;await renderRecoveryPoints();}
     }
     async function resumeRecoveryFromSheet(){
-      if(recoveryWorking||syncBusy||!recoveryPaused())return;
+      if(recoveryWorking||syncBusy||mutationWorking||!recoveryPaused())return;
       const endpoint=sheetSyncConfig.endpointUrl;
       if(!isValidAppsScriptUrl(endpoint)||!confirm('현재 브라우저 데이터를 백업하고 시트 데이터로 교체할까요?'))return;
       recoveryWorking=true;syncBusy=true;
@@ -2396,7 +2450,7 @@ function getOrCreateSheet_() {
         next.uiState=sanitizeUiState(next.uiState);
         next.txDateSortOrder=next.txDateSortOrder==='asc'?'asc':'desc';
         if(!durableRecoveryWrite(STORAGE_KEY,JSON.stringify(next)))throw Error('브라우저 저장 실패');
-        appState=next;txDateSortOrder=next.txDateSortOrder;selectedCompareMonths=next.selectedCompareMonths||null;txCurrentPage=1;isBudgetPlanEditing=false;
+        clearExpenseUndo();appState=next;txDateSortOrder=next.txDateSortOrder;selectedCompareMonths=next.selectedCompareMonths||null;txCurrentPage=1;isBudgetPlanEditing=false;
         setSyncMeta({base:version(remote),pending:false},endpoint);
         recalculateAll();
         if(!durableRecoveryWrite('budget_recovery_pause_v1','0'))throw Error('시트 데이터 복원 완료 · 동기화 중지 유지');
@@ -2873,7 +2927,10 @@ function getOrCreateSheet_() {
         on(btn, 'click', (e) => {
           const id = e.currentTarget.getAttribute('data-del-tx');
           const curMonth = getCurrentMonth();
-          curMonth.transactions = (curMonth.transactions || []).filter((item) => item.id !== id);
+          if(mutationWorking||recoveryWorking)return;
+          const index=curMonth.transactions.findIndex(item=>item.id===id);if(index<0)return;
+          const tx=curMonth.transactions[index];curMonth.transactions.splice(index,1);
+          rememberExpenseUndo(appState.activeMonth,curMonth,tx,index);
           saveState();
           recalculateAll();
           showToast('지출 내역이 삭제되었습니다.', 'info');
@@ -3219,7 +3276,7 @@ function getOrCreateSheet_() {
       showToast(`${formatMonthLabel(key)} (${key}) 장부를 열었습니다.`, 'success');
     });
 
-    on('btn-delete-month', 'click', () => {
+    on('btn-delete-month', 'click', async () => {
       const keys = Object.keys(appState.months).sort();
       if (keys.length <= 1) {
         showToast('최소 1개월은 남아 있어야 합니다.', 'error');
@@ -3239,6 +3296,7 @@ function getOrCreateSheet_() {
       }
       pendingDeleteMonthKey = null;
       setText('btn-delete-month', '현재 월 삭제');
+      if(!await protectMutation('월 삭제 전'))return;
       delete appState.months[targetKey];
       const nextKeys = Object.keys(appState.months).sort();
       appState.activeMonth = nextKeys[nextKeys.length - 1];
@@ -3276,11 +3334,12 @@ function getOrCreateSheet_() {
       const file = e.target.files?.[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = (ev) => {
+      reader.onload = async (ev) => {
         try {
           const text = String(ev.target?.result || '');
           if (file.name.toLowerCase().endsWith('.json')) {
             const parsed = JSON.parse(text);
+            const preview=validateImportPayload(parsed);
             const cats = sanitizeCategoriesList(parsed?.categories || parsed?.expenseSubCategories || appState.categories);
             const nextMonths = {};
             if (parsed?.months && typeof parsed.months === 'object') {
@@ -3292,6 +3351,8 @@ function getOrCreateSheet_() {
             }
             const keys = Object.keys(nextMonths).sort();
             if (keys.length === 0) throw new Error('가져올 월별 데이터가 없습니다.');
+            if(!confirm('현재 데이터를 교체합니다. 가져올 데이터: '+preview.months+'개월, 지출 '+preview.transactions+'건. 자동 백업 후 진행할까요?'))return;
+            if(!await protectMutation('JSON 가져오기 전'))return;
             appState.categories = cats;
             appState.months = nextMonths;
             appState.activeMonth = nextMonths[parsed?.activeMonth] ? parsed.activeMonth : keys[keys.length - 1];
@@ -3360,8 +3421,9 @@ function getOrCreateSheet_() {
       modal?.classList.remove('flex');
     }
 
-    function executeClearAllData(withBackup = false) {
+    async function executeClearAllData(withBackup = false) {
       if (withBackup) exportJsonBackup();
+      if(!await protectMutation('전체 초기화 전'))return;
       const preservedSheetUrl = String(sheetSyncConfig.endpointUrl || readPersistedSheetUrl() || '').trim();
       appState = createCleanInitialState();
       txCurrentPage = 1;
@@ -3395,8 +3457,9 @@ function getOrCreateSheet_() {
       modal?.classList.add('hidden');
       modal?.classList.remove('flex');
     });
-    function resetCurrentMonthTx(withBackup) {
+    async function resetCurrentMonthTx(withBackup) {
       if (withBackup) exportJsonBackup();
+      if(!await protectMutation('월 지출 초기화 전'))return;
       const m = getCurrentMonth();
       m.transactions = [];
       txCurrentPage = 1;
@@ -3541,7 +3604,7 @@ function getOrCreateSheet_() {
       bar?.classList.remove('flex');
     }
 
-    function applyCategoryMode() {
+    async function applyCategoryMode() {
       const sel = $('category-target-select');
       const input = $('category-inline-input');
 
@@ -3595,6 +3658,9 @@ function getOrCreateSheet_() {
           showToast('삭제하려면 3초 안에 한 번 더 눌러 주세요.', 'info');
           return;
         }
+        if(!appState.categories.some(c=>c.id===targetId))return;
+        if(!await protectMutation('카테고리 삭제 전'))return;
+        if(categoryEditMode!=='delete'||sel.value!==targetId)return;
         const remainingCats = appState.categories.filter((c) => c.id !== targetId);
         const fallbackId = remainingCats[0].id;
         appState.categories = remainingCats;
