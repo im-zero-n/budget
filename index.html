@@ -327,7 +327,7 @@
             <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#FFD166]"></span>[필수]</span>
             <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#83D6A5]"></span>[취미]</span>
             <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#8FB8FF]"></span>[생활비]</span>
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#B7A7E8]"></span>[기타 지출]</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#B0B8C4]"></span>[기타 지출]</span>
           </div>
         </div>
         <div class="overflow-x-auto pb-1">
@@ -986,7 +986,7 @@ function getOrCreateSheet_() {
       return MERGED_BUDGET_GROUPS.has(groupName);
     }
 
-    // 그룹별 컬러 팔레트: [구독] #FF9FB2 / [필수] #FFD166 / [취미] #83D6A5 / [생활비] #8FB8FF / [기타 지출] #B7A7E8
+    // 그룹별 컬러 팔레트: [구독] #FF9FB2 / [필수] #FFD166 / [취미] #83D6A5 / [생활비] #8FB8FF / [기타 지출] 파스텔 회색 #B0B8C4
     function getGroupColorStyle(groupName) {
       const text = String(groupName || '[기타 지출]');
       if (text.startsWith('[구독]')) {
@@ -1018,9 +1018,9 @@ function getOrCreateSheet_() {
         };
       }
       return {
-        badge: 'bg-purple-50 text-purple-800 border-purple-200',
-        bar: 'bg-[#B7A7E8]',
-        chartText: 'text-[#7c68b8]'
+        badge: 'bg-slate-100 text-slate-700 border-slate-200',
+        bar: 'bg-[#B0B8C4]',
+        chartText: 'text-[#64748B]'
       };
     }
 
@@ -3347,9 +3347,3 @@ function getOrCreateSheet_() {
   </script>
 </body>
 </html>
-"""
-
-with open("monthly-budget-tracker.html", "w", encoding="utf-8") as f:
-    f.write(html_code)
-
-print("Saved monthly-budget-tracker.html successfully. Length:", len(html_code))
