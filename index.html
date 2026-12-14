@@ -204,6 +204,38 @@
     ::-webkit-scrollbar-thumb:hover {
       background: #94a3b8;
     }
+
+    #expense-form select, #expense-form input:not(.date-input-overlay), #expense-form button[type=submit], .expense-date-shell,
+    #tx-filters select, #tx-filters input:not(.date-input-overlay), #btn-sort-date, .date-filter-shell {height:34px; min-height:34px; box-sizing:border-box; padding-top:0; padding-bottom:0;}
+    .date-filter-shell {width:180px; flex:0 0 180px;}
+    #plan-breakdown-tbody .plan-items {display:flex; flex-wrap:wrap; align-items:flex-start; gap:8px; min-width:0;}
+    #plan-breakdown-tbody .plan-items > div {flex:none; width:max-content;}
+    .plan-mobile-total {display:none;}
+    #plan-table {table-layout:auto;}
+    #plan-table th:first-child, #plan-table th:last-child {width:1%; white-space:nowrap;}
+    #tx-filter-toggle {display:none;}
+    @media(max-width:639px){
+      #expense-form select, #expense-form input:not(.date-input-overlay), #expense-form button[type=submit], .expense-date-shell,
+      #tx-filters select, #tx-filters input:not(.date-input-overlay), #btn-sort-date, .date-filter-shell {height:40px; min-height:40px;}
+      .date-filter-shell {width:100%; flex:0 0 auto;}
+      #tx-filter-toggle {display:inline-flex; align-items:center;}
+      #tx-filters:not(.filters-open) {display:none;}
+      #plan-table, #plan-breakdown-tbody {display:block; width:100%; min-width:0;}
+      #plan-table thead {display:none;}
+      #plan-breakdown-tbody tr {display:block; padding:12px; min-width:0;}
+      #plan-breakdown-tbody td {display:block; width:100%; min-width:0; padding:0;}
+      #plan-breakdown-tbody .plan-group {display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;}
+      #plan-breakdown-tbody .plan-desktop-total {display:none;}
+      .plan-mobile-total {display:inline; font-weight:600; white-space:nowrap;}
+      #plan-breakdown-tbody .plan-items {flex-direction:column; flex-wrap:nowrap; overflow-x:auto; padding-bottom:3px;}
+      #plan-breakdown-tbody .plan-items input[data-fp-field=label] {width:120px;}
+      #plan-breakdown-tbody .plan-items input[data-fp-field=amount] {width:90px;}
+      #kpi-grid {grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px;}
+      #kpi-grid > div {padding:10px;}
+      #kpi-grid > div > .flex {flex-wrap:wrap; gap:2px;}
+      #kpi-grid [id^=kpi-] {overflow-wrap:anywhere;}
+    }
+    @media(max-width:339px){#kpi-grid {grid-template-columns:1fr;}}
   </style>
 </head>
 <body class="min-h-screen bg-[#f7f8fa] text-[#111827] font-normal antialiased">
@@ -391,7 +423,7 @@
     </section>
 
     <!-- 1. 상단 KPI 요약 바 -->
-    <section aria-label="핵심 요약 지표" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+    <section id="kpi-grid" aria-label="핵심 요약 지표" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
       <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm min-w-0">
         <div class="text-xs font-normal text-slate-500">총 예산</div>
         <div id="kpi-total-budget" class="text-lg sm:text-xl font-bold text-slate-900 tabular-nums mt-1">₩0</div>
@@ -421,7 +453,7 @@
           <label for="input-days-remaining" class="text-xs font-normal text-slate-500">일평균 여유액</label>
           <div class="flex items-center gap-1 text-xs text-slate-600 shrink-0">
             <span>남은</span>
-            <input type="number" id="input-days-remaining" min="1" max="31" value="1" class="w-12 min-w-0 max-w-full text-right font-normal tabular-nums bg-slate-50 border border-slate-300 rounded px-1.5 py-0.5 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
+            <input type="number" id="input-days-remaining" min="0" max="31" value="1" class="w-12 min-w-0 max-w-full text-right font-normal tabular-nums bg-slate-50 border border-slate-300 rounded px-1.5 py-0.5 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
             <span>일</span>
           </div>
         </div>
@@ -548,7 +580,7 @@
 
         <div class="lg:col-span-2 min-w-0">
           <label for="exp-amount" class="block text-xs font-normal text-slate-600 mb-1">금액 (원)</label>
-          <input type="number" id="exp-amount" min="1" step="1" placeholder="0" required class="block w-full min-w-0 max-w-full text-xs tabular-nums bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-2 text-slate-900 font-normal focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
+          <input type="text" inputmode="numeric" data-money id="exp-amount" min="1" step="1" placeholder="0" required class="block w-full min-w-0 max-w-full text-xs tabular-nums bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-2 text-slate-900 font-normal focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
         </div>
 
         <div class="lg:col-span-2 min-w-0">
@@ -592,7 +624,8 @@
         </div>
 
         <!-- 모바일은 필터마다 한 줄씩 배치해 버튼·입력창 간 겹침을 방지 -->
-        <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 min-w-0 w-full">
+        <button type="button" id="tx-filter-toggle" aria-controls="tx-filters" aria-expanded="false" class="self-start text-xs border border-slate-300 rounded-lg px-3 py-2 bg-white">필터 펼치기</button>
+        <div id="tx-filters" class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 min-w-0 w-full">
           <div class="date-filter-shell sm:w-auto sm:min-w-[180px] rounded-lg border border-slate-300 bg-white focus-within:ring-2 focus-within:ring-[#2563eb]">
             <div class="pointer-events-none absolute inset-0 flex h-full w-full min-w-0 items-center justify-between gap-2 px-3 text-xs text-slate-700" aria-hidden="true">
               <span id="filter-date-visible-value" class="min-w-0 truncate tabular-nums">날짜 선택</span>
@@ -708,7 +741,7 @@
           <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 min-w-0">
             <label for="plan-expected-income" class="block text-xs font-normal text-slate-500">기준 예상 수입</label>
             <input
-              type="number"
+              type="text" inputmode="numeric" data-money
               id="plan-expected-income"
               step="10000"
               min="0"
@@ -717,7 +750,7 @@
               aria-label="기준 예상 수입"
               class="mt-1 block w-full min-w-0 max-w-full text-base sm:text-lg font-semibold text-slate-900 tabular-nums bg-slate-100/80 border border-slate-200 rounded-lg px-2.5 py-1 disabled:opacity-100 disabled:cursor-default focus:outline-none focus:ring-2 focus:ring-[#2563eb]"
             />
-            <div id="plan-expected-income-formatted" class="text-xs text-slate-500 tabular-nums mt-1">₩0</div>
+            <div id="plan-expected-income-formatted" class="text-base sm:text-lg font-semibold text-slate-900 tabular-nums mt-1.5">₩0</div>
           </div>
           <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 min-w-0">
             <div class="text-xs font-normal text-slate-500">기준 예상 지출 합계</div>
@@ -746,11 +779,11 @@
         </div>
 
         <div class="w-full min-w-0 overflow-x-auto overscroll-x-contain border border-slate-200 rounded-lg">
-          <table class="w-full min-w-[680px] table-auto text-left border-collapse text-xs">
+          <table id="plan-table" class="w-full table-auto text-left border-collapse text-xs">
             <thead>
               <tr class="bg-slate-50 border-b border-slate-200 text-xs font-medium text-slate-600">
                 <th class="w-[140px] py-2.5 px-3.5 whitespace-nowrap">그룹</th>
-                <th class="min-w-[420px] py-2.5 px-3.5 whitespace-nowrap">고정 세부 항목 및 금액</th>
+                <th class="py-2.5 px-3.5 whitespace-nowrap">고정 세부 항목 및 금액</th>
                 <th class="w-[140px] py-2.5 px-3.5 text-right whitespace-nowrap">합계</th>
               </tr>
             </thead>
@@ -840,7 +873,7 @@
               계산기 열기
             </button>
           </div>
-          <input type="number" id="edit-amount" min="1" step="1" required class="block w-full min-w-0 max-w-full tabular-nums bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-900 font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
+          <input type="text" inputmode="numeric" data-money id="edit-amount" min="1" step="1" required class="block w-full min-w-0 max-w-full tabular-nums bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-900 font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
 
           <!-- 계산기 & 빠른 금액 더하기 패널 -->
           <div id="edit-calc-panel" class="hidden mt-2 bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-2">
@@ -1011,6 +1044,17 @@ function getOrCreateSheet_() {
         .replace(/'/g, '&#39;');
     }
 
+    function moneyNumber(value) { return Number(String(value ?? '').replace(/,/g, '')); }
+    function moneyText(value) { return String(value ?? '').replace(/[^0-9]/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+    document.addEventListener('input', e => {
+      const el = e.target;
+      if (!el.matches('[data-money]')) return;
+      const digitsAfter = el.value.slice(el.selectionStart ?? el.value.length).replace(/\D/g,'').length;
+      el.value = moneyText(el.value);
+      let pos = el.value.length, left = digitsAfter;
+      while (pos > 0 && left > 0) { if (/\d/.test(el.value[--pos])) left--; }
+      el.setSelectionRange(pos,pos);
+    }, true);
     function formatKRW(amount) {
       const num = Number(amount) || 0;
       const sign = num < 0 ? '-' : '';
@@ -1069,7 +1113,7 @@ function getOrCreateSheet_() {
       const monthEnd = new Date(year, monthIndex, lastDay).getTime();
 
       if (todayMidnight < monthStart) return lastDay;
-      if (todayMidnight > monthEnd) return 1;
+      if (todayMidnight > monthEnd) return 0;
       return Math.max(1, lastDay - refDate.getDate() + 1);
     }
 
@@ -1718,7 +1762,7 @@ function getOrCreateSheet_() {
       const rounded = Math.max(0, evalRes.value);
       const amtInput = $('edit-amount');
       if (amtInput) {
-        amtInput.value = rounded > 0 ? String(rounded) : '';
+        amtInput.value = rounded > 0 ? moneyText(rounded) : '';
       }
       calcExpr = String(rounded);
       refreshCalcDisplay();
@@ -2128,8 +2172,8 @@ function getOrCreateSheet_() {
 
       const pureSpent = Math.max(0, totalSpent - savingsSpent);
       const remainingBudget = totalBudget - totalSpent;
-      const days = Math.max(1, Math.min(31, Number(monthData?.daysRemaining) || 1));
-      const dailyAvg = remainingBudget / days;
+      const days = Math.max(0, Math.min(31, Number(monthData?.daysRemaining) || 0));
+      const dailyAvg = days ? remainingBudget / days : null;
 
       return {
         totalBudget,
@@ -2373,7 +2417,7 @@ function getOrCreateSheet_() {
         tr.innerHTML = `
           <td class="py-2 px-3.5 whitespace-nowrap">${renderSplitCategoryLabel(item.label)}</td>
           <td class="py-2 px-3.5 text-right whitespace-nowrap">
-            <input type="number" min="0" step="1000" value="${budget}" data-budget-row-id="${escapeHtml(item.rowId)}" aria-label="${escapeHtml(item.label)} 예산" class="w-28 min-w-0 max-w-full text-right font-normal text-slate-900 tabular-nums bg-slate-50 hover:bg-white focus:bg-white border border-slate-300 rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
+            <input type="text" inputmode="numeric" data-money min="0" step="1000" value="${moneyText(budget)}" data-budget-row-id="${escapeHtml(item.rowId)}" aria-label="${escapeHtml(item.label)} 예산" class="w-28 min-w-0 max-w-full text-right font-normal text-slate-900 tabular-nums bg-slate-50 hover:bg-white focus:bg-white border border-slate-300 rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
           </td>
           <td class="py-2 px-3.5 text-right font-normal text-slate-800 tabular-nums whitespace-nowrap">${formatKRW(spent)}</td>
           <td class="py-2 px-3.5 text-right font-normal tabular-nums whitespace-nowrap ${remaining < 0 ? 'text-[#b91c1c]' : 'text-slate-900'}">${formatKRW(remaining)}</td>
@@ -2391,7 +2435,7 @@ function getOrCreateSheet_() {
           if (!rowId) return;
           const targetItem = getBudgetDisplayItems().find((d) => d.rowId === rowId);
           if (!targetItem) return;
-          const newVal = Math.max(0, Number(e.currentTarget.value) || 0);
+          const newVal = Math.max(0, moneyNumber(e.currentTarget.value) || 0);
           const curMonth = getCurrentMonth();
 
           if (targetItem.isGroup && targetItem.memberCatIds.length > 0) {
@@ -2424,6 +2468,7 @@ function getOrCreateSheet_() {
       const searchFilter = String($('filter-search')?.value || '').trim().toLowerCase();
       const hasFilter = Boolean(dateFilter || (catFilter && catFilter !== 'ALL') || searchFilter);
       $('btn-clear-filters')?.classList.toggle('hidden', !hasFilter);
+      syncFilterToggle(hasFilter);
 
       const sortBtn = $('btn-sort-date');
       if (sortBtn) {
@@ -2651,8 +2696,11 @@ function getOrCreateSheet_() {
       }
       if (incomeInput) {
         incomeInput.disabled = !isBudgetPlanEditing;
+        incomeInput.classList.toggle("hidden", !isBudgetPlanEditing);
+        incomeInput.classList.toggle("block", isBudgetPlanEditing);
+        $("plan-expected-income-formatted").classList.toggle("hidden", isBudgetPlanEditing);
         if (document.activeElement !== incomeInput) {
-          incomeInput.value = Math.max(0, Number(appState.fixedPlan.expectedIncome) || 0);
+          incomeInput.value = moneyText(Math.max(0, Number(appState.fixedPlan.expectedIncome) || 0));
         }
       }
       if (notesArea) {
@@ -2680,7 +2728,7 @@ function getOrCreateSheet_() {
           return `
             <div class="inline-flex w-max max-w-none shrink-0 items-center justify-start gap-2 whitespace-nowrap bg-slate-50 border border-slate-200 rounded-lg p-1.5">
               <input type="text" value="${escapeHtml(item.label)}" data-fp-row="${rIdx}" data-fp-item="${iIdx}" data-fp-field="label" aria-label="세부 항목 이름" class="block w-48 shrink-0 min-w-0 text-xs bg-white border border-slate-300 rounded px-2 py-1 text-slate-900" />
-              <input type="number" min="0" step="1000" value="${Math.max(0, Number(item.amount) || 0)}" data-fp-row="${rIdx}" data-fp-item="${iIdx}" data-fp-field="amount" aria-label="세부 항목 금액" class="block w-28 shrink-0 min-w-0 text-right text-xs tabular-nums bg-white border border-slate-300 rounded px-2 py-1 text-slate-900" />
+              <input type="text" inputmode="numeric" data-money min="0" step="1000" value="${moneyText(Math.max(0, Number(item.amount) || 0))}" data-fp-row="${rIdx}" data-fp-item="${iIdx}" data-fp-field="amount" aria-label="세부 항목 금액" class="block w-28 shrink-0 min-w-0 text-right text-xs tabular-nums bg-white border border-slate-300 rounded px-2 py-1 text-slate-900" />
               <button type="button" data-fp-del="${rIdx}:${iIdx}" aria-label="세부 항목 삭제" class="shrink-0 text-xs text-[#b91c1c] hover:text-red-900 px-1.5 py-1 rounded hover:bg-rose-50 cursor-pointer">✕</button>
             </div>
           `;
@@ -2693,9 +2741,9 @@ function getOrCreateSheet_() {
         const tr = document.createElement('tr');
         tr.className = 'align-top hover:bg-slate-50/60';
         tr.innerHTML = `
-          <td class="w-[140px] py-2.5 px-3.5 align-top whitespace-nowrap">${renderGroupBadge(row.group)}</td>
-          <td class="min-w-[420px] py-2.5 px-3.5 align-top"><div class="flex w-max min-w-full flex-col items-start gap-2">${itemsHtml}${addBtn}</div></td>
-          <td class="w-[140px] py-2.5 px-3.5 text-right align-top font-medium text-xs text-slate-900 tabular-nums whitespace-nowrap">${formatKRW(subtotal)}</td>
+          <td class="plan-group py-2.5 px-3.5 align-top whitespace-nowrap">${renderGroupBadge(row.group)}<span class="plan-mobile-total tabular-nums">${formatKRW(subtotal)}</span></td>
+          <td class="py-2.5 px-3.5 align-top"><div class="plan-items">${itemsHtml}${addBtn}</div></td>
+          <td class="plan-desktop-total py-2.5 px-3.5 text-right align-top font-medium text-xs text-slate-900 tabular-nums whitespace-nowrap">${formatKRW(subtotal)}</td>
         `;
         tbody.appendChild(tr);
       });
@@ -2712,7 +2760,7 @@ function getOrCreateSheet_() {
               target.label = e.currentTarget.value;
               saveState();
             } else {
-              target.amount = Math.max(0, Number(e.currentTarget.value) || 0);
+              target.amount = Math.max(0, moneyNumber(e.currentTarget.value) || 0);
               saveState();
               renderFixedPlanSection();
             }
@@ -2745,6 +2793,8 @@ function getOrCreateSheet_() {
       }
     }
 
+    let lastDaysMonth = null;
+    let lastDaysLedger = null;
     function recalculateAll() {
       syncCategorySelects();
       syncSheetSettingsPanelVisibility();
@@ -2763,12 +2813,18 @@ function getOrCreateSheet_() {
       }
 
       const m = getCurrentMonth();
+      if (lastDaysMonth !== appState.activeMonth || lastDaysLedger !== m) {
+        m.daysRemaining = computeRemainingDaysForMonth(appState.activeMonth);
+        lastDaysMonth = appState.activeMonth; lastDaysLedger = m;
+      }
       const metrics = computeMetrics(m);
 
       setText('kpi-total-budget', formatKRW(metrics.totalBudget));
       setText('kpi-total-spent', formatKRW(metrics.totalSpent));
       const spentRate = metrics.totalBudget > 0 ? (metrics.totalSpent / metrics.totalBudget) * 100 : 0;
-      setText('kpi-spent-rate', `${spentRate.toFixed(1)}% 소진`);
+      setText('kpi-spent-rate', metrics.totalBudget === 0 ? (metrics.totalSpent > 0 ? '예산 미설정' : '0.0% 소진') : `${spentRate.toFixed(1)}% 소진`);
+      const spentColor = metrics.totalSpent > metrics.totalBudget ? '#b91c1c' : metrics.totalBudget === 0 ? '#64748b' : spentRate >= 85 ? '#b45309' : '#15803d';
+      for (const id of ['kpi-total-spent','kpi-spent-rate']) $(id).style.color = spentColor;
       setText('kpi-pure-spent', `적금 제외 순수 지출: ${formatKRW(metrics.pureSpent)}`);
 
       const remEl = $('kpi-remaining-budget');
@@ -2786,12 +2842,12 @@ function getOrCreateSheet_() {
 
       const dailyEl = $('kpi-daily-avg');
       if (dailyEl) {
-        dailyEl.textContent = formatKRW(metrics.dailyAvg);
+        dailyEl.textContent = metrics.dailyAvg === null ? "—" : formatKRW(metrics.dailyAvg);
         dailyEl.className = `text-lg sm:text-xl font-bold tabular-nums mt-1 ${metrics.dailyAvg < 0 ? 'text-[#b91c1c]' : 'text-slate-900'}`;
       }
 
       const expDate = $('exp-date');
-      if (expDate && document.activeElement !== expDate) {
+      if (expDate && !expDate.value) {
         expDate.value = getTodayDateString();
       }
       syncExpenseDateDisplay();
@@ -3259,7 +3315,7 @@ function getOrCreateSheet_() {
       on(btn, 'click', () => {
         const amtInput = $('exp-amount');
         if (!amtInput) return;
-        amtInput.value = (Number(amtInput.value) || 0) + (Number(btn.getAttribute('data-quick-amt')) || 0);
+        amtInput.value = moneyText((moneyNumber(amtInput.value) || 0) + (Number(btn.getAttribute('data-quick-amt')) || 0));
         amtInput.focus();
       });
     });
@@ -3269,7 +3325,7 @@ function getOrCreateSheet_() {
       const date = String($('exp-date')?.value || '').trim();
       const categoryId = String($('exp-category')?.value || appState.categories[0]?.id || '').trim();
       const note = String($('exp-note')?.value || '').trim();
-      const amount = Number($('exp-amount')?.value || 0);
+      const amount = moneyNumber($('exp-amount')?.value || 0);
 
       if (!date || !categoryId || !note || !amount || amount <= 0) {
         showToast('날짜, 카테고리, 내역, 금액을 올바르게 입력해 주세요.', 'error');
@@ -3320,7 +3376,7 @@ function getOrCreateSheet_() {
       if ($('edit-category')) $('edit-category').value = tx.categoryId;
       if ($('edit-note')) $('edit-note').value = tx.note;
       const initAmt = Math.max(0, Number(tx.amount) || 0);
-      if ($('edit-amount')) $('edit-amount').value = initAmt > 0 ? String(initAmt) : '';
+      if ($('edit-amount')) $('edit-amount').value = initAmt > 0 ? moneyText(initAmt) : '';
       if ($('edit-created-at')) $('edit-created-at').value = '';
 
       calcExpr = String(initAmt);
@@ -3346,7 +3402,7 @@ function getOrCreateSheet_() {
 
     on('edit-amount', 'input', (e) => {
       const raw = String(e.target.value || '').trim();
-      calcExpr = raw && Number(raw) > 0 ? String(Math.round(Number(raw))) : '0';
+      calcExpr = raw && moneyNumber(raw) > 0 ? String(Math.round(moneyNumber(raw))) : '0';
       refreshCalcDisplay();
     });
 
@@ -3355,7 +3411,7 @@ function getOrCreateSheet_() {
         const addVal = Number(btn.getAttribute('data-edit-quick')) || 0;
         const currentAmt = Math.max(0, Number($('edit-amount')?.value) || 0);
         const nextAmt = currentAmt + addVal;
-        if ($('edit-amount')) $('edit-amount').value = String(nextAmt);
+        if ($('edit-amount')) $('edit-amount').value = moneyText(nextAmt);
         calcExpr = String(nextAmt);
         refreshCalcDisplay();
       });
@@ -3417,7 +3473,7 @@ function getOrCreateSheet_() {
       const date = String($('edit-date')?.value || '').trim();
       const categoryId = String($('edit-category')?.value || '').trim();
       const note = String($('edit-note')?.value || '').trim();
-      const amount = Number($('edit-amount')?.value || 0);
+      const amount = moneyNumber($('edit-amount')?.value || 0);
       if (!txId || !date || !categoryId || !note || amount <= 0) {
         showToast('날짜, 카테고리, 내역, 금액(1원 이상)을 확인해 주세요.', 'error');
         return;
@@ -3446,6 +3502,12 @@ function getOrCreateSheet_() {
     on('exp-date', 'change', syncExpenseDateDisplay);
     syncFilterDateDisplay();
 
+    function syncFilterToggle(active = Boolean($('filter-date').value || $('filter-category').value !== 'ALL' || $('filter-search').value.trim())) {
+      const open = $('tx-filters').classList.contains('filters-open');
+      $('tx-filter-toggle').textContent = `필터 ${open ? '접기' : '펼치기'}${active ? ' · 적용 중' : ''}`;
+      $('tx-filter-toggle').setAttribute('aria-expanded', String(open));
+    }
+    on('tx-filter-toggle', 'click', () => { $('tx-filters').classList.toggle('filters-open'); syncFilterToggle(); });
     on('btn-sort-date', 'click', () => {
       txDateSortOrder = txDateSortOrder === 'desc' ? 'asc' : 'desc';
       txCurrentPage = 1;
@@ -3490,7 +3552,7 @@ function getOrCreateSheet_() {
     });
     on('input-days-remaining', 'change', (e) => {
       const m = getCurrentMonth();
-      m.daysRemaining = Math.max(1, Math.min(31, Number(e.target.value) || 1));
+      m.daysRemaining = Math.max(0, Math.min(31, Math.trunc(moneyNumber(e.target.value) || 0)));
       saveState();
       recalculateAll();
     });
@@ -3521,7 +3583,7 @@ function getOrCreateSheet_() {
       renderFixedPlanSection();
     });
     on('plan-expected-income', 'input', (e) => {
-      appState.fixedPlan.expectedIncome = Math.max(0, Number(e.target.value) || 0);
+      appState.fixedPlan.expectedIncome = Math.max(0, moneyNumber(e.target.value) || 0);
       saveState();
       updateFixedPlanSummaryOnly();
     });
