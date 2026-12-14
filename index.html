@@ -1354,15 +1354,18 @@ function getOrCreateSheet_() {
       return `${timeStr} KST`;
     }
 
+    const FEEDBACK_TIMING=Object.freeze({normal:3000,warning:5000,error:5000,undo:15000,progress:null,confirm:null});
     function showToast(message,type='info'){
       const host=$('feedback-messages');if(!host)return;
       const toast=document.createElement('div');toast.className='feedback-toast';toast.dataset.type=type;
       const label=document.createElement('span');label.textContent=message;
       const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','안내 닫기');
-      let timer;const dismiss=()=>{clearTimeout(timer);toast.remove();};close.onclick=dismiss;
+      let timer;const dismiss=()=>{clearTimeout(timer);toast.remove();};close.onclick=dismiss;if(type==='progress')close.hidden=true;
       toast.append(label,close);host.append(toast);
-      while(host.children.length>3)host.firstElementChild.querySelector('button').click();
-      timer=setTimeout(dismiss,type==='error'?6000:type==='warning'?5000:3000);
+      while([...host.children].filter(el=>el.dataset.type!=='progress').length>3)[...host.children].find(el=>el.dataset.type!=='progress').querySelector('button').click();
+      const duration=type==='progress'?FEEDBACK_TIMING.progress:type==='error'?FEEDBACK_TIMING.error:type==='warning'?FEEDBACK_TIMING.warning:FEEDBACK_TIMING.normal;
+      if(duration!==null)timer=setTimeout(dismiss,duration);
+      return dismiss;
     }
 
     function copyTextToClipboard(text) {
@@ -2411,7 +2414,7 @@ function getOrCreateSheet_() {
         const label=document.createElement('span');label.textContent=(e.tx.note||'지출')+'을(를) 삭제했습니다.';
         const btn=document.createElement('button');btn.type='button';btn.className='underline whitespace-nowrap';btn.textContent='실행 취소';btn.dataset.undoKey=key;btn.onclick=()=>undoExpense(key);
         const time=document.createElement('div');time.className='text-xs';time.dataset.undoTime='';
-        const progress=document.createElement('progress');progress.max=20000;progress.setAttribute('aria-label','실행 취소 남은 시간');
+        const progress=document.createElement('progress');progress.max=FEEDBACK_TIMING.undo;progress.setAttribute('aria-label','실행 취소 남은 시간');
         top.append(label,btn);row.append(top,time,progress);host.append(row);
         if(focused===key)btn.focus({preventScroll:true});
       }
@@ -2426,8 +2429,8 @@ function getOrCreateSheet_() {
       month.transactions.splice(Math.min(e.index,month.transactions.length),0,e.tx);clearTimeout(e.timer);undoEntries.delete(key);renderExpenseUndo();saveState();recalculateAll();showToast('삭제한 지출을 복원했습니다.','success');return true;
     }
     function rememberExpenseUndo(month,ledger,tx,index){
-      const key=crypto.randomUUID(),entry={month,ledger,tx:{...tx},index,expires:Date.now()+20000};
-      entry.timer=setTimeout(()=>{undoEntries.delete(key);renderExpenseUndo();},20000);undoEntries.set(key,entry);renderExpenseUndo();
+      const key=crypto.randomUUID(),entry={month,ledger,tx:{...tx},index,expires:Date.now()+FEEDBACK_TIMING.undo};
+      entry.timer=setTimeout(()=>{undoEntries.delete(key);renderExpenseUndo();},FEEDBACK_TIMING.undo);undoEntries.set(key,entry);renderExpenseUndo();
     }
     async function restoreRecoveryPoint(point){
       if(recoveryWorking||syncBusy||mutationWorking)return;
