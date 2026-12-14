@@ -1125,7 +1125,9 @@
     const MERGED_BUDGET_GROUPS = new Set(['[구독]', '[필수]', '[취미]']);
     const GROUP_ORDER = ['[구독]', '[필수]', '[취미]', '[생활비]', '[기타 지출]'];
 
+    const volatileWrites=new Set();
     function readStorageValue(key) {
+      if(volatileWrites.has(key))return memoryStorageFallback.get(key);
       try {
         if (typeof window !== 'undefined' && window.localStorage) {
           const val = window.localStorage.getItem(key);
@@ -1172,6 +1174,7 @@
         }
       } catch (_) {}
       const result=durable?'durable':temporary?'temporary':'memory';
+      if(durable)volatileWrites.delete(key);else volatileWrites.add(key);
       if(key===STORAGE_KEY)reportBrowserSave(result);
       return result;
     }
@@ -2160,9 +2163,9 @@ function getOrCreateSheet_() {
       };
     }
 
-    async function pushToGoogleSheet(isAuto=false){
+    async function pushToGoogleSheet(isAuto=false,recoveryOverride=false){
       const endpoint=sheetSyncConfig.endpointUrl;
-      if(recoveryPaused()){syncLabel('복원 후 동기화 중지 · 복구 메뉴에서 재개');return;}
+      if(recoveryPaused()&&!recoveryOverride){syncLabel('복원 후 동기화 중지 · 복구 메뉴에서 재개');return;}
       if(isAuto&&(!sheetSyncConfig.autoSync||syncBlocked))return;
       if(!isValidAppsScriptUrl(endpoint)){if(!isAuto)showToast('먼저 시트를 연결해 주세요.','error');return;}
       if(syncBusy){syncQueued=true;return;}
@@ -2184,6 +2187,7 @@ function getOrCreateSheet_() {
         setSyncMeta({base:payload.updatedAt,pending:appState.updatedAt!==payload.updatedAt},endpoint);
         if(endpoint!==sheetSyncConfig.endpointUrl)return;
         sheetSyncConfig.lastSyncedAt=formatKstDateTime(j.updatedAt||new Date());saveSheetConfig();updateSheetSyncUI();
+        if(recoveryOverride&&!durableRecoveryWrite('budget_recovery_pause_v1','0')){syncLabel('시트 저장 완료 · 자동 동기화 중지 유지');return;}
         syncRetries=0;syncBlocked=false;syncLabel('구글 시트에 저장 완료 · '+sheetSyncConfig.lastSyncedAt);
         if(!isAuto)showToast('내 구글 시트에 저장했습니다.','success');
       }catch(e){
@@ -2310,7 +2314,17 @@ function getOrCreateSheet_() {
       }, 900);
     }
 
-    function recoveryPaused(){return readStorageValue('budget_recovery_pause_v1')==='1';}
+    function recoveryPaused(){
+      try{if(window.localStorage.getItem('budget_recovery_pause_v1')==='1')return true;}catch(_){}
+      return readStorageValue('budget_recovery_pause_v1')==='1';
+    }
+    function validRecoverySnapshot(x){
+      return !!(x&&Array.isArray(x.categories)&&x.months&&typeof x.months==='object'&&!Array.isArray(x.months)&&Object.hasOwn(x.months,x.activeMonth)&&x.fixedPlan&&Array.isArray(x.fixedPlan.breakdownRows)&&Object.values(x.months).every(m=>m&&Array.isArray(m.transactions)&&m.budgetsById&&typeof m.budgetsById==='object'));
+    }
+    function durableRecoveryWrite(key,value){
+      try{window.localStorage.setItem(key,value);if(window.localStorage.getItem(key)!==value)return false;}catch(_){return false;}
+      writeStorageValue(key,value);return true;
+    }
     function recoveryRetention(rows,now=Date.now()){
       return rows.filter(r=>r.createdAt>now-30*86400000).sort((a,b)=>b.createdAt-a.createdAt).slice(0,10);
     }
@@ -2329,6 +2343,7 @@ function getOrCreateSheet_() {
     }
     async function createRecoveryPoint(reason){
       const snapshot=JSON.parse(JSON.stringify({...appState,txDateSortOrder,selectedCompareMonths}));
+      if(!validRecoverySnapshot(snapshot))throw Error('백업 데이터 형식 오류');
       const point={id:crypto.randomUUID(),createdAt:Date.now(),reason,snapshot};
       const rows=await recoveryTransaction(point);
       if(!rows.some(r=>r.id===point.id))throw Error('백업 확인 실패');
@@ -2337,36 +2352,38 @@ function getOrCreateSheet_() {
     let recoveryWorking=false;
     async function restoreRecoveryPoint(point){
       if(recoveryWorking||syncBusy)return;
+      if(!validRecoverySnapshot(point.snapshot)){setText('recovery-status','복구 지점 형식 오류');return;}
       const cloud=$('recovery-cloud').checked;
       if(!confirm('현재 데이터를 백업한 후 선택한 복구 지점으로 복원할까요?'))return;
       recoveryWorking=true;
       const before=JSON.stringify(appState);
+      let storedBefore;let previousPause=recoveryPaused()?'1':'0';let pausedHere=false,committed=false;
       try{
+        storedBefore=window.localStorage.getItem(STORAGE_KEY);
         await createRecoveryPoint('복원 전');
-        if(syncBusy||JSON.stringify(appState)!==before)throw Error('백업 중 데이터가 변경되었습니다. 다시 시도해 주세요.');
+        if(syncBusy||JSON.stringify(appState)!==before||window.localStorage.getItem(STORAGE_KEY)!==storedBefore)throw Error('백업 중 데이터가 변경되었습니다. 다시 시도해 주세요.');
         clearTimeout(sheetAutoPushTimer);syncQueued=false;
-        if(writeStorageValue('budget_recovery_pause_v1','1')!=='durable')throw Error('동기화 중지 설정을 저장하지 못했습니다.');
+        if(!durableRecoveryWrite('budget_recovery_pause_v1','1'))throw Error('동기화 중지 설정을 저장하지 못했습니다.');
+        pausedHere=true;
         const next=JSON.parse(JSON.stringify(point.snapshot));
         next.updatedAt=new Date().toISOString();
-        if(writeStorageValue(STORAGE_KEY,JSON.stringify(next))!=='durable'){
-          writeStorageValue(STORAGE_KEY,before);throw Error('복원 데이터를 지속 저장하지 못했습니다.');
-        }
+        if(!durableRecoveryWrite(STORAGE_KEY,JSON.stringify(next)))throw Error('복원 데이터를 지속 저장하지 못했습니다.');
+        committed=true;
         appState=next;txDateSortOrder=next.txDateSortOrder;selectedCompareMonths=next.selectedCompareMonths;txCurrentPage=1;isBudgetPlanEditing=false;
         if(sheetSyncConfig.endpointUrl)setSyncMeta({pending:true});
         recalculateAll();syncLabel('복원 후 동기화 중지 · 복구 메뉴에서 재개');
         if(cloud&&sheetSyncConfig.endpointUrl&&confirm('복원한 데이터를 구글 시트에 반영할까요?')){
-          if(writeStorageValue('budget_recovery_pause_v1','0')!=='durable')throw Error('동기화 설정 저장 실패');
-          await pushToGoogleSheet(false);
+          await pushToGoogleSheet(false,true);
         }
         setText('recovery-status','브라우저 복원 완료');
-      }catch(e){setText('recovery-status',e.message||'복원 실패');}
-      finally{recoveryWorking=false;}
+      }catch(e){if(pausedHere&&!committed)durableRecoveryWrite('budget_recovery_pause_v1',previousPause);setText('recovery-status',e.message||'복원 실패');}
+      finally{recoveryWorking=false;await renderRecoveryPoints();}
     }
     async function renderRecoveryPoints(){
       const list=$('recovery-list');list.replaceChildren();
       try{
         const rows=await recoveryTransaction();
-        for(const p of rows){
+        for(const p of rows.filter(p=>validRecoverySnapshot(p.snapshot))){
           const b=document.createElement('button');b.type='button';b.className='block w-full text-left border rounded-lg p-2';
           b.textContent=formatKstDateTime(new Date(p.createdAt))+' · '+p.reason+' · 지출 '+Object.values(p.snapshot.months).reduce((n,m)=>n+m.transactions.length,0)+'건 · 복원';
           b.onclick=()=>restoreRecoveryPoint(p);list.append(b);
@@ -2374,7 +2391,7 @@ function getOrCreateSheet_() {
         if(!rows.length)list.textContent='아직 복구 지점이 없습니다.';
         if(recoveryPaused()){
           const b=document.createElement('button');b.textContent='동기화 재개 (브라우저 데이터를 시트에 반영)';b.className='block underline';
-          b.onclick=async()=>{if(syncBusy||!sheetSyncConfig.endpointUrl||!confirm('브라우저 데이터를 구글 시트에 반영할까요?'))return;if(writeStorageValue('budget_recovery_pause_v1','0')!=='durable')return;await pushToGoogleSheet(false);};list.append(b);
+          b.onclick=async()=>{if(syncBusy||!sheetSyncConfig.endpointUrl||!confirm('브라우저 데이터를 구글 시트에 반영할까요?'))return;await pushToGoogleSheet(false,true);await renderRecoveryPoints();};list.append(b);
         }
       }catch(e){list.textContent='백업 저장소를 열 수 없습니다.';}
     }
