@@ -5,15 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>월간 가계부</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" />
   <script>
     tailwind.config = {
       theme: {
         extend: {
           fontFamily: {
-            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Pretendard', 'sans-serif'],
+            sans: ['Pretendard', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'sans-serif'],
           },
           colors: {
             brand: {
@@ -27,7 +25,7 @@
   </script>
   <style>
     body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Pretendard', sans-serif;
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
       font-weight: 400;
       background-color: #f7f8fa;
       color: #111827;
@@ -236,6 +234,45 @@
       #kpi-grid [id^=kpi-] {overflow-wrap:anywhere;}
     }
     @media(max-width:339px){#kpi-grid {grid-template-columns:1fr;}}
+  
+    /* Shared typography roles */
+    :root {
+      --type-body:12px; --type-caption:11px; --type-section:14px;
+      --type-kpi:18px; --type-plan:16px;
+      --weight-regular:400; --weight-medium:500; --weight-semibold:600; --weight-bold:700;
+    }
+    h1.text-lg {font-size:var(--type-kpi);font-weight:var(--weight-bold);}
+    h2.text-sm,h3.text-sm {font-size:var(--type-section);font-weight:var(--weight-semibold);}
+    #kpi-grid :is(#kpi-total-budget,#kpi-total-spent,#kpi-remaining-budget,#kpi-daily-avg) {
+      font-size:var(--type-kpi);font-weight:var(--weight-bold);font-variant-numeric:tabular-nums;
+    }
+    :is(#plan-expected-income-formatted,#plan-expected-expense,#plan-remaining-money) {
+      font-size:var(--type-plan);font-weight:var(--weight-semibold);
+    }
+    button {font-size:var(--type-body);font-weight:var(--weight-regular);}
+    button:is(.font-medium,[type="submit"]) {font-weight:var(--weight-medium);}
+    button:is(.quick-amt,.edit-quick-amt) {font-size:var(--type-body);font-weight:var(--weight-regular);}
+    #btn-cancel-edit {font-size:14px;}
+    th {font-size:var(--type-body);font-weight:var(--weight-medium);}
+    td {font-size:var(--type-body);}
+    #plan-breakdown-tbody :is(.plan-mobile-total,.plan-desktop-total) {
+      font-size:var(--type-body);font-weight:var(--weight-semibold);
+    }
+    .type-status {font-size:var(--type-body);font-weight:var(--weight-medium);}
+    input[data-money]:not(#plan-expected-income) {font-weight:var(--weight-regular);}
+    .type-caption {font-size:var(--type-caption);font-weight:var(--weight-regular);}
+    .type-help {font-size:var(--type-body);font-weight:var(--weight-regular);}
+    #kpi-grid .text-slate-400,#category-chart-wrapper .text-slate-400 {color:#64748b;}
+    @media(min-width:640px) {
+      :root {--type-section:16px;--type-kpi:20px;--type-plan:18px;}
+    }
+    @media(max-width:639px) {
+      #kpi-grid :is(#kpi-total-budget,#kpi-total-spent,#kpi-remaining-budget,#kpi-daily-avg) {
+        font-size:clamp(14px,4.5vw,18px);white-space:nowrap;
+        overflow-x:auto;overflow-wrap:normal;scrollbar-width:none;
+      }
+      #kpi-grid :is(#kpi-total-budget,#kpi-total-spent,#kpi-remaining-budget,#kpi-daily-avg)::-webkit-scrollbar {display:none;}
+    }
   </style>
 </head>
 <body class="min-h-screen bg-[#f7f8fa] text-[#111827] font-normal antialiased">
@@ -342,7 +379,7 @@
 
       <!-- URL 입력 및 실행 버튼 -->
       <div class="space-y-2">
-        <label for="sheet-webapp-url" class="block text-xs font-medium text-slate-700">내 Apps Script 웹 앱 URL (<code class="text-[11px] text-slate-500 font-mono">.../exec</code>)</label>
+        <label for="sheet-webapp-url" class="block text-xs font-medium text-slate-700">내 Apps Script 웹 앱 URL (<code class="type-caption text-[11px] text-slate-500 font-mono">.../exec</code>)</label>
         <div class="flex flex-col lg:flex-row gap-2">
           <input
             type="url"
@@ -362,7 +399,7 @@
             </button>
           </div>
         </div>
-        <p class="text-[11px] text-slate-500">
+        <p class="type-help text-xs text-slate-500">
           💡 전용 접속 링크를 북마크해 두면 시크릿 창이나 다른 브라우저로 열어도, 내 가계부를 이어서 이용할 수 있습니다.
         </p>
       </div>
@@ -372,7 +409,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <div class="font-semibold text-slate-900 text-xs sm:text-sm">내 구글 시트 연결 방법 (3단계 · 약 3분)</div>
-            <p class="text-[11px] text-slate-500 mt-0.5">내 스프레드시트와 연동하여, 데이터를 자동으로 동기화합니다.</p>
+            <p class="type-help text-xs text-slate-500 mt-0.5">내 스프레드시트와 연동하여, 데이터를 자동으로 동기화합니다.</p>
           </div>
           <button type="button" id="btn-copy-apps-script" class="text-xs font-medium text-slate-800 hover:text-slate-950 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg px-3 py-1.5 shadow-2xs transition cursor-pointer shrink-0">
             📋 Apps Script 코드 복사
@@ -396,7 +433,7 @@
             <div class="space-y-0.5 min-w-0">
               <div class="font-semibold text-slate-900">Apps Script 코드 붙여넣기 &amp; 시트 ID 입력</div>
               <div>
-                시트 메뉴 <strong>[확장 프로그램] &gt; [Apps Script]</strong>에서 기존 코드를 지우고 위 <strong>[Apps Script 코드 복사]</strong>로 복사한 코드를 붙여넣습니다. 첫 줄 <code class="bg-white px-1.5 py-0.5 rounded border border-slate-200 font-mono text-[11px]">여기에_내_스프레드시트_ID_입력</code>을 내 ID로 바꾼 뒤 저장(<kbd class="bg-white px-1.5 py-0.5 rounded border border-slate-200 text-[10px] font-mono">Ctrl+S</kbd> / <kbd class="bg-white px-1.5 py-0.5 rounded border border-slate-200 text-[10px] font-mono">Cmd+S</kbd>)합니다.
+                시트 메뉴 <strong>[확장 프로그램] &gt; [Apps Script]</strong>에서 기존 코드를 지우고 위 <strong>[Apps Script 코드 복사]</strong>로 복사한 코드를 붙여넣습니다. 첫 줄 <code class="bg-white px-1.5 py-0.5 rounded border border-slate-200 font-mono text-[11px]">여기에_내_스프레드시트_ID_입력</code>을 내 ID로 바꾼 뒤 저장(<kbd class="bg-white px-1.5 py-0.5 rounded border border-slate-200 text-[11px] font-mono">Ctrl+S</kbd> / <kbd class="bg-white px-1.5 py-0.5 rounded border border-slate-200 text-[11px] font-mono">Cmd+S</kbd>)합니다.
               </div>
             </div>
           </li>
@@ -869,7 +906,7 @@
         <div class="min-w-0">
           <div class="flex items-center justify-between gap-2 mb-1">
             <label for="edit-amount" class="block text-xs font-normal text-slate-600">금액 (원)</label>
-            <button type="button" id="btn-toggle-edit-calc" class="text-[11px] font-medium text-[#2563eb] hover:text-blue-800 cursor-pointer">
+            <button type="button" id="btn-toggle-edit-calc" class="text-xs font-medium text-[#2563eb] hover:text-blue-800 cursor-pointer">
               계산기 열기
             </button>
           </div>
@@ -879,11 +916,11 @@
           <div id="edit-calc-panel" class="hidden mt-2 bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-2">
             <!-- 빠른 금액 더하기 -->
             <div class="flex flex-wrap items-center gap-1">
-              <span class="text-[11px] text-slate-500 mr-0.5">더하기:</span>
-              <button type="button" data-edit-quick="1000" class="edit-quick-amt text-[11px] font-normal bg-white hover:bg-blue-50 text-slate-700 hover:text-[#2563eb] border border-slate-200 rounded-md px-2 py-0.5 tabular-nums transition cursor-pointer">+1,000</button>
-              <button type="button" data-edit-quick="5000" class="edit-quick-amt text-[11px] font-normal bg-white hover:bg-blue-50 text-slate-700 hover:text-[#2563eb] border border-slate-200 rounded-md px-2 py-0.5 tabular-nums transition cursor-pointer">+5,000</button>
-              <button type="button" data-edit-quick="10000" class="edit-quick-amt text-[11px] font-normal bg-white hover:bg-blue-50 text-slate-700 hover:text-[#2563eb] border border-slate-200 rounded-md px-2 py-0.5 tabular-nums transition cursor-pointer">+10,000</button>
-              <button type="button" data-edit-quick="50000" class="edit-quick-amt text-[11px] font-normal bg-white hover:bg-blue-50 text-slate-700 hover:text-[#2563eb] border border-slate-200 rounded-md px-2 py-0.5 tabular-nums transition cursor-pointer">+50,000</button>
+              <span class="type-caption text-[11px] text-slate-500 mr-0.5">더하기:</span>
+              <button type="button" data-edit-quick="1000" class="edit-quick-amt text-xs font-normal bg-white hover:bg-blue-50 text-slate-700 hover:text-[#2563eb] border border-slate-200 rounded-md px-2 py-0.5 tabular-nums transition cursor-pointer">+1,000</button>
+              <button type="button" data-edit-quick="5000" class="edit-quick-amt text-xs font-normal bg-white hover:bg-blue-50 text-slate-700 hover:text-[#2563eb] border border-slate-200 rounded-md px-2 py-0.5 tabular-nums transition cursor-pointer">+5,000</button>
+              <button type="button" data-edit-quick="10000" class="edit-quick-amt text-xs font-normal bg-white hover:bg-blue-50 text-slate-700 hover:text-[#2563eb] border border-slate-200 rounded-md px-2 py-0.5 tabular-nums transition cursor-pointer">+10,000</button>
+              <button type="button" data-edit-quick="50000" class="edit-quick-amt text-xs font-normal bg-white hover:bg-blue-50 text-slate-700 hover:text-[#2563eb] border border-slate-200 rounded-md px-2 py-0.5 tabular-nums transition cursor-pointer">+50,000</button>
             </div>
 
             <!-- 수식 디스플레이 -->
@@ -2326,11 +2363,11 @@ function getOrCreateSheet_() {
           </div>
           <div class="w-full text-center space-y-0.5 pt-0.5">
             <div class="text-xs font-semibold ${titleColorClass} truncate" title="${escapeHtml(item.label)}">${escapeHtml(titleText)}</div>
-            <div class="text-[11px] text-slate-500 truncate">${escapeHtml(subText)}</div>
+            <div class="type-caption text-[11px] text-slate-500 truncate">${escapeHtml(subText)}</div>
             <div class="text-[11px] text-slate-800 tabular-nums">${formatKRW(spent)}</div>
-            <div class="text-[11px] text-slate-400 tabular-nums">/ ${formatKRW(budget)}</div>
+            <div class="type-caption text-[11px] text-slate-500 tabular-nums">/ ${formatKRW(budget)}</div>
             <div class="pt-0.5">
-              <span class="inline-flex items-center text-[11px] font-normal px-2 py-0.5 rounded-full border ${status.badgeClass}">${escapeHtml(status.label)}</span>
+              <span class="inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full border ${status.badgeClass} type-status">${escapeHtml(status.label)}</span>
             </div>
           </div>
         `;
@@ -2392,7 +2429,7 @@ function getOrCreateSheet_() {
                 <div class="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 space-y-1.5 shadow-2xs">
                   <div class="flex flex-wrap items-center justify-between gap-2">
                     <div class="flex items-center gap-2">
-                      <span class="inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full border ${a.status.badgeClass}">${escapeHtml(a.status.label)}</span>
+                      <span class="inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full border ${a.status.badgeClass} type-status">${escapeHtml(a.status.label)}</span>
                       <span class="text-sm font-medium text-slate-900">${escapeHtml(a.item.label)}</span>
                     </div>
                     <div class="text-xs tabular-nums text-slate-600">
@@ -2423,7 +2460,7 @@ function getOrCreateSheet_() {
           <td class="py-2 px-3.5 text-right font-normal tabular-nums whitespace-nowrap ${remaining < 0 ? 'text-[#b91c1c]' : 'text-slate-900'}">${formatKRW(remaining)}</td>
           <td class="py-2 px-3.5 text-right font-normal tabular-nums whitespace-nowrap ${status.pctTextClass}">${remPct.toFixed(1)}%</td>
           <td class="py-2 px-3.5 text-center whitespace-nowrap">
-            <span class="inline-flex items-center text-xs font-normal px-2 py-0.5 rounded-full border ${status.badgeClass}">${escapeHtml(status.label)}</span>
+            <span class="inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full border ${status.badgeClass} type-status">${escapeHtml(status.label)}</span>
           </td>
         `;
         tbody.appendChild(tr);
@@ -2626,14 +2663,14 @@ function getOrCreateSheet_() {
         card.innerHTML = `
           <div class="flex items-center justify-between gap-2">
             <span class="text-xs sm:text-sm font-semibold text-slate-900 tabular-nums">${escapeHtml(ledger.label || formatMonthLabel(mKey))}</span>
-            <span class="text-xs font-normal px-2 py-0.5 rounded-full border ${status.badgeClass}">${escapeHtml(status.label)}</span>
+            <span class="text-xs font-medium px-2 py-0.5 rounded-full border ${status.badgeClass} type-status">${escapeHtml(status.label)}</span>
           </div>
           <div class="mt-2.5 grid grid-cols-3 gap-2 text-xs tabular-nums">
-            <div><div class="text-[11px] text-slate-500">예산</div><div class="text-slate-800 mt-0.5">${formatKRW(budget)}</div></div>
-            <div><div class="text-[11px] text-slate-500">지출</div><div class="text-slate-800 mt-0.5">${formatKRW(spent)}</div></div>
-            <div><div class="text-[11px] text-slate-500">잔여</div><div class="font-medium mt-0.5 ${remaining < 0 ? 'text-[#b91c1c]' : 'text-[#2563eb]'}">${formatKRW(remaining)}</div></div>
+            <div><div class="type-caption text-[11px] text-slate-500">예산</div><div class="text-slate-800 mt-0.5">${formatKRW(budget)}</div></div>
+            <div><div class="type-caption text-[11px] text-slate-500">지출</div><div class="text-slate-800 mt-0.5">${formatKRW(spent)}</div></div>
+            <div><div class="type-caption text-[11px] text-slate-500">잔여</div><div class="font-medium mt-0.5 ${remaining < 0 ? 'text-[#b91c1c]' : 'text-[#2563eb]'}">${formatKRW(remaining)}</div></div>
           </div>
-          <div class="mt-2 flex items-center justify-between text-[11px] text-slate-500 tabular-nums">
+          <div class="mt-2 flex items-center justify-between type-caption text-[11px] text-slate-500 tabular-nums">
             <span>남은 비율: <span class="font-medium ${status.pctTextClass}">${remPct.toFixed(1)}%</span></span>
             <button type="button" data-jump-month="${escapeHtml(mKey)}" class="text-[#2563eb] hover:underline cursor-pointer">이 달 보기 →</button>
           </div>
@@ -2646,9 +2683,9 @@ function getOrCreateSheet_() {
           <td class="py-2.5 px-3.5 text-slate-900 tabular-nums whitespace-nowrap">${escapeHtml(ledger.label || formatMonthLabel(mKey))} (${escapeHtml(mKey)})</td>
           <td class="py-2.5 px-3.5 text-right text-slate-800 tabular-nums whitespace-nowrap">${formatKRW(budget)}</td>
           <td class="py-2.5 px-3.5 text-right text-slate-800 tabular-nums whitespace-nowrap">${formatKRW(spent)}</td>
-          <td class="py-2.5 px-3.5 text-right tabular-nums whitespace-nowrap ${remaining < 0 ? 'text-[#b91c1c]' : 'text-[#2563eb]'}">${formatKRW(remaining)}</td>
+          <td class="py-2.5 px-3.5 text-right font-medium tabular-nums whitespace-nowrap ${remaining < 0 ? 'text-[#b91c1c]' : 'text-[#2563eb]'}">${formatKRW(remaining)}</td>
           <td class="py-2.5 px-3.5 text-right tabular-nums whitespace-nowrap ${status.pctTextClass}">${remPct.toFixed(1)}%</td>
-          <td class="py-2.5 px-3.5 text-center whitespace-nowrap"><span class="inline-flex items-center text-xs font-normal px-2 py-0.5 rounded-full border ${status.badgeClass}">${escapeHtml(status.label)}</span></td>
+          <td class="py-2.5 px-3.5 text-center whitespace-nowrap"><span class="inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full border ${status.badgeClass} type-status">${escapeHtml(status.label)}</span></td>
           <td class="py-2.5 px-3.5 text-right whitespace-nowrap"><button type="button" data-jump-month="${escapeHtml(mKey)}" class="text-xs text-[#2563eb] hover:underline cursor-pointer">이동</button></td>
         `;
         bodyEl.appendChild(tr);
@@ -2743,7 +2780,7 @@ function getOrCreateSheet_() {
         tr.innerHTML = `
           <td class="plan-group py-2.5 px-3.5 align-top whitespace-nowrap">${renderGroupBadge(row.group)}<span class="plan-mobile-total tabular-nums">${formatKRW(subtotal)}</span></td>
           <td class="py-2.5 px-3.5 align-top"><div class="plan-items">${itemsHtml}${addBtn}</div></td>
-          <td class="plan-desktop-total py-2.5 px-3.5 text-right align-top font-medium text-xs text-slate-900 tabular-nums whitespace-nowrap">${formatKRW(subtotal)}</td>
+          <td class="plan-desktop-total py-2.5 px-3.5 text-right align-top font-semibold text-xs text-slate-900 tabular-nums whitespace-nowrap">${formatKRW(subtotal)}</td>
         `;
         tbody.appendChild(tr);
       });
