@@ -86,6 +86,50 @@
       outline: 2px solid #2563eb;
       outline-offset: 1px;
     }
+    /* 지출 내역 날짜 필터도 빠른 지출 입력과 같은 표시/투명 입력 구조 사용 */
+    .date-filter-shell {
+      position: relative;
+      display: block;
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      height: 42px;
+      overflow: hidden;
+      box-sizing: border-box;
+      isolation: isolate;
+    }
+    .date-filter-shell:focus-within {
+      outline: 2px solid #2563eb;
+      outline-offset: 1px;
+    }
+    #filter-date.date-input-overlay {
+      position: absolute !important;
+      inset: 0 !important;
+      display: block !important;
+      width: 100% !important;
+      min-width: 0 !important;
+      min-inline-size: 0 !important;
+      max-width: 100% !important;
+      height: 100% !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      border: 0 !important;
+      opacity: 0;
+      appearance: none;
+      -webkit-appearance: none;
+      font-size: 16px !important;
+      cursor: pointer;
+      box-sizing: border-box !important;
+    }
+    #filter-date.date-input-overlay::-webkit-calendar-picker-indicator {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
     #exp-date.date-input-overlay {
       position: absolute !important;
       inset: 0 !important;
@@ -133,6 +177,12 @@
         min-width: 0 !important;
         max-width: 100% !important;
         font-size: 14px !important;
+      }
+      #filter-date.date-input-overlay {
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        font-size: 16px !important;
       }
       input[type="date"],
       input[type="month"],
@@ -543,7 +593,16 @@
 
         <!-- 모바일은 필터마다 한 줄씩 배치해 버튼·입력창 간 겹침을 방지 -->
         <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 min-w-0 w-full">
-          <input type="date" id="filter-date" aria-label="날짜 필터" class="block w-full sm:w-auto min-w-0 max-w-full text-xs bg-white border border-slate-300 rounded-lg px-2 py-2 text-slate-700 tabular-nums focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
+          <div class="date-filter-shell sm:w-auto sm:min-w-[180px] rounded-lg border border-slate-300 bg-white focus-within:ring-2 focus-within:ring-[#2563eb]">
+            <div class="pointer-events-none absolute inset-0 flex h-full w-full min-w-0 items-center justify-between gap-2 px-3 text-xs text-slate-700" aria-hidden="true">
+              <span id="filter-date-visible-value" class="min-w-0 truncate tabular-nums">날짜 선택</span>
+              <svg class="h-4 w-4 shrink-0 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="16" rx="2"></rect>
+                <path d="M16 3v4M8 3v4M3 10h18"></path>
+              </svg>
+            </div>
+            <input type="date" id="filter-date" aria-label="날짜 필터" class="date-input-overlay" />
+          </div>
           <select id="filter-category" aria-label="카테고리 필터" class="block w-full sm:w-auto min-w-0 max-w-full sm:min-w-[160px] text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#2563eb] cursor-pointer">
             <option value="ALL">전체 카테고리</option>
           </select>
@@ -980,6 +1039,14 @@ function getOrCreateSheet_() {
     function syncExpenseDateDisplay() {
       const input = $('exp-date');
       const display = $('exp-date-visible-value');
+      if (!input || !display) return;
+      const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(input.value || '');
+      display.textContent = match ? `${match[1]}. ${match[2]}. ${match[3]}.` : '날짜 선택';
+    }
+
+    function syncFilterDateDisplay() {
+      const input = $('filter-date');
+      const display = $('filter-date-visible-value');
       if (!input || !display) return;
       const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(input.value || '');
       display.textContent = match ? `${match[1]}. ${match[2]}. ${match[3]}.` : '날짜 선택';
@@ -2608,10 +2675,10 @@ function getOrCreateSheet_() {
         const subtotal = computeRowSubtotal(row);
         const itemsHtml = row.items.map((item, iIdx) => {
           if (!isBudgetPlanEditing) {
-            return `<div class="inline-flex w-max min-w-full shrink-0 items-center justify-between gap-4 whitespace-nowrap bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 text-xs"><span class="shrink-0 whitespace-nowrap text-slate-700">${escapeHtml(item.label || '항목')}</span><span class="shrink-0 whitespace-nowrap text-slate-900 tabular-nums">${formatKRW(item.amount)}</span></div>`;
+            return `<div class="inline-flex w-max max-w-none shrink-0 items-center justify-start gap-2 whitespace-nowrap bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 text-xs"><span class="shrink-0 whitespace-nowrap text-slate-700">${escapeHtml(item.label || '항목')}</span><span class="shrink-0 whitespace-nowrap text-slate-900 tabular-nums">${formatKRW(item.amount)}</span></div>`;
           }
           return `
-            <div class="inline-flex w-max min-w-full shrink-0 items-center gap-2 whitespace-nowrap bg-slate-50 border border-slate-200 rounded-lg p-1.5">
+            <div class="inline-flex w-max max-w-none shrink-0 items-center justify-start gap-2 whitespace-nowrap bg-slate-50 border border-slate-200 rounded-lg p-1.5">
               <input type="text" value="${escapeHtml(item.label)}" data-fp-row="${rIdx}" data-fp-item="${iIdx}" data-fp-field="label" aria-label="세부 항목 이름" class="block w-48 shrink-0 min-w-0 text-xs bg-white border border-slate-300 rounded px-2 py-1 text-slate-900" />
               <input type="number" min="0" step="1000" value="${Math.max(0, Number(item.amount) || 0)}" data-fp-row="${rIdx}" data-fp-item="${iIdx}" data-fp-field="amount" aria-label="세부 항목 금액" class="block w-28 shrink-0 min-w-0 text-right text-xs tabular-nums bg-white border border-slate-300 rounded px-2 py-1 text-slate-900" />
               <button type="button" data-fp-del="${rIdx}:${iIdx}" aria-label="세부 항목 삭제" class="shrink-0 text-xs text-[#b91c1c] hover:text-red-900 px-1.5 py-1 rounded hover:bg-rose-50 cursor-pointer">✕</button>
@@ -3377,6 +3444,7 @@ function getOrCreateSheet_() {
 
     on('exp-date', 'input', syncExpenseDateDisplay);
     on('exp-date', 'change', syncExpenseDateDisplay);
+    syncFilterDateDisplay();
 
     on('btn-sort-date', 'click', () => {
       txDateSortOrder = txDateSortOrder === 'desc' ? 'asc' : 'desc';
@@ -3384,11 +3452,13 @@ function getOrCreateSheet_() {
       saveState();
       renderTransactionsTable(getCurrentMonth());
     });
-    on('filter-date', 'change', () => { txCurrentPage = 1; renderTransactionsTable(getCurrentMonth()); });
+    on('filter-date', 'input', syncFilterDateDisplay);
+    on('filter-date', 'change', () => { syncFilterDateDisplay(); txCurrentPage = 1; renderTransactionsTable(getCurrentMonth()); });
     on('filter-category', 'change', () => { txCurrentPage = 1; renderTransactionsTable(getCurrentMonth()); });
     on('filter-search', 'input', () => { txCurrentPage = 1; renderTransactionsTable(getCurrentMonth()); });
     on('btn-clear-filters', 'click', () => {
       if ($('filter-date')) $('filter-date').value = '';
+      syncFilterDateDisplay();
       if ($('filter-category')) $('filter-category').value = 'ALL';
       if ($('filter-search')) $('filter-search').value = '';
       txCurrentPage = 1;
