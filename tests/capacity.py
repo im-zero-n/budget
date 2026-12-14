@@ -66,3 +66,30 @@ with sync_playwright() as pw:
     )
     assert ev("calls.join()") == "GET"
     print("growth during request PASS")
+    ev("""async()=>{
+        window.snapshot={ok:true,data:null,storage:'chunks-v2',revision:'a'};
+        window.fetch=async(url,opt)=>{
+          if(opt.method==='POST'){
+            const body=JSON.parse(opt.body);
+            if(body.expectedRevision!==snapshot.revision)throw Error('revision missing');
+            if(window.race)return {ok:true,json:async()=>({ok:false,error:'CONFLICT'})};
+            snapshot={...snapshot,revision:'b',data:body.payload};
+          }
+          return {ok:true,json:async()=>snapshot};
+        };
+        await pullFromGoogleSheet(true);
+        resizePayload(728024);
+        await pushToGoogleSheet(true);
+    }""")
+    assert ev("""sheetLimit()===2000000 && syncMeta().revision==='b' && !syncMeta().pending &&
+      JSON.stringify(snapshot.data).length===728024 && $('capacity-warning').hidden""")
+    print("multi-cell push and revision PASS")
+    ev("""async()=>{window.race=true;resizePayload(728025);await pushToGoogleSheet(true)}""")
+    assert ev("syncBlocked && syncMeta().pending && !sheetAutoPushTimer")
+    ev("""async()=>{window.race=false;syncBlocked=false;snapshot.revision='c';await pushToGoogleSheet(true)}""")
+    assert ev("syncBlocked && snapshot.revision==='c' && syncMeta().pending")
+    print("concurrent POST and changed revision with identical timestamps blocked PASS")
+    ev("""async()=>{window.fetch=async()=>({ok:true,json:async()=>({ok:true,data:null})});
+        await pullFromGoogleSheet(true);}""")
+    assert ev("sheetLimit()===50000 && syncBlocked && syncMeta().pending")
+    print("legacy downgrade blocked PASS")
