@@ -2165,7 +2165,7 @@ function getOrCreateSheet_() {
 
     async function pushToGoogleSheet(isAuto=false,recoveryOverride=false){
       const endpoint=sheetSyncConfig.endpointUrl;
-      if(recoveryPaused()&&!recoveryOverride){syncLabel('복원 후 동기화 중지 · 복구 메뉴에서 재개');return;}
+      if((recoveryPaused()||recoveryWorking)&&!recoveryOverride){syncLabel('복원 후 동기화 중지 · 복구 메뉴에서 재개');return;}
       if(isAuto&&(!sheetSyncConfig.autoSync||syncBlocked))return;
       if(!isValidAppsScriptUrl(endpoint)){if(!isAuto)showToast('먼저 시트를 연결해 주세요.','error');return;}
       if(syncBusy){syncQueued=true;return;}
@@ -2198,7 +2198,7 @@ function getOrCreateSheet_() {
     }
 
     async function pullFromGoogleSheet(isSilentStartup = false) {
-      if(recoveryPaused()){syncLabel('복원 후 동기화 중지 · 복구 메뉴에서 재개');return;}
+      if(recoveryPaused()||recoveryWorking){syncLabel('복원 후 동기화 중지 · 복구 메뉴에서 재개');return;}
       const endpoint = String(sheetSyncConfig.endpointUrl || '').trim();
       if (!endpoint) {
         if (!isSilentStartup) {
@@ -2304,7 +2304,7 @@ function getOrCreateSheet_() {
     }
 
     function scheduleSheetAutoPush() {
-      if(recoveryPaused())return;
+      if(recoveryPaused()||recoveryWorking)return;
       if (!sheetSyncConfig.autoSync || !sheetSyncConfig.endpointUrl || syncBlocked) return;
       syncLabel('변경 사항 저장 대기 중');
       if (sheetAutoPushTimer) clearTimeout(sheetAutoPushTimer);
@@ -2323,7 +2323,9 @@ function getOrCreateSheet_() {
     }
     function durableRecoveryWrite(key,value){
       try{window.localStorage.setItem(key,value);if(window.localStorage.getItem(key)!==value)return false;}catch(_){return false;}
-      writeStorageValue(key,value);return true;
+      memoryStorageFallback.set(key,value);volatileWrites.delete(key);
+      try{const prefix='__BUDGET_WIN_STORE__:';const obj=window.name.startsWith(prefix)?JSON.parse(window.name.slice(prefix.length)):{};obj[key]=value;const raw=prefix+JSON.stringify(obj);if(raw.length<1500000)window.name=raw;}catch(_){}
+      if(key===STORAGE_KEY)reportBrowserSave('durable');return true;
     }
     function recoveryRetention(rows,now=Date.now()){
       return rows.filter(r=>r.createdAt>now-30*86400000).sort((a,b)=>b.createdAt-a.createdAt).slice(0,10);
@@ -2379,6 +2381,30 @@ function getOrCreateSheet_() {
       }catch(e){if(pausedHere&&!committed)durableRecoveryWrite('budget_recovery_pause_v1',previousPause);setText('recovery-status',e.message||'복원 실패');}
       finally{recoveryWorking=false;await renderRecoveryPoints();}
     }
+    async function resumeRecoveryFromSheet(){
+      if(recoveryWorking||syncBusy||!recoveryPaused())return;
+      const endpoint=sheetSyncConfig.endpointUrl;
+      if(!isValidAppsScriptUrl(endpoint)||!confirm('현재 브라우저 데이터를 백업하고 시트 데이터로 교체할까요?'))return;
+      recoveryWorking=true;syncBusy=true;
+      try{
+        const before=JSON.stringify(appState),stored=window.localStorage.getItem(STORAGE_KEY);
+        const remote=await fetchSheet(endpoint);
+        if(!validRecoverySnapshot(remote))throw Error('시트 데이터 형식 오류 또는 데이터 없음');
+        await createRecoveryPoint('시트 데이터 유지 전');
+        if(endpoint!==sheetSyncConfig.endpointUrl||before!==JSON.stringify(appState)||stored!==window.localStorage.getItem(STORAGE_KEY))throw Error('데이터 변경 감지 · 다시 시도');
+        const next=JSON.parse(JSON.stringify(remote));
+        next.uiState=sanitizeUiState(next.uiState);
+        next.txDateSortOrder=next.txDateSortOrder==='asc'?'asc':'desc';
+        if(!durableRecoveryWrite(STORAGE_KEY,JSON.stringify(next)))throw Error('브라우저 저장 실패');
+        appState=next;txDateSortOrder=next.txDateSortOrder;selectedCompareMonths=next.selectedCompareMonths||null;txCurrentPage=1;isBudgetPlanEditing=false;
+        setSyncMeta({base:version(remote),pending:false},endpoint);
+        recalculateAll();
+        if(!durableRecoveryWrite('budget_recovery_pause_v1','0'))throw Error('시트 데이터 복원 완료 · 동기화 중지 유지');
+        syncBlocked=false;syncRetries=0;syncLabel('시트 데이터 유지 · 동기화 재개');
+        setText('recovery-status','시트 데이터 복원 완료');
+      }catch(e){setText('recovery-status',e.message||'시트 복원 실패');}
+      finally{syncBusy=false;recoveryWorking=false;await renderRecoveryPoints();}
+    }
     async function renderRecoveryPoints(){
       const list=$('recovery-list');list.replaceChildren();
       try{
@@ -2392,6 +2418,7 @@ function getOrCreateSheet_() {
         if(recoveryPaused()){
           const b=document.createElement('button');b.textContent='동기화 재개 (브라우저 데이터를 시트에 반영)';b.className='block underline';
           b.onclick=async()=>{if(syncBusy||!sheetSyncConfig.endpointUrl||!confirm('브라우저 데이터를 구글 시트에 반영할까요?'))return;await pushToGoogleSheet(false,true);await renderRecoveryPoints();};list.append(b);
+          const c=document.createElement('button');c.type='button';c.className='block underline';c.textContent='동기화 재개 (시트 데이터를 브라우저에 반영)';c.onclick=resumeRecoveryFromSheet;list.append(c);
         }
       }catch(e){list.textContent='백업 저장소를 열 수 없습니다.';}
     }
