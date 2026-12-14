@@ -419,6 +419,7 @@
 .feedback-undo{background:#514b55;color:white}.feedback-undo button{color:#e2cff8;min-height:32px;flex-shrink:0}
 .feedback-undo progress{display:block;width:100%;height:4px;accent-color:#c6b3df;margin-top:6px}
 @media(max-width:639px){.feedback-stack{right:12px;width:calc(100% - 24px);bottom:max(12px,env(safe-area-inset-bottom))}}
+#common-confirm::backdrop{background:#514b5570}#common-confirm [hidden]{display:none!important}#common-confirm label:not([hidden]){display:block}#common-confirm button:disabled{opacity:.45}
 </style>
 </head>
 <body class="min-h-screen bg-[#f7f8fa] text-[#111827] font-normal antialiased">
@@ -988,55 +989,14 @@
     </section>
   </div>
 
-  <!-- 전체 초기화 확인 모달 -->
-  <div id="clear-all-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/40 backdrop-blur-[1px] p-4">
-    <div class="bg-white border border-slate-200 rounded-xl shadow-xl max-w-md w-full p-4 sm:p-5 space-y-4">
-      <div class="space-y-2">
-        <h3 class="text-sm sm:text-base font-semibold text-slate-900">가계부 전체 초기화</h3>
-        <p class="text-xs text-slate-600 leading-relaxed">
-          초기화를 실행하면 <strong class="font-medium text-slate-900">항목별 예산, 모든 월의 지출 내역, 카테고리 구성, 월 고정 예산 계획</strong> 등 가계부의 모든 데이터가 사라집니다.
-        </p>
-        <p class="text-xs text-slate-500 leading-relaxed">
-          연결된 구글 시트 URL은 유지되며, 삭제된 데이터는 되돌릴 수 없습니다. 정말로 초기화하시겠습니까?
-        </p>
-      </div>
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-end gap-2 pt-1">
-        <button type="button" id="btn-clear-all-cancel" class="px-3 py-2 rounded-lg border border-slate-300 text-xs font-normal text-slate-700 hover:bg-slate-100 transition cursor-pointer">
-          취소
-        </button>
-        <button type="button" id="btn-clear-all-with-backup" class="px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-medium text-slate-800 transition cursor-pointer">
-          백업 파일 다운로드 후 초기화
-        </button>
-        <button type="button" id="btn-clear-all-confirm" class="px-3.5 py-2 rounded-lg bg-[#b91c1c] hover:bg-red-800 text-xs font-medium text-white shadow-sm transition cursor-pointer">
-          전체 초기화 실행
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 현재 월 초기화 확인 모달 -->
-  <div id="reset-month-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/40 backdrop-blur-[1px] p-4">
-    <div class="bg-white border border-slate-200 rounded-xl shadow-xl max-w-md w-full p-4 sm:p-5 space-y-4">
-      <div class="space-y-1.5">
-        <h3 id="reset-month-modal-title" class="text-sm sm:text-base font-semibold text-slate-900">현재 월 지출 내역 초기화</h3>
-        <p id="reset-month-modal-desc" class="text-xs text-slate-600 leading-relaxed">
-          해당 월의 지출 내역만 비워지며, 항목별 예산·남은 일수·다른 월 데이터는 그대로 유지됩니다.
-        </p>
-      </div>
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-end gap-2 pt-1">
-        <button type="button" id="btn-reset-modal-cancel" class="px-3 py-2 rounded-lg border border-slate-300 text-xs font-normal text-slate-700 hover:bg-slate-100 transition cursor-pointer">
-          취소
-        </button>
-        <button type="button" id="btn-reset-modal-no-backup" class="px-3 py-2 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-xs font-medium text-[#b91c1c] transition cursor-pointer">
-          자동 백업 후 초기화
-        </button>
-        <button type="button" id="btn-reset-modal-with-backup" class="px-3.5 py-2 rounded-lg bg-[#2563eb] hover:bg-blue-700 text-xs font-medium text-white shadow-sm transition cursor-pointer">
-          백업 파일 다운로드 후 초기화
-        </button>
-      </div>
-    </div>
-  </div>
-
+  <dialog id="common-confirm" aria-labelledby="common-confirm-title" style="border:1px solid #eae5e4;border-radius:16px;padding:20px;width:min(440px,calc(100% - 32px));max-height:85dvh;overflow:auto;color:#514b55;background:white">
+    <h3 id="common-confirm-title" class="font-semibold text-base"></h3>
+    <p id="common-confirm-desc" class="text-sm whitespace-pre-line mt-3"></p>
+    <p id="common-confirm-backup" class="text-xs mt-3 p-3 rounded-lg" style="background:#effaf3;color:#43865f" hidden>작업 전 자동 백업됩니다. 백업에 실패하면 작업을 중단합니다.</p>
+    <label id="common-confirm-download-row" class="text-sm mt-3" hidden><input type="checkbox" id="common-confirm-download"> JSON 백업 파일도 다운로드하기</label>
+    <label id="common-confirm-ack-row" class="text-sm mt-3" hidden><input type="checkbox" id="common-confirm-ack"> 전체 데이터가 초기화됨을 확인했습니다.</label>
+    <div class="flex gap-2 mt-4"><button type="button" id="common-confirm-cancel" class="flex-1 border rounded-lg p-3">취소</button><button type="button" id="common-confirm-ok" class="flex-1 rounded-lg p-3 font-medium">실행</button></div>
+  </dialog>
   <!-- 지출 내역 수정 모달 (미니 계산기 + 빠른 금액 더하기 포함, 디폴트 접힘) -->
   <div id="edit-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/40 backdrop-blur-[1px] p-4 overflow-y-auto">
     <div class="bg-white border border-slate-200 rounded-xl shadow-xl max-w-md w-full p-4 sm:p-5 space-y-3.5 my-auto">
@@ -1354,6 +1314,31 @@ function getOrCreateSheet_() {
       return `${timeStr} KST`;
     }
 
+    let confirmationOpen=false;
+    async function askConfirmation(message,options={}){
+      if(confirmationOpen)return false;
+      const d=$('common-confirm'),ok=$('common-confirm-ok'),cancel=$('common-confirm-cancel'),ack=$('common-confirm-ack'),download=$('common-confirm-download');
+      const before=JSON.stringify(appState),endpoint=sheetSyncConfig.endpointUrl,focus=document.activeElement,scroll=document.body.style.overflow;
+      confirmationOpen=true;
+      $('common-confirm-title').textContent=options.title||'작업을 진행할까요?';
+      $('common-confirm-desc').textContent=message;
+      $('common-confirm-backup').hidden=!options.backup;
+      $('common-confirm-download-row').hidden=!options.download;
+      $('common-confirm-ack-row').hidden=!options.ack;
+      ack.checked=false;download.checked=false;ok.disabled=!!options.ack;ok.textContent=options.action||'확인';
+      ok.style.background=options.danger?'#fce1e5':'#c6b3df';ok.style.color=options.danger?'#ad486b':'#49385f';
+      try{
+        const accepted=await new Promise(resolve=>{
+          const finish=v=>{ok.onclick=null;cancel.onclick=null;ack.onchange=null;d.oncancel=null;d.onclose=null;resolve(v);};
+          ok.onclick=()=>finish(true);cancel.onclick=()=>finish(false);ack.onchange=()=>{ok.disabled=!ack.checked;};
+          d.oncancel=e=>{e.preventDefault();finish(false);};d.onclose=()=>finish(false);
+          d.showModal();document.body.style.overflow='hidden';cancel.focus();
+        });
+        if(!accepted)return false;
+        if(before!==JSON.stringify(appState)||endpoint!==sheetSyncConfig.endpointUrl){showToast('확인 중 데이터가 변경되었습니다. 다시 시도해 주세요.','warning');return false;}
+        return options.download?{download:download.checked}:true;
+      }finally{if(d.open)d.close();document.body.style.overflow=scroll;confirmationOpen=false;focus?.focus?.({preventScroll:true});}
+    }
     const FEEDBACK_TIMING=Object.freeze({normal:3000,warning:5000,error:5000,undo:15000,progress:null,confirm:null});
     function showToast(message,type='info'){
       const host=$('feedback-messages');if(!host)return;
@@ -2185,7 +2170,7 @@ function getOrCreateSheet_() {
         const meta=syncMeta(endpoint);
         if(remote && version(remote)!==meta.base && version(remote)!==appState.updatedAt){
           if(isAuto){syncBlocked=true;syncLabel('데이터 충돌 · 설정에서 저장 또는 불러오기 선택',true);return;}
-          if(!confirm('시트에 다른 데이터가 있습니다. 시트 데이터를 백업하고 이 브라우저 데이터로 덮어쓸까요?')){syncLabel('저장 보류',true);return;}
+          if(!await askConfirmation('시트에 다른 데이터가 있습니다. 시트 데이터를 백업하고 이 브라우저 데이터로 덮어쓸까요?')){syncLabel('저장 보류',true);return;}
           triggerDownload('시트_충돌_백업.json',JSON.stringify(remote,null,2),'application/json');
         }
         const payload=buildBackupPayload();
@@ -2239,7 +2224,7 @@ function getOrCreateSheet_() {
         if(appState.updatedAt!==localAtStart){syncBlocked=true;syncLabel('불러오기 중 변경 발생 · 데이터 확인 필요',true);return;}
         const meta=syncMeta(endpoint);
         if(remote?.months && isSilentStartup && localHasData() && (meta.pending || (!meta.base && version(remote)!==appState.updatedAt))){syncBlocked=true;syncLabel('이 브라우저와 시트 데이터 확인 필요 · 설정에서 선택',true);return;}
-        if(remote?.months && !isSilentStartup){if(!confirm('현재 가계부를 백업한 뒤 시트 데이터로 바꿀까요?'))return;exportJsonBackup();}
+        if(remote?.months && !isSilentStartup){if(!await askConfirmation('현재 가계부를 백업한 뒤 시트 데이터로 바꿀까요?'))return;exportJsonBackup();}
         if (!remote || !remote.months || typeof remote.months !== 'object') {
           if (!isSilentStartup) {
             showToast('연결된 시트에 아직 저장된 데이터가 없습니다.', 'info');
@@ -2436,7 +2421,7 @@ function getOrCreateSheet_() {
       if(recoveryWorking||syncBusy||mutationWorking)return;
       if(!validRecoverySnapshot(point.snapshot)){setText('recovery-status','복구 지점 형식 오류');return;}
       const cloud=$('recovery-cloud').checked;
-      if(!confirm('현재 데이터를 백업한 후 선택한 복구 지점으로 복원할까요?'))return;
+      if(!await askConfirmation('현재 데이터를 백업한 후 선택한 복구 지점으로 복원할까요?'))return;
       recoveryWorking=true;
       const before=JSON.stringify(appState);
       let storedBefore;let previousPause=recoveryPaused()?'1':'0';let pausedHere=false,committed=false;
@@ -2454,7 +2439,7 @@ function getOrCreateSheet_() {
         appState=next;txDateSortOrder=next.txDateSortOrder;selectedCompareMonths=next.selectedCompareMonths;txCurrentPage=1;isBudgetPlanEditing=false;
         if(sheetSyncConfig.endpointUrl)setSyncMeta({pending:true});
         recalculateAll();syncLabel('복원 후 동기화 중지 · 복구 메뉴에서 재개');
-        if(cloud&&sheetSyncConfig.endpointUrl&&confirm('복원한 데이터를 구글 시트에 반영할까요?')){
+        if(cloud&&sheetSyncConfig.endpointUrl&&await askConfirmation('복원한 데이터를 구글 시트에 반영할까요?')){
           await pushToGoogleSheet(false,true);
         }
         setText('recovery-status','브라우저 복원 완료');
@@ -2464,7 +2449,7 @@ function getOrCreateSheet_() {
     async function resumeRecoveryFromSheet(){
       if(recoveryWorking||syncBusy||mutationWorking||!recoveryPaused())return;
       const endpoint=sheetSyncConfig.endpointUrl;
-      if(!isValidAppsScriptUrl(endpoint)||!confirm('현재 브라우저 데이터를 백업하고 시트 데이터로 교체할까요?'))return;
+      if(!isValidAppsScriptUrl(endpoint)||!await askConfirmation('현재 브라우저 데이터를 백업하고 시트 데이터로 교체할까요?'))return;
       recoveryWorking=true;syncBusy=true;
       try{
         const before=JSON.stringify(appState),stored=window.localStorage.getItem(STORAGE_KEY);
@@ -2498,7 +2483,7 @@ function getOrCreateSheet_() {
         if(!rows.length)list.textContent='아직 복구 지점이 없습니다.';
         if(recoveryPaused()){
           const b=document.createElement('button');b.textContent='동기화 재개 (브라우저 데이터를 시트에 반영)';b.className='block underline';
-          b.onclick=async()=>{if(syncBusy||!sheetSyncConfig.endpointUrl||!confirm('브라우저 데이터를 구글 시트에 반영할까요?'))return;await pushToGoogleSheet(false,true);await renderRecoveryPoints();};list.append(b);
+          b.onclick=async()=>{if(syncBusy||!sheetSyncConfig.endpointUrl||!await askConfirmation('브라우저 데이터를 구글 시트에 반영할까요?'))return;await pushToGoogleSheet(false,true);await renderRecoveryPoints();};list.append(b);
           const c=document.createElement('button');c.type='button';c.className='block underline';c.textContent='동기화 재개 (시트 데이터를 브라우저에 반영)';c.onclick=resumeRecoveryFromSheet;list.append(c);
         }
       }catch(e){list.textContent='백업 저장소를 열 수 없습니다.';}
@@ -3178,10 +3163,13 @@ function getOrCreateSheet_() {
           });
         });
         tbody.querySelectorAll('[data-fp-del]').forEach((btn) => {
-          on(btn, 'click', (e) => {
+          on(btn, 'click', async (e) => {
             const [rStr, iStr] = String(e.currentTarget.getAttribute('data-fp-del') || '').split(':');
             const row = appState.fixedPlan.breakdownRows[Number(rStr)];
             if (!row) return;
+            const item=row.items[Number(iStr)];if(!item)return;
+            if((String(item.label||'').trim()||Number(item.amount))&&!await askConfirmation('선택한 고정 예산 세부 항목을 삭제합니다.',{title:'세부 항목을 삭제할까요?',action:'삭제',danger:true}))return;
+            if(row.items[Number(iStr)]!==item)return;
             if (row.items.length <= 1) {
               row.items[0] = { id: `${row.id}_item_0`, label: '', amount: 0 };
             } else {
@@ -3310,19 +3298,8 @@ function getOrCreateSheet_() {
         return;
       }
       const targetKey = appState.activeMonth;
-      if (pendingDeleteMonthKey !== targetKey) {
-        pendingDeleteMonthKey = targetKey;
-        setText('btn-delete-month', '한 번 더 누르면 삭제');
-        if (deleteMonthTimer) clearTimeout(deleteMonthTimer);
-        deleteMonthTimer = setTimeout(() => {
-          pendingDeleteMonthKey = null;
-          setText('btn-delete-month', '현재 월 삭제');
-        }, 3000);
-        showToast(`${formatMonthLabel(targetKey)}을 삭제하려면 3초 안에 한 번 더 누르세요.`, 'info');
-        return;
-      }
-      pendingDeleteMonthKey = null;
-      setText('btn-delete-month', '현재 월 삭제');
+      if(!await askConfirmation(formatMonthLabel(targetKey)+'의 예산과 지출이 삭제됩니다. 다른 월은 유지됩니다.',{title:'현재 월을 삭제할까요?',action:'월 삭제',danger:true,backup:true}))return;
+      if(appState.activeMonth!==targetKey)return;
       if(!await protectMutation('월 삭제 전'))return;
       delete appState.months[targetKey];
       const nextKeys = Object.keys(appState.months).sort();
@@ -3380,7 +3357,7 @@ function getOrCreateSheet_() {
             if(new Set(cats.map(c=>c.id)).size!==cats.length)throw Error('변환 후 중복 카테고리 ID');
             for(const m of Object.values(nextMonths))if(new Set(m.transactions.map(t=>t.id)).size!==m.transactions.length)throw Error('변환 후 중복 지출 ID');
             if (keys.length === 0) throw new Error('가져올 월별 데이터가 없습니다.');
-            if(!confirm('현재 데이터를 교체합니다. 가져올 데이터: '+preview.months+'개월, 지출 '+preview.transactions+'건. 자동 백업 후 진행할까요?'))return;
+            if(!await askConfirmation('현재 데이터를 교체합니다. 가져올 데이터: '+preview.months+'개월, 지출 '+preview.transactions+'건. 자동 백업 후 진행할까요?'))return;
             if(!await protectMutation('JSON 가져오기 전'))return;
             const candidate={...appState};
             candidate.categories = cats;
@@ -3409,11 +3386,12 @@ function getOrCreateSheet_() {
             const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.trim());
             if (lines.length < 2) throw new Error('CSV 행이 부족합니다.');
             const cur = getCurrentMonth();
+            const additions=[];
             lines.slice(1).forEach((line, idx) => {
               const cols = line.split(',');
               const amt = Number(String(cols[3] || '').replace(/[^0-9.-]/g, ''));
               if (amt > 0) {
-                cur.transactions.push({
+                additions.push({
                   id: `csv_${Date.now()}_${idx}`,
                   date: String(cols[0] || `${cur.month}-01`).trim(),
                   categoryId: resolveCategoryId({ category: cols[1] }, appState.categories),
@@ -3423,9 +3401,10 @@ function getOrCreateSheet_() {
                 });
               }
             });
-            saveState();
-            recalculateAll();
-            showToast('CSV 내역을 불러왔습니다.', 'success');
+            if(!additions.length)throw Error('추가할 지출이 없습니다.');
+            if(!await askConfirmation(cur.label+'에 지출 '+additions.length+'건, '+moneyText(additions.reduce((n,t)=>n+t.amount,0))+'원을 추가합니다.',{title:'CSV 지출을 추가할까요?',action:'지출 추가'}))return;
+            if(getCurrentMonth()!==cur)return;
+            cur.transactions.push(...additions);saveState();recalculateAll();showToast('CSV 내역을 불러왔습니다.', 'success');
           }
         } catch (err) {
           showToast(err?.message || '파일 불러오기에 실패했습니다.', 'error');
@@ -3437,7 +3416,7 @@ function getOrCreateSheet_() {
     });
 
     on('btn-load-sample', 'click', async () => {
-      if(!confirm('현재 데이터를 예시 데이터로 교체합니다. 독립 체험 모드는 다음 개발 단계에서 제공됩니다. 자동 백업 후 진행할까요?'))return;
+      if(!await askConfirmation('현재 데이터를 예시 데이터로 교체합니다. 독립 체험 모드는 다음 개발 단계에서 제공됩니다. 자동 백업 후 진행할까요?'))return;
       if(!await protectMutation('예시 데이터 교체 전'))return;
       appState = createSampleState();
       txCurrentPage = 1;
@@ -3446,71 +3425,26 @@ function getOrCreateSheet_() {
       showToast('예시 데이터를 불러왔습니다.', 'info');
     });
 
-    function openClearAllModal() {
-      const modal = $('clear-all-modal');
-      modal?.classList.remove('hidden');
-      modal?.classList.add('flex');
-    }
-
-    function closeClearAllModal() {
-      const modal = $('clear-all-modal');
-      modal?.classList.add('hidden');
-      modal?.classList.remove('flex');
-    }
-
-    async function executeClearAllData(withBackup = false) {
-      if (withBackup) exportJsonBackup();
+    async function executeClearAllData(withBackup=false){
+      if(withBackup)exportJsonBackup();
       if(!await protectMutation('전체 초기화 전'))return;
-      if($('clear-all-modal')?.classList.contains('hidden'))return;
-      const preservedSheetUrl = String(sheetSyncConfig.endpointUrl || readPersistedSheetUrl() || '').trim();
-      appState = createCleanInitialState();
-      txCurrentPage = 1;
-      selectedCompareMonths = null;
-      if (isValidAppsScriptUrl(preservedSheetUrl)) {
-        sheetSyncConfig.endpointUrl = preservedSheetUrl;
-        saveSheetConfig();
-        updateSheetSyncUI();
-      }
-      closeClearAllModal();
-      saveState();
-      recalculateAll();
-      showToast('가계부의 모든 데이터가 초기화되었습니다. (시트 연결 URL은 유지됨)', 'info');
+      const preservedSheetUrl=String(sheetSyncConfig.endpointUrl||readPersistedSheetUrl()||'').trim();
+      appState=createCleanInitialState();txCurrentPage=1;selectedCompareMonths=null;
+      if(isValidAppsScriptUrl(preservedSheetUrl)){sheetSyncConfig.endpointUrl=preservedSheetUrl;saveSheetConfig();updateSheetSyncUI();}
+      saveState();recalculateAll();showToast('가계부를 초기화했습니다. 시트 연결 URL은 유지됩니다.','success');
     }
-
-    on('btn-clear-all-data', 'click', openClearAllModal);
-    on('btn-clear-all-cancel', 'click', closeClearAllModal);
-    on('btn-clear-all-with-backup', 'click', () => executeClearAllData(true));
-    on('btn-clear-all-confirm', 'click', () => executeClearAllData(false));
-
-    on('btn-reset-month', 'click', () => {
-      const m = getCurrentMonth();
-      setText('reset-month-modal-title', `${m.label} (${m.month}) 지출 내역 초기화`);
-      setText('reset-month-modal-desc', `${m.label} 지출 내역(${m.transactions.length}건)만 비웁니다. 예산과 다른 월은 유지됩니다.`);
-      const modal = $('reset-month-modal');
-      modal?.classList.remove('hidden');
-      modal?.classList.add('flex');
+    on('btn-clear-all-data','click',async()=>{
+      const answer=await askConfirmation('모든 월의 예산, 지출, 카테고리 및 고정 예산 계획이 초기화됩니다. 시트 연결 정보는 유지됩니다.',{title:'가계부를 전체 초기화할까요?',action:'전체 초기화',danger:true,backup:true,download:true,ack:true});
+      if(answer)await executeClearAllData(answer.download);
     });
-    on('btn-reset-modal-cancel', 'click', () => {
-      const modal = $('reset-month-modal');
-      modal?.classList.add('hidden');
-      modal?.classList.remove('flex');
+    on('btn-reset-month','click',async()=>{
+      const target=appState.activeMonth,m=getCurrentMonth();
+      const answer=await askConfirmation(m.label+' 지출 '+m.transactions.length+'건을 삭제합니다. 예산과 다른 월은 유지됩니다.',{title:'현재 월 지출을 초기화할까요?',action:'지출 초기화',danger:true,backup:true,download:true});
+      if(!answer||appState.activeMonth!==target)return;
+      if(answer.download)exportJsonBackup();
+      if(!await protectMutation('월 지출 초기화 전')||appState.activeMonth!==target)return;
+      getCurrentMonth().transactions=[];txCurrentPage=1;saveState();recalculateAll();showToast(m.label+' 지출을 초기화했습니다.','success');
     });
-    async function resetCurrentMonthTx(withBackup) {
-      if (withBackup) exportJsonBackup();
-      const target=appState.activeMonth;
-      if(!await protectMutation('월 지출 초기화 전'))return;
-      if(appState.activeMonth!==target||$('reset-month-modal')?.classList.contains('hidden'))return;
-      const m = getCurrentMonth();
-      m.transactions = [];
-      txCurrentPage = 1;
-      $('reset-month-modal')?.classList.add('hidden');
-      $('reset-month-modal')?.classList.remove('flex');
-      saveState();
-      recalculateAll();
-      showToast(`${m.label} 지출 내역을 비웠습니다.`, 'success');
-    }
-    on('btn-reset-modal-no-backup', 'click', () => resetCurrentMonthTx(false));
-    on('btn-reset-modal-with-backup', 'click', () => resetCurrentMonthTx(true));
 
     on('btn-sheet-settings', 'click', () => {
       appState.uiState.sheetSettingsOpen = !Boolean(appState.uiState.sheetSettingsOpen);
@@ -3687,17 +3621,10 @@ function getOrCreateSheet_() {
           showToast('최소 1개 이상의 카테고리는 유지되어야 합니다.', 'error');
           return;
         }
-        if (pendingDeleteCategoryId !== targetId) {
-          pendingDeleteCategoryId = targetId;
-          setText('btn-delete-category', '한 번 더 누르면 삭제');
-          if (deleteCategoryTimer) clearTimeout(deleteCategoryTimer);
-          deleteCategoryTimer = setTimeout(() => {
-            pendingDeleteCategoryId = null;
-            setText('btn-delete-category', '카테고리 삭제');
-          }, 3000);
-          showToast('삭제하려면 3초 안에 한 번 더 눌러 주세요.', 'info');
-          return;
-        }
+        const target=appState.categories.find(c=>c.id===targetId),fallback=appState.categories.find(c=>c.id!==targetId);
+        if(!target||!fallback)return;
+        const count=Object.values(appState.months).reduce((n,m)=>n+m.transactions.filter(t=>t.categoryId===targetId).length,0);
+        if(!await askConfirmation(target.label+'을(를) 모든 월에서 삭제합니다. 지출 '+count+'건은 '+fallback.label+'로 이동합니다.',{title:'카테고리를 삭제할까요?',action:'카테고리 삭제',danger:true,backup:true}))return;
         if(!appState.categories.some(c=>c.id===targetId))return;
         if(!await protectMutation('카테고리 삭제 전'))return;
         if(categoryEditMode!=='delete'||sel.value!==targetId)return;
@@ -3881,8 +3808,14 @@ function getOrCreateSheet_() {
       });
     });
 
-    on('btn-cancel-edit', 'click', closeEditModal);
-    on('btn-cancel-edit-2', 'click', closeEditModal);
+    async function requestCloseEdit(){
+      const tx=getCurrentMonth().transactions.find(t=>t.id===$('edit-id').value);
+      const changed=tx&&(tx.date!==$('edit-date').value||tx.categoryId!==$('edit-category').value||tx.note!==$('edit-note').value||Number(tx.amount)!==moneyNumber($('edit-amount').value)||calcExpr!==String(Number(tx.amount)));
+      if(changed&&!await askConfirmation('저장하지 않은 수정 내용이 사라집니다.',{title:'수정을 취소할까요?',action:'수정 취소'}))return;
+      closeEditModal();
+    }
+    on('btn-cancel-edit', 'click', requestCloseEdit);
+    on('btn-cancel-edit-2', 'click', requestCloseEdit);
 
     on('edit-form', 'submit', (e) => {
       e.preventDefault();
@@ -4013,7 +3946,8 @@ function getOrCreateSheet_() {
       appState.fixedPlan.notesText = e.target.value;
       saveState();
     });
-    on('btn-reset-plan-notes', 'click', () => {
+    on('btn-reset-plan-notes', 'click', async () => {
+      if(appState.fixedPlan.notesText!==DEFAULT_PLAN_NOTES&&!await askConfirmation('작성한 메모를 기본 내용으로 변경합니다.',{title:'기본 메모로 변경할까요?',action:'변경'}))return;
       appState.fixedPlan.notesText = DEFAULT_PLAN_NOTES;
       if ($('plan-sheet-notes')) $('plan-sheet-notes').value = DEFAULT_PLAN_NOTES;
       saveState();
