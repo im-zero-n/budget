@@ -222,19 +222,21 @@
       #plan-table thead {display:table-header-group;}
       #plan-breakdown-tbody {display:table-row-group;}
       #plan-breakdown-tbody tr {display:table-row;}
-      #plan-table th,#plan-breakdown-tbody td {display:table-cell;padding:8px 4px;vertical-align:middle;min-width:0;}
-      #plan-table th:first-child {width:20%;}
-      #plan-table th:last-child {width:29%;}
+      #plan-table th,#plan-breakdown-tbody td {display:table-cell;padding:10px 5px;vertical-align:top;min-width:0;}
+      #plan-table th:first-child {width:22%;padding-left:9px;}
+      #plan-table th:last-child {width:27%;padding-right:9px;}
       #plan-table th:nth-child(2) {white-space:normal;}
-      #plan-breakdown-tbody .plan-group {display:table-cell;vertical-align:middle;white-space:normal;}
-      #plan-breakdown-tbody .plan-group > :first-child {max-width:100%;white-space:normal;overflow-wrap:anywhere;padding-left:3px;padding-right:3px;}
-      #plan-breakdown-tbody .plan-desktop-total {display:table-cell;vertical-align:middle;white-space:normal;overflow-wrap:anywhere;}
+      #plan-breakdown-tbody .plan-group {display:table-cell;vertical-align:top;white-space:normal;padding-left:9px;}
+      #plan-breakdown-tbody .plan-group > :first-child {max-width:100%;white-space:normal;word-break:keep-all;overflow-wrap:normal;padding-left:3px;padding-right:3px;font-size:11px;}
+      #plan-breakdown-tbody .plan-desktop-total {display:table-cell;vertical-align:top;white-space:normal;overflow-wrap:anywhere;padding-right:9px;padding-top:13px;}
       .plan-mobile-total {display:none;}
-      #plan-breakdown-tbody .plan-items {flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:4px;overflow:visible;padding:0;}
-      #plan-breakdown-tbody .plan-items > div {display:flex;width:100%;max-width:100%;min-width:0;box-sizing:border-box;justify-content:space-between;gap:3px;padding:4px;white-space:normal;}
-      #plan-breakdown-tbody .plan-items > div > span:first-child {flex:1 1 0;min-width:0;white-space:normal;overflow-wrap:anywhere;}
-      #plan-breakdown-tbody .plan-items > div > span:last-child {flex:0 1 auto;min-width:0;text-align:right;white-space:normal;overflow-wrap:anywhere;}
-      #plan-breakdown-tbody .plan-items > div:has(input) {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px;}
+      #plan-breakdown-tbody .plan-items {flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:0;overflow:visible;padding:2px 4px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;}
+      #plan-breakdown-tbody .plan-items > div {display:flex;width:100%;max-width:100%;min-width:0;box-sizing:border-box;justify-content:space-between;gap:4px;padding:4px 0;white-space:normal;background:transparent;border:0;border-radius:0;}
+      #plan-breakdown-tbody .plan-items > div + div {border-top:1px solid #e2e8f0;}
+      #plan-breakdown-tbody .plan-items > div > span:first-child {flex:1 1 0;min-width:0;white-space:normal;overflow-wrap:anywhere;word-break:keep-all;}
+      #plan-breakdown-tbody .plan-items > div > span:last-child {flex:0 0 auto;min-width:0;text-align:right;white-space:nowrap;font-size:11px;}
+      #plan-breakdown-tbody .plan-items:has(input) {gap:4px;background:transparent;border:0;padding:0;}
+      #plan-breakdown-tbody .plan-items > div:has(input) {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:4px;}
       #plan-breakdown-tbody .plan-items input[data-fp-field=label],#plan-breakdown-tbody .plan-items input[data-fp-field=amount] {width:100%;max-width:100%;min-width:0;padding:4px;}
       #plan-breakdown-tbody .plan-items input[data-fp-field=label] {grid-column:1/-1;}
       #plan-breakdown-tbody .plan-items input[data-fp-field=amount] {grid-column:1;}
