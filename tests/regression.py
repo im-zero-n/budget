@@ -23,6 +23,7 @@ with sync_playwright() as pw:
 
     p.route("**/*", route)
     p.goto("https://test.invalid/")
+    p.evaluate("closeStart()")
     p.wait_for_timeout(350)
     ev = p.evaluate
     import json
@@ -43,7 +44,7 @@ with sync_playwright() as pw:
     wait = p.wait_for_function
     group = "browser"
     check("initial durable", 'browserSaveResult==="durable"')
-    check("local indicator", """$('save-indicator').textContent==='이 기기에 저장됨'""")
+    check("local indicator", """$('save-indicator').textContent==='이 브라우저에 저장됨'""")
     check("no sheet", "!sheetSyncConfig.endpointUrl")
     run("window.v=appState.updatedAt;txDateSortOrder='asc';saveState({localOnly:true})")
     check("display version", "v===appState.updatedAt")
@@ -63,7 +64,7 @@ with sync_playwright() as pw:
     )
     check("file rescue", """!$('btn-storage-emergency').hidden""")
     run("reportBrowserSave('memory')")
-    check("memory", """$('browser-save-detail').textContent.includes('메모리')""")
+    check("memory", """$('browser-save-detail').textContent.includes('새로고침하면 기록이 사라질 수 있어요')""")
     run("Storage.prototype.setItem=orig;saveState()")
     check(
         "quota resolved",
@@ -93,14 +94,14 @@ with sync_playwright() as pw:
     check("in flight", "label().includes('저장 중')")
     run("add('more',200);mock.wait=false;mock.release()")
     wait("!syncBusy")
-    check("older request", 'syncMeta().pending&&!label().includes("모든")')
+    check("older request", 'syncMeta().pending&&label()!=="브라우저와 시트에 저장됨"')
     wait("mock.posts.length===2&&!syncBusy")
     check("newest version", "mock.remote.updatedAt===appState.updatedAt")
     check(
         "rapid expenses",
         "mock.remote.months[appState.activeMonth].transactions.length===2",
     )
-    check("verified", "label()==='모든 변경 사항 저장됨'")
+    check("verified", "label()==='브라우저와 시트에 저장됨'")
     run(
         "document.querySelector('[data-del-tx]').click();mock.release=null;mock.wait=true;void pushToGoogleSheet(true)"
     )
@@ -273,7 +274,7 @@ with sync_playwright() as pw:
     )
     check(
         "heading",
-        "css('#common-confirm-title').fontSize==='16px'&&css('#common-confirm-title').fontWeight==='600'",
+        "css('#common-confirm-title').fontSize==='16px'&&css('#common-confirm-title').fontWeight==='700'",
     )
     check("body", "css('#common-confirm-desc').fontSize==='14px'")
     check("secondary", "css('#recovery-dialog p').fontSize==='12px'")
@@ -298,7 +299,7 @@ with sync_playwright() as pw:
     )
     check(
         "mobile month",
-        "$('month-prev').offsetHeight>=44&&$('month-select').offsetHeight>=44",
+        "['month-prev','month-select','month-next'].every(id=>$(id).offsetHeight===36&&$(id).offsetWidth>=36)",
     )
     widths = []
     for w in (320, 360, 375, 390, 430, 768, 1280):

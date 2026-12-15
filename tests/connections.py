@@ -50,6 +50,7 @@ def device(width, suffix=""):
     p.on("pageerror", lambda e: errors.append(e.stack))
     p.route("**/*", route)
     p.goto(site + suffix)
+    p.evaluate("closeStart()")
     p.wait_for_function("!syncBusy")
     return p
 
@@ -148,7 +149,7 @@ with sync_playwright() as pw:
     check(
         "off does not upload",
         calls == ["GET"]
-        and ev("$('save-indicator').textContent.includes('이 기기에만')"),
+        and ev("$('save-indicator').textContent.includes('이 브라우저에만')"),
     )
     reload(pc)
     check(

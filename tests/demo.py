@@ -27,6 +27,7 @@ with sync_playwright() as pw:
 
     p.route("**/*", route)
     p.goto(site, timeout=30000)
+    p.evaluate("closeStart()")
     ev = p.evaluate
     ev(
         """async()=>{appState.fixedPlan.notesText='privateTestOnly';saveState();await createRecoveryPoint('before');

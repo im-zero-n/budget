@@ -17,7 +17,9 @@ with sync_playwright() as pw:
     p.route(
         "**/*",
         lambda r: (
-            r.fulfill(path=root / "index.html")
+            r.fulfill(path=root / "fonts" / r.request.url.split("/")[-1])
+            if r.request.url in (site+"fonts/gowun.woff2",site+"fonts/round.woff2")
+            else r.fulfill(path=root / "index.html")
             if r.request.url == site
             else (
                 r.fulfill(path=Path(os.environ["TAILWIND_JS"]).resolve())
@@ -37,13 +39,19 @@ with sync_playwright() as pw:
     ev(
         """()=>{closeStart();appState=createSampleState();const m=getCurrentMonth();m.budgetsById.demo_0=0;m.budgetsById.demo_4=40000;appState.uiState.categoryTableCollapsed=false;recalculateAll()}"""
     )
+    check("new chart default", "appState.uiState.budgetViewMode==='chart'")
     click("#btn-view-budget-chart")
     check(
         "zero and excess",
         """$('btn-view-budget-chart').getAttribute('aria-pressed')==='true' &&
-    [...document.querySelectorAll('.usage-row[data-over]')].some(e=>e.innerText.includes('120.0%')&&e.innerText.includes('8,000')&&e.querySelector('.usage-track span').style.width==='100%') &&
-    [...document.querySelectorAll('.usage-row')].some(e=>e.innerText.includes('예산 미설정')&&!e.innerText.includes('%'))""",
+    [...document.querySelectorAll('.bars article:has(.excess)')].some(e=>e.innerText.includes('120.0%')&&e.innerText.includes('8,000')&&e.querySelector('.column i').style.backgroundImage.includes('rgb(227, 76, 89)')) &&
+    [...document.querySelectorAll('.bars article')].some(e=>e.innerText.includes('예산 미설정')&&!e.innerText.includes('%'))""",
     )
+    ev("document.fonts.ready")
+    check("both fonts loaded", """['Digits','Gowun'].every(name=>[...document.fonts].some(f=>f.family===name && f.status==='loaded'))""")
+    click("#tx-filter-toggle")
+    check("mobile consistency", """['exp-category','exp-note','exp-amount','filter-search'].every(id=>getComputedStyle($(id)).fontSize==='14px' && $(id).offsetHeight===36)""")
+    click("#tx-filter-toggle")
     click("#btn-view-budget-table")
     ev(
         """()=>{const tx=getCurrentMonth().transactions[0];tx.note='long'.repeat(50);tx.amount=123456789;recalculateAll();
@@ -80,6 +88,7 @@ with sync_playwright() as pw:
         "$('budget-settings-menu').hidden && document.activeElement.id==='budget-settings-toggle'",
     )
     click("[data-edit-tx]")
+    check("read-only record time", "$('edit-created-at').readOnly && $('edit-created-at').value.includes('KST')")
     check("edit focus", "document.activeElement.id==='edit-note'")
     p.focus("#btn-cancel-edit")
     press("Shift+Tab")
@@ -111,6 +120,16 @@ with sync_playwright() as pw:
         "reset filter",
         "!$('filter-search').value && !!document.querySelector('[data-edit-tx]')",
     )
+    click("#organize")
+    handles = p.locator("#organizer-list .group-line .grab")
+    handles.first.scroll_into_view_if_needed()
+    first, second = (handles.nth(i).bounding_box() for i in range(2))
+    p.mouse.move(first["x"] + 10, first["y"] + 10)
+    p.mouse.down()
+    p.mouse.move(second["x"] + 10, second["y"] + 15, steps=8)
+    p.mouse.up()
+    check("pointer reorder", "getSortedCategories()[0].id==='demo_1'")
+    click("#organizer form button")
     ev("()=>{getCurrentMonth().transactions=[];recalculateAll()}")
     click(".tx-empty button")
     check("first expense", "document.activeElement.id==='exp-note'")
