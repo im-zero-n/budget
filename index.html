@@ -3,6 +3,7 @@
 <head>
   <script>if('scrollRestoration' in history)history.scrollRestoration='manual';window.addEventListener('load',()=>window.scrollTo({top:0,behavior:'instant'}),{once:true});</script>
   <meta charset="UTF-8" />
+  <meta name="referrer" content="no-referrer" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>월간 가계부</title>
   <script src="https://cdn.tailwindcss.com"></script>
@@ -1088,6 +1089,10 @@ body :is(.metric-info,.metric-symbol,.grab,svg,.month-step span){-webkit-text-st
         </p>
       </div>
 
+      <div class="flex flex-wrap items-center gap-2">
+        <p class="flex-1 text-xs text-slate-600">웹 앱 주소와 전용 접속 링크는 비공개로 보관하세요. 권한 설정에 따라 링크를 가진 사람이 기록을 읽거나 변경할 수 있어요.</p>
+        <button id="disconnect-sheet" type="button" hidden class="rounded-lg border border-slate-300 px-3 py-2 text-xs text-rose-800">연결 해제</button>
+      </div>
       <p id="sheet-test-result" class="text-xs" role="status"></p>
       <!-- 3단계 간편 초기 설정 가이드 -->
       <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 sm:p-4 space-y-3 text-xs text-slate-700 leading-relaxed">
@@ -1101,6 +1106,12 @@ body :is(.metric-info,.metric-symbol,.grab,svg,.month-step span){-webkit-text-st
           </button>
         </div>
 
+        <details class="rounded-xl bg-white border border-slate-200 p-3">
+          <summary class="cursor-pointer font-semibold">분할 저장 시험판 · 5만 자 초과 지원</summary>
+          <p class="my-2">별도 테스트 시트에서만 사용하세요. 새 Apps Script 프로젝트에 분할 저장용 코드를 붙여넣고 시트 ID를 입력하세요. initializeBudget을 한 번 실행한 뒤 웹 앱으로 배포하고 ‘연결 테스트’에서 분할 저장 표시를 확인하세요.</p>
+          <p>기존 A1은 읽기만 하고 새 기록은 BudgetTrackerChunks 탭에 나눠 저장해요. 기존 배포와 함께 쓰지 마세요. 전환 전 모든 기기에서 파일로 백업하고 웹 앱 주소는 비공개로 보관하세요.</p>
+          <button type="button" id="copy-chunks" class="mt-2 bg-slate-100 rounded-lg p-3">분할 저장용 코드 복사</button>
+        </details>
         <ol class="space-y-2.5 list-none">
           <li class="flex items-start gap-2.5">
             <span class="shrink-0 w-5 h-5 rounded-full bg-blue-100 text-[#2563eb] font-semibold text-[11px] flex items-center justify-center mt-0.5">1</span>
@@ -1670,7 +1681,7 @@ body :is(.metric-info,.metric-symbol,.grab,svg,.month-step span){-webkit-text-st
           if (val !== null && val !== undefined) return val;
         }
       } catch (err) {
-        console.warn('localStorage read fallback triggered:', err);
+        console.warn('localStorage read fallback triggered');
       }
       try {
         if (typeof window !== 'undefined' && window.name && window.name.startsWith('__BUDGET_WIN_STORE__:')) {
@@ -1694,7 +1705,7 @@ body :is(.metric-info,.metric-symbol,.grab,svg,.month-step span){-webkit-text-st
           durable=window.localStorage.getItem(key)===strVal;
         }
       } catch (err) {
-        console.warn('localStorage write fallback triggered:', err);
+        console.warn('localStorage write fallback triggered');
       }
       try {
         if (typeof window !== 'undefined') {
@@ -1756,6 +1767,103 @@ function getOrCreateSheet_() {
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   return ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
 }`;
+
+    const CHUNK_SCRIPT_TEMPLATE = `// 분할 저장 전용. 기존 배포를 중지하고 JSON 백업 후 initializeBudget를 한 번 실행하세요.
+const SPREADSHEET_ID = '여기에_내_스프레드시트_ID_입력';
+const TAB = 'BudgetTrackerChunks';
+const LIMIT = 2000000;
+const WIDTH = 40000;
+
+function digest_(text) {
+  return Utilities.base64EncodeWebSafe(Utilities.computeDigest(
+    Utilities.DigestAlgorithm.SHA_256, text, Utilities.Charset.UTF_8));
+}
+
+function locked_(action) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try { return action(SpreadsheetApp.openById(SPREADSHEET_ID)); }
+  finally { lock.releaseLock(); }
+}
+
+function legacy_(book) {
+  const sheet = book.getSheetByName('BudgetTrackerData');
+  const raw = sheet ? sheet.getRange('A1').getValue() : '';
+  if (raw !== '') parse_(raw);
+  return raw;
+}
+
+function parse_(text) {
+  const data = JSON.parse(text);
+  if (!data || !data.months || typeof data.months !== 'object' ||
+      Array.isArray(data.months) || !Object.keys(data.months).length) throw Error('INVALID');
+  return data;
+}
+
+// 이미 있는 탭은 덮어쓰지 않습니다.
+function initializeBudget() {
+  locked_(book => {
+    if (book.getSheetByName(TAB)) throw Error('이미 분할 저장 탭이 있습니다.');
+    const legacy = digest_(legacy_(book));
+    book.insertSheet(TAB).getRange('A1').setValue(JSON.stringify({
+      format:2, legacy, slot:0, revision:Utilities.getUuid()
+    }));
+    SpreadsheetApp.flush();
+  });
+}
+
+function readParts_(sheet, meta) {
+  if (![2,3].includes(meta.slot) || !Number.isInteger(meta.count) ||
+      meta.count < 1 || meta.count > Math.ceil(LIMIT / (WIDTH - 1))) throw Error('INVALID');
+  const text = sheet.getRange(2, meta.slot, meta.count, 1).getValues().map((row,i) => {
+    const prefix = 'J' + i + '|';
+    if (typeof row[0] !== 'string' || !row[0].startsWith(prefix)) throw Error('INVALID');
+    return row[0].slice(prefix.length);
+  }).join('');
+  if (text.length !== meta.length || digest_(text) !== meta.hash) throw Error('INVALID');
+  return parse_(text);
+}
+
+function request_(event) {
+  let result;
+  try {
+    result = locked_(book => {
+      const sheet = book.getSheetByName(TAB);
+      const pointer = sheet.getRange('A1');
+      const meta = JSON.parse(pointer.getValue());
+      const raw = legacy_(book);
+      if (meta.format !== 2 || !meta.revision || meta.legacy !== digest_(raw)) throw Error('INVALID');
+      const data = meta.slot === 0 ? (raw ? parse_(raw) : null) : readParts_(sheet,meta);
+      if (!event) return {ok:true, storage:'chunks-v2', revision:meta.revision, data};
+      const body = JSON.parse(event.postData.contents);
+      if (body.expectedRevision !== meta.revision) return {ok:false,error:'CONFLICT'};
+      const text = JSON.stringify(body.payload);
+      if (text.length > LIMIT) return {ok:false,error:'SIZE_LIMIT'};
+      parse_(text);
+      const parts = [];
+      for (let start = 0; start < text.length;) {
+        let end = Math.min(text.length, start + WIDTH);
+        const last = text.charCodeAt(end - 1);
+        if (last >= 55296 && last <= 56319) end--;
+        parts.push(['J' + parts.length + '|' + text.slice(start,end)]);
+        start = end;
+      }
+      const next = {format:2, legacy:meta.legacy, slot:meta.slot === 2 ? 3 : 2,
+        revision:Utilities.getUuid(), count:parts.length, length:text.length,
+        hash:digest_(text), updatedAt:new Date().toISOString()};
+      sheet.getRange(2,next.slot,parts.length,1).setValues(parts);
+      SpreadsheetApp.flush();
+      readParts_(sheet,next);
+      pointer.setValue(JSON.stringify(next));
+      SpreadsheetApp.flush();
+      return {ok:true, storage:'chunks-v2', revision:next.revision, updatedAt:next.updatedAt};
+    });
+  } catch (_) { result = {ok:false,error:'STORAGE_CHECK_FAILED'}; }
+  return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function doGet() { return request_(null); }
+function doPost(e) { return request_(e || {}); }`;
 
     function $(idOrEl) {
       if (!idOrEl) return null;
@@ -2396,7 +2504,7 @@ function getOrCreateSheet_() {
           months
         };
       } catch (err) {
-        console.error('Failed to load state:', err);
+        console.error('Failed to load state');
         reportBrowserSave('memory');
         return createCleanInitialState();
       }
@@ -2555,7 +2663,7 @@ function getOrCreateSheet_() {
     }
 
     function isValidAppsScriptUrl(url) {
-      return /^https:\/\/script\.google\.com\/macros\/s\/.+\/exec(?:\?.*)?$/i.test(String(url || '').trim());
+      return /^https:\/\/script\.google\.com\/macros\/s\/[a-z0-9_-]+\/exec(?:\?[^\s#]*)?$/i.test(String(url || '').trim());
     }
 
     function extractSheetUrlFromLocation() {
@@ -2569,7 +2677,7 @@ function getOrCreateSheet_() {
           }
         }
       } catch (err) {
-        console.warn('Failed to extract sheetUrl from location:', err);
+        console.warn('Failed to extract sheetUrl from location');
       }
       return '';
     }
@@ -2582,6 +2690,7 @@ function getOrCreateSheet_() {
     }
 
     function readPersistedSheetUrl() {
+      try{if(JSON.parse(readStorageValue(SHEET_CONFIG_KEY))?.disconnected)return '';}catch(_){}
       const keysToCheck = [SHEET_CONFIG_BACKUP_KEY, SHEET_CONFIG_KEY];
       for (const k of keysToCheck) {
         try {
@@ -2636,18 +2745,30 @@ function getOrCreateSheet_() {
     function syncMeta(endpoint=sheetSyncConfig.endpointUrl){try{return JSON.parse(readStorageValue('budget_sync_meta:'+endpoint)||'{}')}catch(e){return {}}}
     function setSyncMeta(p,endpoint=sheetSyncConfig.endpointUrl){writeStorageValue('budget_sync_meta:'+endpoint,JSON.stringify({...syncMeta(endpoint),...p}));}
     let syncStatusError=false, syncStatusVerified=false;
-    // A1 holds the compact payload, excluding the HTTP envelope and file indentation.
+    // Only a verified GET in this session enables the larger payload.
+    const chunkEndpoints = new Set();
+    function recordStorage(endpoint,json) {
+      if (json.storage === 'chunks-v2' && typeof json.revision === 'string' && json.revision) {
+        chunkEndpoints.add(endpoint);
+      } else {
+        chunkEndpoints.delete(endpoint);
+        if (json.storage) throw Error('시트 저장 형식을 확인해 주세요.');
+      }
+    }
+    function sheetLimit() { return chunkEndpoints.has(sheetSyncConfig.endpointUrl) ? 2000000 : SHEET_CELL_LIMIT; }
     const SHEET_CELL_LIMIT = 50000;
     function renderSheetCapacity(connected) {
       $('sheet-capacity').hidden = !connected;
       const size = connected ? JSON.stringify(buildBackupPayload()).length : 0;
-      const percent = Math.floor(size * 1000 / SHEET_CELL_LIMIT) / 10;
-      const exceeded = size > SHEET_CELL_LIMIT;
+      const limit = sheetLimit();
+      const percent = Math.floor(size * 1000 / limit) / 10;
+      $('capacity-bar').max = limit;
+      const exceeded = size > limit;
       $('capacity-bar').value = size;
-      setText('capacity-label', '시트 저장 예상 용량 ' + size.toLocaleString('ko-KR') + ' / 50,000자 (' + percent + '%)');
+      setText('capacity-label', (limit === SHEET_CELL_LIMIT ? '시트 저장 예상 용량 ' : '분할 저장 예상 용량 ') + size.toLocaleString('ko-KR') + ' / ' + limit.toLocaleString('ko-KR') + '자 (' + percent + '%)');
       $('capacity-warning').hidden = percent < 70;
       if (percent >= 70) {
-        const message = exceeded ? '시트 한도 50,000자를 넘어 전송을 중단했어요. 지금 파일로 백업해 주세요.'
+        const message = exceeded ? '전송을 중단했어요. 파일로 백업해 주세요.' + (limit === SHEET_CELL_LIMIT ? ' 분할 저장을 설정했다면 연결 테스트를 해 주세요.' : '')
           : percent >= 90 ? '시트 용량이 거의 찼어요. 지금 파일로 백업해 주세요.'
           : '시트 저장 한도에 가까워지고 있어요.';
         setText('capacity-message', '예상 용량 ' + size.toLocaleString('ko-KR') + '자 · ' + message);
@@ -2656,7 +2777,7 @@ function getOrCreateSheet_() {
     }
 
     function exceedsSheetLimit(payload) {
-      if (JSON.stringify(payload).length <= SHEET_CELL_LIMIT) return false;
+      if (JSON.stringify(payload).length <= sheetLimit()) return false;
       setSyncMeta({pending:true});
       clearTimeout(sheetAutoPushTimer);
       sheetAutoPushTimer = null;
@@ -2682,6 +2803,7 @@ function getOrCreateSheet_() {
       else if (paused && syncBusy) status = '시트 확인 중 · 자동 저장 일시 중지';
       else if (paused && (syncStatusError || syncBlocked)) status = '시트 저장 확인 필요 · 자동 저장 일시 중지';
       else if (paused) status = '자동 저장 일시 중지';
+      else if (connected && !navigator.onLine) status=meta.pending?'오프라인 · 이 브라우저에만 저장됨':'오프라인 · 시트 확인 대기';
       else if (connected && !sheetSyncConfig.autoSync && meta.pending && !syncBusy)
         status = syncStatusError || syncBlocked ? '이 브라우저에만 저장됨 · 시트 확인 필요' : '이 브라우저에만 저장됨';
       else if (connected && (syncStatusError || syncBlocked)) status = '구글 시트 저장 상태 확인 필요';
@@ -2717,15 +2839,71 @@ function getOrCreateSheet_() {
       return keys.length===Object.keys(b).length && keys.every(k=>Object.hasOwn(b,k) && sameJson(a[k],b[k]));
     }
     function version(d){return String(d?.updatedAt||d?.exportedAt||'');}
-    async function fetchSheet(endpoint){
+    const sheetRequests = new Set();
+    let deferredRead = false;
+    async function requestSheetJson(url, options={}, timeout=30000) {
+      if (isolated() || !navigator.onLine) throw Error('OFFLINE');
+      const controller = new AbortController();
+      sheetRequests.add(controller);
+      const timer = setTimeout(()=>controller.abort(),timeout);
+      try {
+        const response = await fetch(url,{
+          ...options,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',
+          signal:controller.signal
+        });
+        if (!response.ok) throw Error('HTTP '+response.status);
+        const result = await response.json();
+        if (controller.signal.aborted) throw Error('TIMEOUT');
+        return result;
+      } finally {
+        clearTimeout(timer);
+        sheetRequests.delete(controller);
+      }
+    }
+
+    function suspendSheetNetwork(){
+      if (isolated() || !sheetSyncConfig.endpointUrl) return;
+      clearTimeout(sheetAutoPushTimer);
+      sheetAutoPushTimer=null;
+      syncQueued=false;
+      for (const request of sheetRequests) request.abort();
+      renderUnifiedSave();
+    }
+
+    function resumeSheetNetwork(){
+      if(isolated() || !navigator.onLine || !sheetSyncConfig.endpointUrl ||
+          recoveryPaused() || syncBlocked || syncBusy) return;
+      const pending=syncMeta().pending;
+      if(pending){
+        if(sheetSyncConfig.autoSync && syncRetries<3) scheduleSheetAutoPush();
+      } else if(deferredRead) {
+        deferredRead=false;
+        pullFromGoogleSheet(true);
+      }
+      renderUnifiedSave();
+    }
+
+    async function fetchSnapshot(endpoint){
       if (isolated()) { throw Error('시트 연결이 비활성화되어 있습니다.'); }
-      const res=await fetch(endpoint+(endpoint.includes('?')?'&':'?')+'t='+Date.now(),{cache:'no-store'});if(!res.ok)throw Error('HTTP '+res.status);const j=await res.json();if(j?.ok!==true)throw Error('시트 응답 오류');return j.data;}
+      const j=await requestSheetJson(endpoint+(endpoint.includes('?')?'&':'?')+'t='+Date.now());
+      if(j?.ok!==true || !Object.hasOwn(j,'data'))throw Error('시트 응답 오류');
+      if(endpoint!==sheetSyncConfig.endpointUrl)throw Error('TARGET_CHANGED');
+      if(j.data !== null)validateImportPayload(j.data);
+      recordStorage(endpoint,j);
+      return j;
+    }
+    function snapshotConflict(snapshot,meta){
+      if(meta.revision && meta.revision !== snapshot.revision) return true;
+      if((meta.base && !snapshot.data) || (snapshot.data && !version(snapshot.data)))return true;
+      return snapshot.data && version(snapshot.data)!==meta.base && version(snapshot.data)!==appState.updatedAt;
+    }
     function localHasData(){return hadLocalState||appState.updatedAt!==initialVersion||Object.values(appState.months).some(m=>m.transactions.length>0)||appState.fixedPlan.expectedIncome>0;}
 
 
     function saveSheetConfig() {
       if (isolated()) return;
       try {
+        if(!sheetSyncConfig.endpointUrl)return;
         const existingUrl = readPersistedSheetUrl();
         const candidateUrl = String(sheetSyncConfig?.endpointUrl || '').trim();
         const finalUrl = isValidAppsScriptUrl(candidateUrl) ? candidateUrl : existingUrl;
@@ -2739,7 +2917,7 @@ function getOrCreateSheet_() {
           lastSyncedAt: String(sheetSyncConfig.lastSyncedAt || '')
         }));
       } catch (err) {
-        console.error('Failed to save sheet config:', err);
+        console.error('Failed to save sheet config');
       }
     }
 
@@ -2775,6 +2953,7 @@ function getOrCreateSheet_() {
         autoCheck.disabled=recoveryPaused();
       }
       const isConnected = Boolean(sheetSyncConfig.endpointUrl);
+      $('disconnect-sheet').hidden=!isConnected;
       const statusText = isConnected&&recoveryPaused()?'시트 연동 일시 중지 · 이전 기록에서 재개':statusOverride
         ? statusOverride
         : isConnected
@@ -2827,15 +3006,34 @@ function getOrCreateSheet_() {
       if(isAuto&&(!sheetSyncConfig.autoSync||syncBlocked))return;
       if(!isValidAppsScriptUrl(endpoint)){if(!isAuto)showToast('먼저 시트를 연결해 주세요.','error');return;}
       if(syncBusy){if(isAuto)syncQueued=true;return;}
+      if(!navigator.onLine){syncLabel('오프라인 · 시트에 저장하지 못했어요.',true);return;}
       if (exceedsSheetLimit(buildBackupPayload())) return;
       syncBusy=true;syncWriteOnly=!recoveryOverride;syncQueued=false;clearTimeout(sheetAutoPushTimer);sheetAutoPushTimer=null;
       try{
         syncLabel('구글 시트에 저장 중...');
-        const remote=await fetchSheet(endpoint);
+        const snapshot=await fetchSnapshot(endpoint);
+        const remote=snapshot.data;
         if(endpoint!==sheetSyncConfig.endpointUrl)return;
         if(isAuto && (!sheetSyncConfig.autoSync || recoveryPaused())) return;
         const meta=syncMeta(endpoint);
-        if(remote && version(remote)!==meta.base && version(remote)!==appState.updatedAt){
+        // A successful write can lose its response. Verify the full ledger before acknowledging it.
+        if(isAuto && meta.pending && snapshot.storage==='chunks-v2' &&
+           remote?.updatedAt===appState.updatedAt && sameJson(remote.months,appState.months) &&
+           sameJson(remote.fixedPlan,appState.fixedPlan) && sameJson(remote.categories,appState.categories)){
+          setSyncMeta({base:remote.updatedAt,revision:snapshot.revision,pending:false},endpoint);
+          syncRetries=0;syncBlocked=false;syncQueued=false;
+          sheetSyncConfig.lastSyncedAt=formatKstDateTime(remote.exportedAt||new Date());
+          saveSheetConfig();updateSheetSyncUI();
+          syncLabel('시트에서 저장된 내역을 확인했어요.',false,true);
+          return;
+        }
+        if(meta.base && !remote){
+          syncBlocked=true;syncLabel('이전에 저장한 시트 기록이 보이지 않아요. 연결을 확인해 주세요.',true);return;
+        }
+        if(meta.revision && (!remote || !snapshot.storage)){
+          syncBlocked=true;syncLabel('기존 분할 저장본을 확인할 수 없어요. 파일로 백업해 주세요.',true);return;
+        }
+        if(snapshotConflict(snapshot,meta)){
           if(isAuto||stopOnConflict){syncBlocked=true;syncLabel('양쪽 기록이 달라요. 먼저 파일로 백업한 뒤 ‘데이터 관리’에서 어느 쪽 기록을 사용할지 선택하세요.',true);return;}
           if(!await askConfirmation('시트에 다른 기록이 있어요. 현재 시트 기록의 파일 다운로드를 요청한 뒤 이 브라우저의 장부로 덮어써요. 백업 파일이 내려받아졌는지 확인하세요.',{title:'이 브라우저의 장부로 시트를 덮어쓸까요?',action:'시트에 저장',danger:true})){syncBlocked=true;syncQueued=false;syncLabel('저장 보류',true);return;}
           triggerDownload('시트_충돌_백업.json',JSON.stringify(remote,null,2),'application/json');
@@ -2843,11 +3041,20 @@ function getOrCreateSheet_() {
         const payload=buildBackupPayload();
         // A new expense could have arrived during the GET or the conflict prompt.
         if (exceedsSheetLimit(payload)) return;
-        const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({payload})});
-        if(!res.ok)throw Error('HTTP '+res.status);
-        const j=await res.json();if(j?.ok!==true)throw Error('저장 응답 오류');
+        if(endpoint!==sheetSyncConfig.endpointUrl || (isAuto && !sheetSyncConfig.autoSync))return;
+        const j=await requestSheetJson(endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(snapshot.storage === 'chunks-v2' ? {payload,expectedRevision:snapshot.revision} : {payload})});
+        if(endpoint!==sheetSyncConfig.endpointUrl)return;
+        if(j?.error==='CONFLICT' || (snapshot.storage==='chunks-v2' && (j?.storage!=='chunks-v2'||!j.revision))){
+          setSyncMeta({pending:true},endpoint);
+          if(endpoint===sheetSyncConfig.endpointUrl){
+            syncBlocked=true;
+            syncLabel(j?.error==='CONFLICT'?'다른 기기에서 먼저 저장했어요. 파일 백업 후 시트를 확인하세요.':'분할 저장 확인 실패 · 파일 백업 후 시트를 확인하세요.',true);
+          }
+          return;
+        }
+        if(j?.ok!==true)throw Error('저장 응답 오류');
         const changedDuringWrite=appState.updatedAt!==payload.updatedAt||syncQueued;
-        setSyncMeta({base:payload.updatedAt,pending:changedDuringWrite},endpoint);
+        setSyncMeta({base:payload.updatedAt,revision:j.revision||'',pending:changedDuringWrite},endpoint);
         if(endpoint!==sheetSyncConfig.endpointUrl)return;
         sheetSyncConfig.lastSyncedAt=formatKstDateTime(j.updatedAt||new Date());saveSheetConfig();updateSheetSyncUI();
         if(recoveryOverride&&!durableRecoveryWrite('budget_recovery_pause_v1','0')){syncLabel('시트 저장 완료 · 자동 동기화 중지 유지');return;}
@@ -2857,7 +3064,9 @@ function getOrCreateSheet_() {
       }catch(e){
         if(endpoint!==sheetSyncConfig.endpointUrl)return;
         setSyncMeta({pending:true},endpoint);syncLabel('시트 저장을 확인하지 못했어요. 브라우저 기록과 인터넷 연결을 확인하세요.',true);
-        if(sheetSyncConfig.autoSync && syncRetries<3 && !recoveryPaused()) {
+        // Keep one retry even if editing while a request was in flight.
+        clearTimeout(sheetAutoPushTimer);sheetAutoPushTimer=null;syncQueued=false;
+        if(navigator.onLine && sheetSyncConfig.autoSync && syncRetries<3 && !recoveryPaused()) {
           sheetAutoPushTimer=setTimeout(()=>{
             sheetAutoPushTimer=null;
             pushToGoogleSheet(true);
@@ -2887,35 +3096,42 @@ function getOrCreateSheet_() {
       }
       if(syncBusy)return;
       syncBusy=true;renderUnifiedSave();
+      deferredRead=false;
       const localAtStart=appState.updatedAt;
       const pullStarted=performance.now();let fetchedAt=pullStarted,validatedAt=pullStarted,backupAt=pullStarted;
       if (isSilentStartup) setSheetLoadingOverlay(true,'가계부를 불러오는 중','저장된 가계부를 확인하고 있어요.');
       try {
         updateSheetSyncUI('시트에서 불러오는 중...');
-        const sep = endpoint.includes('?') ? '&' : '?';
-        const res = await fetch(`${endpoint}${sep}t=${Date.now()}`, { method: 'GET' });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const json = await res.json();
-        if (json && json.ok === false) throw new Error(json.error || '시트에서 불러오기 실패');
-        const remote = json?.data;
+        const json=await requestSheetJson(endpoint+(endpoint.includes('?')?'&':'?')+'t='+Date.now(),{method:'GET'});
+        if(endpoint!==sheetSyncConfig.endpointUrl)return;
+        if (json?.ok !== true || !Object.hasOwn(json,'data')) throw new Error('시트에서 불러오기 실패');
+        recordStorage(endpoint,json);
+        const remote = json.data;
+        if(remote!==null && (!remote?.months || typeof remote.months!=='object'))throw Error('INVALID');
         fetchedAt=performance.now();if(isSilentStartup)setSheetLoadingOverlay(true,'가계부를 불러오는 중','가계부 내역을 확인하고 있어요.');
         if(endpoint!==sheetSyncConfig.endpointUrl)return;
         if(appState.updatedAt!==localAtStart){syncBlocked=true;syncLabel('불러오는 동안 기록이 바뀌어 중단했어요. 장부를 확인하세요.',true);return;}
         const meta=syncMeta(endpoint);
-        if(remote?.months && isSilentStartup && localHasData() && (meta.pending || (meta.base || version(remote))!==appState.updatedAt)){syncBlocked=true;syncLabel('브라우저 기록을 유지했어요. 파일로 백업한 뒤 ‘데이터 관리’에서 시트에 저장하거나 불러오세요.',true);return;}
+        if(meta.base && !remote){
+          syncBlocked=true;syncLabel('이전에 저장한 시트 기록이 보이지 않아요. 연결을 확인해 주세요.',true);return;
+        }
+        if(meta.revision && (!remote || !json.storage)){
+          syncBlocked=true;syncLabel('분할 저장본 확인 필요 · 파일로 백업해 주세요.',true);return;
+        }
+        if(remote?.months && isSilentStartup && localHasData() && (!version(remote) || meta.pending || (meta.base || version(remote))!==appState.updatedAt)){syncBlocked=true;syncLabel('브라우저 기록을 유지했어요. 파일로 백업한 뒤 ‘데이터 관리’에서 시트에 저장하거나 불러오세요.',true);return;}
         if(remote?.months && !isSilentStartup){if(!await askConfirmation('이 브라우저의 장부를 시트 기록으로 교체해요. 교체 전 현재 장부의 파일 다운로드도 요청해요.',{title:'시트 기록으로 장부를 교체할까요?',action:'불러오기',backup:true}))return;exportJsonBackup();}
         if (!remote || !remote.months || typeof remote.months !== 'object') {
           if (!isSilentStartup) {
             showToast('연결한 시트에 아직 가계부가 없어요.', 'info');
           }
-          setSyncMeta({base:'',pending:localHasData()},endpoint);syncBlocked=false;syncLabel('시트에 저장된 데이터 없음');
+          setSyncMeta({base:'',pending:localHasData()},endpoint);syncBlocked=false;syncStatusError=false;syncLabel('시트에 저장된 데이터 없음');
           return;
         }
 
         validateImportPayload(remote);validatedAt=performance.now();
         const sameData = sameJson(remote.months,appState.months) && sameJson(remote.categories,appState.categories)
           && sameJson(remote.fixedPlan || remote.planDetails,appState.fixedPlan);
-        if(isSilentStartup&&meta.base===version(remote)&&!meta.pending&&appState.updatedAt===version(remote)&&sameData){syncBlocked=false;syncLabel('구글 시트 확인 완료 · 변경 없음',false,true);return;}
+        if(isSilentStartup&&meta.base===version(remote)&&!meta.pending&&appState.updatedAt===version(remote)&&sameData){setSyncMeta({revision:json.revision||''},endpoint);syncBlocked=false;syncLabel('구글 시트 확인 완료 · 변경 없음',false,true);return;}
         if(!sameData || !sameJson(remote.uiState,appState.uiState)){
           if(isSilentStartup)setSheetLoadingOverlay(true,'가계부를 불러오는 중','기존 가계부를 안전하게 보관하고 있어요.');
           if(!await protectMutation('시트 불러오기 전',true)){syncBlocked=true;syncLabel('자동 백업 실패 · 불러오기 중단',true);return;}
@@ -2954,7 +3170,7 @@ function getOrCreateSheet_() {
 
         if(!durableRecoveryWrite(STORAGE_KEY,JSON.stringify(candidate)))throw Error('브라우저 저장 실패 · 불러오기 중단');
         clearExpenseUndo();appState=candidate;
-        setSyncMeta({base:version(remote),pending:false},endpoint);syncBlocked=false;
+        setSyncMeta({base:version(remote),revision:json.revision||'',pending:false},endpoint);syncBlocked=false;
         sheetSyncConfig.lastSyncedAt = formatKstDateTime(json?.updatedAt || remote.updatedAt || new Date().toISOString());
         saveSheetConfig();
         updateSheetSyncUI();
@@ -2966,12 +3182,16 @@ function getOrCreateSheet_() {
           showToast('시트에서 장부를 불러왔어요.', 'success');
         }
       } catch (err) {
+        if(endpoint!==sheetSyncConfig.endpointUrl)return;
+        if(!navigator.onLine || err?.message==='OFFLINE'){
+          deferredRead=isSilentStartup;
+          syncLabel('오프라인 · 시트 확인 대기',true);return;
+        }
         syncBlocked=true;syncLabel('시트를 불러오지 못했어요. 연결을 확인한 뒤 ‘시트에서 불러오기’를 누르세요.',true);
         if (isSilentStartup) showToast('가계부를 불러오지 못했어요. 이 기기의 기록을 확인해 주세요.', 'error');
-        console.error('Sheet pull failed:', err);
         updateSheetSyncUI('시트 연결 실패 (권한/URL 확인)');
         if (!isSilentStartup) {
-          showToast(`시트에서 불러오기 실패: ${err?.message || '웹 앱 권한을 확인해 주세요.'}`, 'error');
+          showToast('시트 불러오기 실패 · 연결과 웹 앱 권한을 확인해 주세요.', 'error');
         }
       } finally {
         syncBusy=false;renderUnifiedSave();
@@ -2983,7 +3203,7 @@ function getOrCreateSheet_() {
     function scheduleSheetAutoPush() {
       if (isolated()) return;
       if(recoveryPaused()||recoveryWorking||mutationWorking)return;
-      if (!sheetSyncConfig.autoSync || !sheetSyncConfig.endpointUrl || syncBlocked) return;
+      if (!navigator.onLine || !sheetSyncConfig.autoSync || !sheetSyncConfig.endpointUrl || syncBlocked) return;
       syncLabel('변경 사항 저장 대기 중');
       if (sheetAutoPushTimer) clearTimeout(sheetAutoPushTimer);
       sheetAutoPushTimer = setTimeout(() => {
@@ -3122,7 +3342,7 @@ function getOrCreateSheet_() {
       try{
         storedBefore=window.localStorage.getItem(STORAGE_KEY);
         if(storedBefore!==null&&!volatileWrites.has(STORAGE_KEY)&&JSON.parse(storedBefore).updatedAt!==appState.updatedAt)throw Error('다른 탭에서 가계부가 변경되었습니다. 새로고침 후 확인해 주세요.');
-        if(cloud){const remote=await fetchSheet(restoreEndpoint);if(remote&&version(remote)!==syncMeta(restoreEndpoint).base&&version(remote)!==appState.updatedAt)throw Error('구글 시트에 다른 데이터가 있습니다. 복원을 중단했습니다.');}
+        if(cloud){const snapshot=await fetchSnapshot(restoreEndpoint);if(snapshotConflict(snapshot,syncMeta(restoreEndpoint)))throw Error('구글 시트에 다른 데이터가 있습니다. 복원을 중단했습니다.');}
         await createRecoveryPoint('복원 전');
         if(restoreEndpoint!==sheetSyncConfig.endpointUrl||syncBusy||JSON.stringify(appState)!==before||window.localStorage.getItem(STORAGE_KEY)!==storedBefore)throw Error('백업 중 데이터가 변경되었습니다. 다시 시도해 주세요.');
         clearTimeout(sheetAutoPushTimer);syncQueued=false;
@@ -3156,7 +3376,7 @@ function getOrCreateSheet_() {
       recoveryWorking=true;syncBusy=true;
       try{
         const before=JSON.stringify(appState),stored=window.localStorage.getItem(STORAGE_KEY);
-        const remote=await fetchSheet(endpoint);
+        const json=await fetchSnapshot(endpoint),remote=json.data;
         if(!validRecoverySnapshot(remote))throw Error('시트 데이터 형식 오류 또는 데이터 없음');
         validateImportPayload(remote);
         await createRecoveryPoint('시트 데이터 유지 전');
@@ -3166,7 +3386,7 @@ function getOrCreateSheet_() {
         next.txDateSortOrder=next.txDateSortOrder==='asc'?'asc':'desc';
         if(!durableRecoveryWrite(STORAGE_KEY,JSON.stringify(next)))throw Error('브라우저 저장 실패');
         clearExpenseUndo();appState=next;txDateSortOrder=next.txDateSortOrder;selectedCompareMonths=next.selectedCompareMonths||null;txCurrentPage=1;isBudgetPlanEditing=false;
-        setSyncMeta({base:version(remote),pending:false},endpoint);
+        setSyncMeta({base:version(remote),revision:json.revision||'',pending:false},endpoint);
         recalculateAll();
         if(!durableRecoveryWrite('budget_recovery_pause_v1','0'))throw Error('시트 데이터 복원 완료 · 동기화 중지 유지');
         syncBlocked=false;syncRetries=0;updateSheetSyncUI();syncLabel('시트 데이터 유지 · 동기화 재개',false,true);
@@ -3217,7 +3437,7 @@ function getOrCreateSheet_() {
           scheduleSheetAutoPush();
         }
       } catch (err) {
-        console.error('Failed to save state:', err);
+        console.error('Failed to save state');
         reportBrowserSave('memory');
         showToast('브라우저 저장소에 저장하지 못했습니다.', 'error');
       }
@@ -4706,6 +4926,73 @@ function getOrCreateSheet_() {
       syncRetries = 0;
     }
 
+    function clearSheetTarget(){
+      stopScheduledPush();
+      for(const request of sheetRequests) request.abort();
+      chunkEndpoints.clear();
+      sheetSyncConfig={endpointUrl:'',autoSync:false,lastSyncedAt:'',disconnected:true};
+      sheetDraft=null;
+      syncStatusVerified=syncStatusError=syncBlocked=deferredRead=false;
+      // Mirror the tombstone in this tab's fallback. Retain all ledger and recovery keys.
+      for(const [key,value] of [[SHEET_CONFIG_KEY,JSON.stringify(sheetSyncConfig)],[SHEET_CONFIG_BACKUP_KEY,'']]){
+        memoryStorageFallback.set(key,value);
+        volatileWrites.delete(key);
+      }
+      try {
+        const prefix='__BUDGET_WIN_STORE__:';
+        if(window.name.startsWith(prefix)){
+          const backup=JSON.parse(window.name.slice(prefix.length));
+          backup[SHEET_CONFIG_KEY]=JSON.stringify(sheetSyncConfig);
+          delete backup[SHEET_CONFIG_BACKUP_KEY];
+          window.name=prefix+JSON.stringify(backup);
+        }
+      } catch (_) {}
+      $('sheet-webapp-url').value='';
+      setText('sheet-test-result','');
+      updateSheetSyncUI();
+      syncLabel('시트 연결 해제됨 · 이 기기의 기록은 유지됩니다.');
+    }
+    on('disconnect-sheet','click',async()=>{
+      if(isolated()||!sheetSyncConfig.endpointUrl)return;
+      if(sheetSettingsBusy()||recoveryPaused()){
+        showToast('진행 중인 작업이나 복원 절차가 끝난 뒤 해제해 주세요.','info');return;
+      }
+      const pending=syncMeta().pending;
+      const resume=Boolean(sheetAutoPushTimer);
+      clearTimeout(sheetAutoPushTimer);
+      sheetAutoPushTimer=null;
+      const message=(pending?'아직 시트에 보내지 않은 변경이 있어요. 파일 백업을 권장해요. ':'')+
+        '이 브라우저에서 시트 연결을 끊어요. 양쪽 기록은 지워지지 않아요. 기존 링크와 웹 앱 접근 권한도 그대로 유지돼요.';
+      const answer=await askConfirmation(message,{title:'시트 연결을 해제할까요?',action:'연결 해제',download:true});
+      if(!answer || sheetSettingsBusy() || recoveryPaused()){
+        if(resume)scheduleSheetAutoPush();
+        return;
+      }
+      if(answer.download)exportJsonBackup();
+      const tombstone={endpointUrl:'',autoSync:false,lastSyncedAt:'',disconnected:true};
+      if(!durableRecoveryWrite(SHEET_CONFIG_KEY,JSON.stringify(tombstone))){
+        if(resume)scheduleSheetAutoPush();
+        showToast('설정을 저장할 수 없어 연결을 유지했어요.','error');return;
+      }
+      try{localStorage.removeItem(SHEET_CONFIG_BACKUP_KEY);}catch(_){}
+      clearSheetTarget();
+    });
+    window.addEventListener('storage',e=>{
+      if(isolated()||e.key!==SHEET_CONFIG_KEY||!e.newValue)return;
+      try{
+        const next=JSON.parse(e.newValue);
+        if(next.disconnected || (sheetSyncConfig.endpointUrl && next.endpointUrl!==sheetSyncConfig.endpointUrl)){
+          clearSheetTarget();
+          setText('sheet-test-result','다른 탭에서 연결을 변경했어요. 현재 탭의 동기화를 중지했습니다.');
+        }else if(next.endpointUrl===sheetSyncConfig.endpointUrl && next.autoSync===false){
+          sheetSyncConfig.autoSync=false;
+          stopScheduledPush();
+          updateSheetSyncUI();
+          renderUnifiedSave();
+        }
+      }catch(_){}
+    });
+
     on('sheet-webapp-url', 'input', editSheetTarget);
     on('btn-save-sheet-config','click',saveSheetSelection);
     async function saveSheetSelection(){
@@ -4739,6 +5026,9 @@ function getOrCreateSheet_() {
       sheetDraft = null;
       if (changed || !autoSync) stopScheduledPush();
       if (changed) {
+        deferredRead=false;
+        // Keep the last verified revision so reconnecting cannot silently downgrade v2.
+        if(localHasData())setSyncMeta({pending:true},endpoint);
         syncStatusError = syncStatusVerified = syncBlocked = false;
         syncLabel(autoSync ? '구글 시트 연결 설정 저장됨 · 시트 확인 대기' : '시트 자동 저장 꺼짐');
       }
@@ -4779,26 +5069,30 @@ function getOrCreateSheet_() {
       button.disabled = true;
       const result = $('sheet-test-result');
       result.textContent = '시트 연결을 확인하고 있어요.';
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 15000);
+
       try {
         const url = new URL(endpoint);
         url.searchParams.set('t', Date.now());
-        const response = await fetch(url.href, {method:'GET', cache:'no-store', signal:controller.signal});
-        if (!response.ok) throw Error();
-        const json = await response.json();
+        const json = await requestSheetJson(url.href,{method:'GET'},15000);
         if (json?.ok !== true || !Object.hasOwn(json,'data')) throw Error();
         if (json.data !== null) validateImportPayload(json.data);
-        if (input.value.trim() === endpoint) result.textContent = '연결 테스트 성공 · 연결 설정은 변경되지 않았어요.';
-      } catch (_) {
-        if (input.value.trim() === endpoint) result.textContent = controller.signal.aborted
+        if (input.value.trim() === endpoint) {
+          recordStorage(endpoint,json);
+          renderUnifiedSave();
+          result.textContent = '연결 테스트 성공 · ' + (chunkEndpoints.has(endpoint)?'분할 저장 · ':'') + '연결 설정은 변경되지 않았어요.';
+        }
+      } catch (error) {
+        if (input.value.trim() === endpoint) result.textContent = error?.name==='AbortError'||error?.message==='TIMEOUT'
           ? '연결 확인 시간이 초과됐어요. 다시 시도해 주세요.'
           : '연결 테스트 실패 · 주소, 배포 권한과 가계부 형식을 확인해 주세요.';
       } finally {
-        clearTimeout(timer);
         sheetTestWorking = false;
         button.disabled = false;
       }
+    });
+    on('copy-chunks','click',async()=>{
+      const ok = await copyTextToClipboard(CHUNK_SCRIPT_TEMPLATE);
+      showToast(ok?'분할 저장용 코드를 복사했습니다.':'코드를 복사하지 못했습니다.',ok?'success':'error');
     });
     on('btn-copy-apps-script', 'click', async () => {
       const ok=await copyTextToClipboard(APPS_SCRIPT_TEMPLATE);
@@ -5427,7 +5721,8 @@ function getOrCreateSheet_() {
     });
     $('budget-settings-menu').addEventListener('click',e=>{if(e.target.closest('button,input[type=file]'))closeBudgetSettings();});
     on('btn-sync-retry','click',()=>{syncRetries=0;if(syncBlocked)pullFromGoogleSheet(false);else pushToGoogleSheet(false);});
-    window.addEventListener('online',()=>{if(!isolated()&&syncMeta().pending&&!syncBlocked)scheduleSheetAutoPush();});
+    window.addEventListener('offline',suspendSheetNetwork);
+    window.addEventListener('online',resumeSheetNetwork);
     syncLabel(sheetSyncConfig.endpointUrl?(sheetSyncConfig.autoSync?'구글 시트 연결 확인 중':'시트 자동 저장 꺼짐'):'현재 브라우저에만 저장 중');
     // Explanations are display-only; never change or save budget data.
     function closeMetricTips(except){document.querySelectorAll('.metric-info').forEach(el=>{if(el!==except)el.setAttribute('aria-expanded','false')});}
