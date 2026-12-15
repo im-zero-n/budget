@@ -3,16 +3,16 @@
 <head>
   <script>if('scrollRestoration' in history)history.scrollRestoration='manual';window.addEventListener('load',()=>window.scrollTo({top:0,behavior:'instant'}),{once:true});</script>
   <meta charset="UTF-8" />
+  <meta name="referrer" content="no-referrer" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>월간 가계부</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" />
   <script>
     tailwind.config = {
       theme: {
         extend: {
           fontFamily: {
-            sans: ['Pretendard', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'sans-serif'],
+            sans: ['Digits', 'Gowun', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'sans-serif'],
           },
           colors: {
             brand: {
@@ -26,7 +26,7 @@
   </script>
   <style>
     body {
-      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      font-family: 'Digits', 'Gowun', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
       font-weight: 400;
       background-color: #f7f8fa;
       color: #111827;
@@ -351,9 +351,6 @@
     #plan-breakdown-tbody .plan-items > div:not(:has(input)) > span:last-child{color:var(--lovely-ink);font-weight:500;}
     #monthly-comparison-cards > div{box-shadow:none;border-radius:8px;}
     #budget-settings-menu{border-color:var(--lovely-line);border-radius:8px;box-shadow:0 8px 24px #514b5518;}
-    #category-chart-body{background:#faf9f8;border-radius:0;}
-    #category-chart-body .relative.w-10{border:0;background:#f0efef;border-radius:5px 5px 0 0;}
-    #category-chart-body .relative.w-10 > div{border-radius:4px 4px 0 0;}
     #category-chart-wrapper [class~="bg-[#FF9FB2]"]{background-color:#F5ABC2;}
     #category-chart-wrapper [class~="bg-[#FFD166]"]{background-color:#F5D780;}
     #category-chart-wrapper [class~="bg-[#83D6A5]"]{background-color:#A9DFC0;}
@@ -499,6 +496,390 @@ html[data-demo] :is(#budget-settings-wrap,.save-details,#sheet-settings-panel,#b
 .ledger-tool button:disabled{opacity:.45;cursor:default}
 #apply-budget{background:#dfcfef;color:#483260;font-weight:600}
 .ledger-tool input{accent-color:#815c9b;min-width:17px;height:17px}
+.start-card{color:#494253;border:1px solid #e6dfee;border-radius:18px;background:#fff;padding:16px;font-size:13px;line-height:1.6}
+.start-card[hidden],.start-card [hidden],html[data-demo] .start-card{display:none!important}
+.start-card h2,.start-card h3{font-size:16px;font-weight:650}
+.start-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px}
+.start-card button,.start-card a{min-height:42px;border-radius:11px;padding:8px 11px;font-size:13px;cursor:pointer;color:#5b4777}
+.start-card a{display:inline-block;text-decoration:underline}
+.start-card button:disabled{opacity:.5;cursor:default}
+.start-options{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:8px 0}
+.start-options button{text-align:left;border:1px solid #eae3ef;background:#fffaf6;padding:15px}
+.start-options strong{display:block;font-size:15px;margin-bottom:3px}
+.start-options span{color:#675d6e}
+#welcome-sheet,#setup-next,#tour-next{background:#efe6fc;color:#493460}
+#welcome-demo{background:#eef9f5}
+#connect-guide{margin:auto;max-width:min(94vw,470px);max-height:90dvh;width:100%;overflow:auto}
+#connect-guide progress{width:100%;height:7px;accent-color:#9170bb;margin:10px 0 16px}
+#connect-guide :is(input:not([type=checkbox]),textarea){width:100%;border:1px solid #dbd4e3;border-radius:10px;padding:9px;font-size:14px;margin:6px 0;display:block}
+#connect-guide label{display:block;margin-top:10px}
+#connect-guide label.tool-row{display:flex;gap:8px}
+#connect-guide input[type=url],#connect-guide input[type=text]{min-height:44px;font-size:16px}
+#setup-progress{appearance:none;border:0;background:#f3eef7;border-radius:7px;overflow:hidden}
+#setup-progress::-webkit-progress-bar{background:#f3eef7}
+#setup-progress::-webkit-progress-value{background:#b69ad8;border-radius:7px}
+#setup-progress::-moz-progress-bar{background:#b69ad8}
+#setup-test,#setup-copy,#skip-deploy{background:#f6f1fc}
+@media(max-height:520px){#user-tour{position:static;transform:none;margin:8px auto}body:has(#user-tour:not([hidden])) #user-tour{position:fixed;max-height:42dvh;overflow-y:auto;transform:translateX(-50%)}}
+#setup-result{color:#654887;font-weight:600}
+#user-tour{position:fixed;z-index:35;bottom:12px;left:50%;transform:translateX(-50%);width:min(94vw,460px);box-shadow:0 10px 36px #43315122;margin:0}
+#user-tour p{margin:6px 0 10px}
+.tour-focus{outline:3px solid #ac91d5;outline-offset:3px;scroll-margin-top:20px}
+@media(max-width:640px){.start-options{grid-template-columns:1fr}.start-options button{padding:10px 13px}.start-card button{min-height:44px}#user-tour button{padding:5px 7px;font-size:12px}}
+/* Compact controls and readable summaries */
+:root{--lovely-muted:#635c69;--control-radius:8px;--focus:#6c4898;--positive:#226b46;--warning:#835609}
+body :is(button,summary,a,input,select,textarea,[tabindex]):focus-visible,
+body label:has(.date-input-overlay:focus-visible){outline:2px solid var(--focus);outline-offset:2px}
+body :is(button,select,input,textarea).rounded-lg,body .tool-trigger,body .calc-field{border-radius:var(--control-radius)}
+body button:disabled{cursor:not-allowed}
+body button:not(:disabled),summary{cursor:pointer}
+body :is(table,.tabular-nums){font-variant-numeric:tabular-nums}
+body :is(th,td){vertical-align:middle}
+body :is(h2,h3){line-height:1.45}
+#kpi-grid .metric-info{display:inline-flex;width:24px;height:24px;font-size:14px;vertical-align:middle}
+#kpi-grid .metric-symbol{font-size:14px}
+#kpi-grid .metric-tip{font-size:13px;line-height:1.6;max-width:calc(100vw - 24px)}
+#kpi-grid .flex{flex-wrap:wrap;row-gap:1px}
+#kpi-grid .tabular-nums,#monthly-comparison-cards .tabular-nums{overflow-wrap:anywhere}
+#kpi-grid .text-slate-400{color:var(--lovely-muted)}
+#save-indicator{overflow-wrap:anywhere}
+.save-details summary{padding-block:4px}
+#category-table-wrapper td:first-child,#tx-table-body td:nth-child(2),#tx-table-body td:nth-child(3){white-space:normal;overflow-wrap:anywhere;word-break:normal}
+:is(#category-table-body,#tx-table-body) td span{min-width:0;max-width:100%;flex-wrap:wrap}
+#tx-table-body td:nth-child(3){font-size:13px}
+#tx-table-body td:nth-child(4){font-weight:600;font-size:13px}
+#tx-table-body button,#category-table-body input{min-height:34px;border-radius:var(--control-radius)}
+#tx-table-body [data-edit-tx]{background:#f4effa;color:#624188}
+#tx-table-body [data-del-tx]{color:#a12944;background:#fff4f6}
+#tx-table-body .tx-empty{padding:24px 12px;text-align:center;font-size:13px;line-height:1.6}
+.tx-empty button{margin:10px auto 0;display:block;background:#f3ecfb;color:#5b3879;padding:5px 14px}
+#category-chart-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));min-width:0;gap:12px 24px;padding:0;background:white;border:none;align-items:start}
+#category-chart-wrapper>div:first-child{font-weight:600}
+#edit-modal{overscroll-behavior:contain}
+#edit-modal>div{max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain}
+html:has(#edit-modal.flex){overflow:hidden}
+#edit-modal #btn-cancel-edit{min-width:40px;color:#53475c}
+#edit-modal [data-calc-op]{font-size:16px}
+#edit-modal #edit-calc-expr,.ledger-tool .tool-row span{min-width:0;overflow-wrap:anywhere}
+#edit-modal :is(select,input),#expense-form :is(select,input){min-width:0}
+#budget-settings-menu{border-radius:14px}
+#budget-settings-menu button,#budget-settings-menu label{border-radius:var(--control-radius)}
+#budget-settings-menu :is(button,label):hover{background:#f5f0fa}
+#budget-settings-menu label:focus-within{outline:2px solid var(--focus)}
+#budget-settings-menu label input[type=file]{display:block;position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+#btn-view-budget-chart[aria-pressed=true],#btn-view-budget-table[aria-pressed=true]{color:var(--lovely-accent-ink);background:#efe6fa;font-weight:600}
+@media(min-width:768px){
+ body header.bg-white{padding-block:4px}
+ #tx-table-body td{padding-block:6px}
+ #tx-table-body td:nth-child(3){max-width:34vw}
+ #category-table-wrapper td:first-child{max-width:25vw}
+ #tx-table-body td:nth-child(2){max-width:20vw}
+}
+@media(max-width:767px){
+ body header.bg-white{padding-block:0;gap:8px}
+ #budget-settings-wrap{width:100%}
+ #budget-settings-toggle{width:100%;justify-content:center}
+ header button,#expense-form button,#tx-filter-toggle,#btn-clear-filters,#tx-pagination-bar button,#tx-table-body button,
+ #category-table-body input,body .quick-amt,body .tool-trigger,body .calc-field,body #exp-calc summary,
+ [aria-label="빠른 지출 입력"] button,[aria-label="항목별 예산 현황"] button,.ledger-tool button{min-height:44px}
+ #expense-form :is(select,input:not(.date-input-overlay)),#tx-filters :is(select,input:not(.date-input-overlay)),#edit-form :is(input,select),
+ #category-table-body input,body .calc-field{font-size:16px;min-height:44px}
+ #exp-calc summary{line-height:44px}
+ #expense-form .expense-date-shell,#tx-filters .date-filter-shell{min-height:44px}
+ #category-table-wrapper table,table:has(#tx-table-body){min-width:0;width:100%;display:block}
+ #category-table-wrapper thead,table:has(#tx-table-body) thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ #category-table-body,#tx-table-body{display:block}
+ #category-table-body tr,#tx-table-body tr{display:grid;align-items:center;gap:5px 10px;padding:12px 14px}
+ #category-table-body td,#tx-table-body td{display:block;min-width:0;max-width:100%;padding:0;white-space:normal;overflow-wrap:anywhere}
+ #tx-table-body tr{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"date actions" "name amount" "category category";gap:3px 8px}
+ #tx-table-body td:nth-child(1){grid-area:date}
+ #tx-table-body td:nth-child(2){grid-area:category}
+ #tx-table-body td:nth-child(3){grid-area:name;font-weight:550;font-size:14px}
+ #tx-table-body td:nth-child(4){grid-area:amount;font-size:15px;max-width:40vw;justify-self:end}
+ #tx-table-body td:nth-child(5){grid-area:actions;justify-self:end}
+ #tx-table-body button{min-width:44px}
+ #tx-table-body tr:has(.tx-empty){display:block}
+ #category-table-body tr{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"item budget" "spent remaining" "status rate"}
+ #category-table-body td:nth-child(1){grid-area:item}
+ #category-table-body td:nth-child(2){grid-area:budget}
+ #category-table-body td:nth-child(3){grid-area:spent;text-align:left}
+ #category-table-body td:nth-child(4){grid-area:remaining}
+ #category-table-body td:nth-child(5){grid-area:rate}
+ #category-table-body td:nth-child(6){grid-area:status;text-align:left}
+ #category-table-body td[data-caption]:before{content:attr(data-caption);color:var(--lovely-muted);font-size:12px;margin-right:5px}
+ #category-table-body td:nth-child(2):before{display:block;margin:0 0 3px}
+ #category-table-body input{width:100%;max-width:100%;padding-inline:6px}
+ #edit-modal{padding:8px}
+ #edit-modal>div{max-height:calc(100dvh - 16px);padding:14px!important}
+ #edit-modal input{width:100%}
+ #user-tour:has(~dialog[open]),body:has(#edit-modal.flex) #user-tour{visibility:hidden}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;transition-duration:0s!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
+}
+</style>
+<style>@media(max-width:767px){
+ header div:has(>.month-navigation){width:100%;justify-content:center}
+ header .month-navigation{position:relative;display:grid;grid-template-columns:44px 124px 44px;align-items:center;isolation:isolate;justify-content:center;flex:0 0 100%;width:100%;height:44px;padding:0;gap:0;background:none;border:0}
+ header .month-navigation:before{content:"";position:absolute;left:50%;transform:translateX(-50%);width:206px;height:34px;background:#f4eef9;border:1px solid #e3d8ee;border-radius:30px;z-index:-1}
+ header .month-navigation .month-step,header .month-navigation #month-select{display:grid;place-items:center;min-width:0;height:44px;min-height:44px;background:transparent!important;border:0!important;border-radius:22px;padding:0;color:#59416e!important;cursor:pointer;box-shadow:none}
+ header .month-navigation .month-step{font-size:0;gap:0;display:flex}
+ header .month-navigation .month-step span{display:none}
+ header .month-navigation .month-step:before{content:"";width:9px;height:9px;border-top:2px solid currentColor;border-right:2px solid currentColor;transform:rotate(45deg)}
+ header .month-navigation #month-prev:before{transform:rotate(-135deg)}
+ header .month-navigation .month-step:disabled{opacity:.27;cursor:default}
+ header .month-navigation #month-select{display:block;appearance:none;-webkit-appearance:none;text-align:center;text-align-last:center;font-size:15px;line-height:normal;font-weight:600;padding-right:12px}
+ header .month-navigation:after{content:"";width:6px;height:6px;border-right:1.5px solid #84699c;border-bottom:1.5px solid #84699c;transform:rotate(45deg);position:absolute;left:calc(50% + 43px);top:17px;pointer-events:none}
+}
+</style>
+<style>
+@font-face{font-family:Gowun;src:url('./fonts/gowun.woff2') format('woff2');font-display:swap}
+@font-face{font-family:Digits;src:url('./fonts/round.woff2') format('woff2');unicode-range:U+0030-0039,U+002C,U+002E,U+20A9;font-display:swap}
+html:not([data-demo]) body,html:not([data-demo]) body *:not(svg *){font-family:Digits,Gowun,sans-serif!important}
+html :is(h1,h2,h3){letter-spacing:0}
+#organizer-list details{background:#f5f1fa;padding:12px;border-radius:12px;margin:14px 0}
+#organizer-list summary{cursor:pointer;font-weight:bold}
+.notice{display:flex;justify-content:space-between;align-items:center;background:#f2f9f4;padding:8px;color:#235034}
+.savecheck{display:flex;gap:8px;align-items:center;cursor:pointer;font-size:14px;margin:8px 0}
+body #edit-modal .savecheck input,body #expense-form .savecheck input{width:19px;height:19px;min-height:19px;accent-color:#785397}
+#exp-calc{width:100%;max-width:350px}#exp-calc summary{display:none}
+#exp-calc>div input{flex:1;width:0}
+#exp-calc .keys{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:7px}
+.keys button,.calcOpen{background:#f3edf9;color:#583779;border:1px solid #e3d9ee;border-radius:9px;min-height:38px;font-size:16px}
+.keys button:nth-child(4n){background:#e6d9f5}
+.keys button:last-child{background:#74538f;color:white}
+#expense-form .calcOpen{font-size:13px;padding:4px 8px;white-space:nowrap}
+#exp-calc[open]{display:block;margin:8px 0}
+#exp-calc .keys button{min-height:44px}
+#exp-calc .keys{width:100%}
+#exp-calc .keys button:active{background:#d4bfe9}
+#expense-form:has(.calcOpen) {align-items:end}
+#expense-form .savecheck input[type=checkbox]{height:20px;min-height:20px;width:20px;padding:0}
+
+#category-table-body td:nth-child(2){min-width:0}
+#category-chart-body.custom{display:block}
+.plot{overflow:auto}
+.bars{display:flex;position:relative;min-width:100%;width:max-content;justify-content:space-around;padding-top:30px}
+.bars article{width:102px;text-align:center;font-size:13px}
+.column{position:relative;display:flex;align-items:end;justify-content:center;height:158px;background:linear-gradient(transparent 99%,#e6dfe8 99%)}
+.column i{display:block;width:43%;border-radius:8px 8px 0 0}
+.column strong{position:absolute;font-size:12px;padding-bottom:4px}
+.limit{position:absolute;left:0;right:0;z-index:1;border-top:1px dashed #866c99;pointer-events:none}
+.bars small{display:block;font-size:12px;color:#72657c}
+.bars article>div:nth-child(2){padding:8px 3px 4px;overflow-wrap:anywhere}
+#expense-form #exp-calc[open]{display:block;width:100%;max-width:360px;margin:0;grid-column:1/-1}
+#expense-form #exp-calc:not([open]){display:none}
+.noteLine{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-bottom:4px}
+.noteLine label{margin:0!important}
+body .noteLine .savecheck{font-size:12px;color:#664488;gap:5px;white-space:nowrap;line-height:1.45}
+body #expense-form .noteLine .savecheck input[type=checkbox],body #edit-modal .noteLine .savecheck input[type=checkbox]{width:14px!important;height:14px!important;min-height:0!important;min-width:0!important;padding:0!important;margin:0}
+#organizer-list .grab{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;padding:0;width:35px;min-height:37px;color:#776290;background:transparent;border:none;display:grid;place-items:center;flex:none}
+.grab:before{content:'';width:12px;height:18px;background:radial-gradient(circle,#896da2 1.6px,transparent 1.8px) 0 0/6px 6px}
+#organizer-list .grab:active{cursor:grabbing}
+#organizer-list .picked{background:#e6d9f6;opacity:.72}
+#organizer-list .target{box-shadow:inset 0 -3px #9660b4;background:#f7edff}
+#organizer-list .target.up{box-shadow:inset 0 3px #9660b4}
+#organizer-list .tool-row:not(.group-line):not(:has(.grab)){padding-left:40px}
+#organizer-list .group-line{background:#f6f2fa;border-radius:8px}
+#organizer-list .group-line span{font-weight:bold}
+#organizer-list .tool-row{padding-right:4px}
+#organizer-list .notice{flex-wrap:wrap;gap:4px}
+@media(min-width:1024px){
+ body :is(p,td,th,summary,label,button,select,input,textarea,.text-xs,.text-sm,.tool-row,.type-caption,.metric-label,.savecheck,.bars article){font-size:15px!important}
+ body :is(.text-slate-500,.text-slate-400,.metric-tip,.bars small,.noteLine .savecheck,#save-indicator,#tx-table-body button,.calcOpen,.quick-amt,.month-step,#expense-form label){font-size:14px!important}
+ body .noteLine .savecheck{font-size:13px!important}
+ body :is(h2,h3){font-size:18px!important}
+ body h1{font-size:23px!important}
+ #kpi-grid [id^=kpi-].text-lg,#kpi-grid .text-xl{font-size:22px!important}
+ #expense-form{grid-template-columns:1.05fr 1.3fr 1.35fr 1.7fr .93fr;gap:10px}
+ #expense-form>div{grid-column:auto!important;grid-row:1}
+ #expense-form #exp-calc[open]{grid-column:4/6;grid-row:2;justify-self:start;max-width:none;width:min(100%,355px);padding:10px;border-radius:14px;background:#faf7fc;border:1px solid #e9e0ef}
+ #expense-form #exp-calc>div:first-of-type{margin-top:0}
+ #expense-form :is(input:not([type=checkbox]),select,button,.expense-date-shell){min-height:39px}
+ #expense-form .keys button{font-size:17px!important}
+ #expense-form .calcOpen{padding:4px 8px}
+ #expense-form .noteLine{height:21px}
+ #exp-calc input{min-width:0}
+ #category-table-body input{width:136px}
+ #tx-table-body td:nth-child(3),#tx-table-body td:nth-child(4){font-size:15px!important}
+}
+@media(max-width:767px){
+ body header .month-navigation{grid-template-columns:36px 119px 36px;height:36px}
+ body header .month-navigation:before{width:181px;height:29px}
+ body header .month-navigation:after{top:13px;left:calc(50% + 42px)}
+ body header .month-navigation .month-step,body header .month-navigation #month-select{min-height:36px;height:36px;font-size:14px}
+ body header .month-navigation .month-step{font-size:0}
+ body header .month-navigation .month-step:before{width:8px;height:8px}
+ body header div:has(>.month-navigation){gap:4px}
+ body header #budget-settings-wrap{width:auto}
+ body header :is(#btn-toggle-new-month,#btn-reset-month,#btn-delete-month,#budget-settings-toggle){min-height:32px!important;height:32px;padding:3px 8px!important;border-radius:8px;font-size:12px;white-space:nowrap}
+ body #new-month-popover{order:9;flex-basis:100%;justify-content:center}
+ body .categoryControls{width:100%;display:flex;flex-wrap:nowrap;gap:4px}
+ body .categoryControls button:is(#organize,#btn-add-category,#btn-delete-category,#btn-rename-category){padding:4px 7px;min-height:33px!important;height:33px;white-space:nowrap;font-size:12px}
+ body #expense-form .noteLine{min-height:26px}
+ body #expense-form .noteLine .savecheck{font-size:13px}
+}
+@media(min-width:1024px){
+ #budget-settings-wrap{flex-shrink:0}
+ #budget-settings-toggle{white-space:nowrap}
+ body #expense-form .noteLine{justify-content:flex-start;gap:16px}
+ body #expense-form .noteLine label{margin-bottom:0}
+ body section[aria-label="빠른 지출 입력"]{overflow:visible}
+ body #expense-form{position:relative}
+ body #expense-form #exp-calc[open]{position:absolute;grid-column:4/6;grid-row:auto;top:calc(100% + 6px);left:0;z-index:28;margin:0;background:#fff;box-shadow:0 8px 27px #51425e22}
+ body #expense-form .keys button{min-height:40px}
+ #category-chart-body .bars article{width:120px;word-break:keep-all}
+ body :is(h2,h3):is(.text-sm,.text-base){font-size:18px!important}
+ body .bars .column strong{font-size:14px}
+}
+@media(max-width:360px){
+ .quick-amt{padding-inline:5px!important;min-height:35px!important}
+}
+body :is(h1,h2,h3,th,#kpi-total-budget,#kpi-total-spent,#kpi-remaining-budget,#kpi-daily-avg,#plan-expected-income-formatted,#plan-expected-expense,#plan-remaining-money,.plan-desktop-total,.plan-mobile-total,.type-status,button[type=submit],button[aria-pressed=true],#category-chart-wrapper>div:first-child>span:first-child){font-weight:700!important}
+#category-table-body td:nth-child(4),#tx-table-body td:nth-child(4),#monthly-comparison-body td:nth-child(4),#common-confirm-ok,#apply-budget,#exp-eval,.bars .column strong,.bars small.excess{font-weight:700!important}
+.bars small.excess{color:#b32a46}
+#exp-saving-check{accent-color:#785397}
+@media(min-width:1024px){
+ #expense-form>div:has(>button[type=submit])>.savecheck{
+   display:flex;align-items:center;justify-content:flex-end;gap:5px;height:21px;line-height:21px;
+   font-size:14px!important;white-space:nowrap;color:#664488;margin:0 0 4px
+ }
+ body #expense-form .savecheck input#exp-saving-check{min-height:0!important;min-width:0!important;height:14px!important;width:14px!important;margin:0;padding:0}
+ body #expense-form{grid-template-columns:1.05fr 1.32fr 1.54fr 1.74fr 112px}
+ body #expense-form>div>button[type=submit]{width:100%;height:40px;min-height:40px;border-radius:8px}
+ body #expense-form :is(.expense-date-shell,#exp-category,#exp-note,#exp-amount,.calcOpen,#exp-eval,#exp-expression){height:40px;min-height:40px;border-radius:8px}
+ body #expense-form .calcOpen{min-width:64px}
+ body header :is(.month-step,#month-select,#btn-toggle-new-month,#btn-reset-month,#btn-delete-month,#budget-settings-toggle,#btn-create-month,#btn-cancel-new-month),
+ body :is(#copy-budget,#btn-toggle-category-table,#btn-edit-budget-plan,#btn-toggle-budget-plan,#compare-category-select,#btn-sort-date,#btn-clear-filters,#filter-category,#filter-search,.date-filter-shell),
+ body .categoryControls button,body #category-inline-bar :is(button,select,input){
+  height:36px!important;min-height:36px!important;line-height:20px!important;padding:0 11px!important;
+  border-radius:8px!important;font-size:14px!important;white-space:nowrap
+ }
+ body #btn-toggle-category-table,body #btn-edit-budget-plan{min-width:58px}
+ body #btn-view-budget-table,body #btn-view-budget-chart{height:30px;min-height:30px;padding:0 12px;font-size:14px!important}
+ body :is(.quick-amt,.edit-quick-amt,#btn-compare-all-months,#btn-compare-recent-3,[data-jump-month],#btn-tx-prev-page,#btn-tx-next-page),body #tx-table-body button{
+  min-height:32px!important;padding:4px 10px!important;line-height:20px;font-size:14px!important;border-radius:7px
+ }
+ body [data-jump-month],body #tx-table-body button{min-width:50px}
+ body #tx-table-body td:last-child{white-space:nowrap}
+ body .categoryControls,body header div:has(>.month-navigation){gap:8px}
+ body #tx-filters{gap:8px}
+ body section[aria-label]>div:first-child.border-b{padding:14px 16px}
+ body section[aria-label="빠른 지출 입력"]{padding:14px 16px}
+ body section[aria-label]>div:first-child h2{line-height:26px}
+ body section[aria-label]>div:first-child p{line-height:21px;margin-top:3px}
+ body section table thead th{height:40px;padding-block:8px;line-height:22px;font-size:14px!important;vertical-align:middle}
+ body :is(#category-table-body,#tx-table-body,#monthly-comparison-body,#plan-breakdown-tbody)>tr>td{height:48px;padding-block:7px;line-height:22px;vertical-align:middle}
+ body #category-table-body input{height:33px;min-height:33px;padding-block:4px}
+ body #kpi-grid>div{padding:12px 14px;display:flex;flex-direction:column}
+ body #kpi-grid>div> :first-child{min-height:30px}
+ body #kpi-grid>div>.text-lg{margin-top:auto;line-height:32px}
+ body #kpi-grid>div> :last-child{min-height:21px;margin-top:4px}
+ body #kpi-grid .metric-label{font-weight:600}
+ body #kpi-grid .metric-info{font-weight:400}
+ body .ledger-tool :is(button:not(.grab),select),body #common-confirm button,body #edit-form button:not([data-calc-op],[data-calc-num],[data-calc-act]){
+  min-height:36px;line-height:20px;font-size:14px!important;padding:6px 11px;border-radius:8px
+ }
+ body #edit-form :is(input:not([type=checkbox]),select){min-height:38px}
+ body #sheet-settings-panel button{min-height:36px;line-height:20px;font-size:14px!important}
+ body #budget-settings-menu :is(button,label){font-size:14px!important;min-height:36px;line-height:20px;padding:8px 12px}
+ body #budget-settings-menu label input[type=file]{min-height:0}
+}
+@media(max-width:767px){
+ #category-chart-body .bars{justify-content:flex-start;min-width:0}
+ #category-chart-body .bars article{width:clamp(68px,19vw,78px);flex:none;font-size:12px;word-break:keep-all;overflow-wrap:anywhere}
+ #category-chart-body .bars article>div:nth-child(2){padding:6px 1px 2px;line-height:17px}
+ #category-chart-body .bars .column i{width:40%;border-radius:5px 5px 0 0}
+ #category-chart-body .bars .column strong{font-size:11px;line-height:15px}
+ #category-chart-body .bars small{font-size:11px;line-height:16px}
+ #category-chart-body .plot{scroll-snap-type:x proximity}
+ #category-chart-body article{scroll-snap-align:start}
+ #category-chart-body .bars .column{background:none;border-bottom:1px solid #e6dfe8}
+ body #category-chart-wrapper>div:first-child{gap:4px}
+ body #category-chart-wrapper>div:first-child>span:last-child{font-size:11px}
+ body #tx-table-body button{padding-inline:10px}
+ body #expense-form .calcOpen{white-space:nowrap;min-width:58px}
+ body #btn-view-budget-table,body #btn-view-budget-chart{min-height:36px;white-space:nowrap}
+ body #copy-budget,body #btn-toggle-category-table{min-height:42px;padding-inline:10px}
+}
+#category-chart-body .bars{padding-top:var(--top-room,30px)}
+#category-chart-body .bars .column strong{z-index:2;line-height:1.35;max-width:100%;background:white;border-radius:6px;padding:1px 2px 4px;overflow-wrap:anywhere}
+#category-chart-body .bars .column .excess{display:block;font-size:12px;line-height:1.35;background:#ffe9ec;color:#a52239;border-radius:6px;margin-top:3px;padding:3px 5px}
+#category-chart-body .bars article{width:max(var(--bar-min,0px),120px)}
+#category-chart-body .bars .column i{max-width:52px}
+@media(max-width:767px){
+ #category-chart-body .bars article{width:max(var(--bar-min,0px),clamp(68px,19vw,78px))}
+ #category-chart-body .bars .column .excess{font-size:11px;padding:2px 3px}
+ #category-chart-body .bars .column i{max-width:31px}
+}
+#monthly-comparison-cards .font-medium{font-weight:700}
+@media(max-width:420px){
+ section[aria-label="빠른 지출 입력"]>div:has(>.quick-amt){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+ section[aria-label="빠른 지출 입력"]>div:has(>.quick-amt)>span{grid-column:1/-1}
+ body section[aria-label="빠른 지출 입력"] .quick-amt{padding-inline:2px;min-height:38px!important;border-radius:7px;font-size:12px}
+}
+@media(max-width:767px){
+ #category-chart-body .bars .column i{width:clamp(27px,7.6vw,31px)}
+ #category-chart-body .bars .column .excess{white-space:nowrap}
+}
+/* Single regular Korean face. Apply optical stroke only to body text. */
+:root { --body-ink: .11px; }
+body,body :is(input,textarea,select,button,option) {
+  -webkit-text-stroke-width:var(--body-ink);
+}
+body :is(button.font-medium,#btn-copy-apps-script,#btn-copy-bookmark-url,#tx-table-body td:nth-child(3) ) {
+  font-weight:500;
+}
+body :is(h1,h2,h3,h4,strong,b,th,.font-bold,.font-semibold,.font-extrabold,.type-status,
+  button[type=submit],button[aria-pressed=true],#month-select,.data-menu-heading,#setup-result,
+  #organizer-list summary,.group-line,.plan-desktop-total,.plan-mobile-total,
+  #category-table-body td:nth-child(4),#tx-table-body td:nth-child(4),#monthly-comparison-body td:nth-child(4),
+  #monthly-comparison-cards .font-medium,#category-chart-wrapper>div:first-child>span:first-child,
+  #kpi-grid .metric-label,#common-confirm-ok,#apply-budget,#exp-eval,#btn-save-sheet-config,.excess) {
+  -webkit-text-stroke-width:0;
+}
+body :is(.metric-info,.metric-symbol,.grab,svg,.month-step span){-webkit-text-stroke-width:0}
+#btn-save-sheet-config{font-weight:700}
+@media(max-width:767px){
+ #tx-table-body tr:not(:has(.tx-empty)) td:nth-child(5){display:flex;align-items:center;gap:4px;margin-block:-5px}
+ body #tx-table-body button:is([data-edit-tx],[data-del-tx]){
+   position:relative;isolation:isolate;display:grid;place-items:center;
+   width:44px;height:44px;min-height:44px;padding:0;border:0;
+   font-size:12px;line-height:16px;background:transparent
+ }
+ #tx-table-body :is([data-edit-tx],[data-del-tx])::before{
+   content:"";position:absolute;inset:8px 2px;background:#f4effa;border-radius:7px;z-index:-1
+ }
+ #tx-table-body [data-del-tx]::before{background:#fff2f5}
+ #tx-table-body button:active::before{filter:brightness(.95)}
+ :root{--field-size:14px;--field-height:36px;--caption-size:12px;--action-height:32px}
+ body :is(#expense-form,#tx-filters,#category-table-body,#edit-form,#category-inline-bar) :is(input:not([type=checkbox],[type=hidden],.date-input-overlay),select,.expense-date-shell,.date-filter-shell),
+ body #expense-form :is(.calcOpen,button[type=submit]),body #compare-category-select{
+   box-sizing:border-box;height:var(--field-height)!important;min-height:var(--field-height)!important;
+   padding-block:0;border-radius:8px;font-size:var(--field-size)!important;line-height:20px
+ }
+ #expense-form :is(#exp-date-visible-value,#exp-date),#tx-filters .date-filter-shell span{
+   font-size:var(--field-size);line-height:20px;font-weight:400
+ }
+ #expense-form :is(#exp-category,#exp-note,#exp-amount){padding-left:10px}
+ #expense-form .expense-date-shell>div{padding-inline:10px}
+ body #expense-form :is(label,.noteLine label.savecheck),section[aria-label="빠른 지출 입력"]>div:has(>.quick-amt)>span{font-size:var(--caption-size);line-height:16px}
+ body #expense-form .noteLine{min-height:16px!important}
+ body #expense-form{gap:8px}
+ body #expense-form :is(.calcOpen,button[type=submit]){font-size:13px!important;line-height:18px}
+ body #expense-form .calcOpen{min-width:52px}
+ body .categoryControls button:is(#organize,#btn-add-category,#btn-rename-category,#btn-delete-category),
+ body section[aria-label="빠른 지출 입력"] button.quick-amt,
+ body :is(#tx-filter-toggle,#btn-clear-filters,#btn-sort-date){
+   font-size:var(--caption-size);min-height:var(--action-height)!important;height:var(--action-height);
+   line-height:16px;padding:0 7px;border-radius:7px
+ }
+ body section[aria-label="빠른 지출 입력"]{padding:12px 14px}
+ body section[aria-label="빠른 지출 입력"]>*+*{margin-top:8px}
+ @supports (-webkit-touch-callout:none){
+   body :is(#expense-form,#tx-filters,#category-table-body,#edit-form,#category-inline-bar) :is(input:not([type=checkbox],[type=hidden]),select):focus,body #compare-category-select:focus{font-size:16px!important}
+ }
+}
 </style>
 </head>
 <body class="min-h-screen bg-[#f7f8fa] text-[#111827] font-normal antialiased">
@@ -516,6 +897,61 @@ html[data-demo] :is(#budget-settings-wrap,.save-details,#sheet-settings-panel,#b
 
   <!-- 메인 래퍼 -->
   <div class="max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4 sm:space-y-5">
+    <aside id="first-visit" class="start-card" hidden aria-labelledby="start-title">
+      <div class="start-row"><h2 id="start-title">가계부를 어떻게 시작할까요?</h2><button id="welcome-close" aria-label="시작 화면 닫기">닫기</button></div>
+      <div class="start-options">
+        <button id="welcome-sheet"><strong>구글 시트 연결</strong><span>같은 시트를 연결하고 저장이 끝나면 다른 기기에서 새로고침하세요.</span></button>
+        <button id="welcome-demo"><strong>예시 가계부 체험</strong><span>예시로 연습해 보세요. 체험을 끝내면 변경 내용이 사라져요.</span></button>
+        <button id="welcome-local"><strong>이 브라우저에서 시작</strong><span>이 브라우저에만 저장돼요. 브라우저 데이터를 지우면 기록이 사라질 수 있어요.</span></button>
+      </div>
+      <button id="welcome-hide">다시 보지 않기</button>
+    </aside>
+    <dialog id="connect-guide" class="ledger-tool start-card" aria-labelledby="connect-title">
+      <div class="start-row"><h2 id="connect-title">구글 시트 연결</h2><button id="guide-close">닫기</button></div>
+      <progress id="setup-progress" max="5" value="1" aria-label="연결 단계"></progress>
+      <section>
+        <h3>1 / 5　개인용 시트 만들기</h3>
+        <p>본인 Google 계정에 새 스프레드시트를 만드세요. 다른 사람과 공유하지 마세요.</p>
+        <a href="https://sheets.new/" target="_blank" rel="noopener noreferrer">새 시트 열기 ↗</a>
+        <p>이미 내 웹 앱을 배포했다면 다른 기기에서도 같은 주소를 사용하세요.</p>
+        <button id="skip-deploy">배포한 웹 앱 주소가 있어요</button>
+      </section>
+      <section hidden>
+        <h3>2 / 5　시트 주소 확인</h3>
+        <label for="setup-sheet">스프레드시트 주소 또는 ID</label>
+        <input id="setup-sheet" type="text" autocomplete="off" spellcheck="false" placeholder="https://docs.google.com/spreadsheets/d/…">
+        <p>주소에서 시트 ID를 찾아 코드에 넣어요. 이 단계에서는 시트 내용이나 소유자를 확인하지 않아요.</p>
+      </section>
+      <section hidden>
+        <h3>3 / 5　Apps Script에 코드 붙여넣기</h3>
+        <p>새 시트에서 확장 프로그램 → Apps Script를 열고, 새 프로젝트의 기본 코드를 아래 코드로 바꾼 뒤 저장하세요. 기존 프로젝트의 코드는 지우지 마세요. </p>
+        <textarea id="setup-code" readonly rows="5" aria-label="시트 ID가 적용된 코드"></textarea>
+        <button id="setup-copy">코드 복사</button>
+        <p>기본 방식은 가계부 전체를 5만 자까지 저장해요. 두 기기에서 동시에 수정하면 변경 내용이 덮어써질 수 있어요.</p>
+      </section>
+      <section hidden>
+        <h3>4 / 5　웹 앱 배포</h3>
+        <p>Apps Script에서 배포 → 새 배포 → 유형 선택 → 웹 앱을 선택하세요. 실행 계정과 요청 권한을 확인하고 본인이 만든 코드에만 권한을 허용하세요.</p>
+        <p>이 앱은 Google 로그인 없이 웹 앱에 요청해요. 접근 권한을 ‘모든 사용자’로 열면 주소를 아는 누구나 가계부를 읽고 바꿀 수 있어요. 이 위험을 원하지 않으면 닫고 브라우저 저장을 사용하세요.</p>
+        <p>배포를 마쳤다면 끝이 /exec인 웹 앱 URL을 복사하세요. 주소와 전용 접속 링크는 공유하지 마세요.</p>
+      </section>
+      <section hidden>
+        <h3>5 / 5　연결 확인</h3>
+        <label for="setup-url">내 Apps Script 웹 앱 URL</label>
+        <input id="setup-url" type="url" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec">
+        <p>본인이 만든 주소만 입력하세요. 연결 테스트는 읽기만 하며 소유권을 확인하지 않아요. 링크를 다른 사람에게 보내지 마세요.</p>
+        <button id="setup-test">연결 테스트</button>
+        <label class="tool-row"><input type="checkbox" id="setup-auto">변경 사항을 시트에 자동 저장</label>
+        <p>꺼도 앱을 열 때 시트를 확인해요. 다른 기기에서 이어 쓰기 전에는 ‘데이터 관리 → 지금 시트에 저장’을 누르세요.</p>
+      </section>
+      <p role="status" id="setup-result"></p>
+      <div class="start-row"><button id="setup-back">이전</button><button id="setup-next">다음</button></div>
+    </dialog>
+    <aside id="user-tour" class="start-card" hidden aria-label="가계부 사용법">
+      <div class="start-row"><h2 id="tour-title"></h2><button id="tour-close">닫기</button></div>
+      <p id="tour-text" aria-live="polite"></p>
+      <div class="start-row"><button id="tour-hide">다시 보지 않기</button><button id="tour-skip">건너뛰기</button><button id="tour-back">이전</button><button id="tour-next">다음</button></div>
+    </aside>
     <!-- 상단 헤더: 월 관리, 시트 동기화, JSON/CSV 백업, 예시/초기화 -->
     <header class="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-4 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
       <div class="flex flex-wrap items-center gap-2.5 sm:gap-3 min-w-0">
@@ -526,20 +962,20 @@ html[data-demo] :is(#budget-settings-wrap,.save-details,#sheet-settings-panel,#b
               브라우저 저장됨
             </span>
             <span id="sheet-saved-time-badge" class="hidden items-center text-xs font-normal px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 tabular-nums">
-              시트 저장 시각: 기록 없음
+              시트 기록 시각 · 기록 없음
             </span>
           </div>
-          <details class="save-details"><summary>저장 상세 정보</summary><p id="browser-save-detail"></p><div id="sheet-capacity" hidden>
+          <details class="save-details"><summary>저장 상태 자세히 보기</summary><p id="browser-save-detail"></p><div id="sheet-capacity" hidden>
               <p id="capacity-label"></p>
               <progress id="capacity-bar" aria-labelledby="capacity-label" max="50000" value="0" style="width:100%;accent-color:#9981B8"></progress>
-            </div><p id="save-detail-time"></p><p id="sheet-subtitle" class="text-xs text-slate-500 mt-0.5">브라우저 저장 중</p></details><button type="button" id="btn-resume-recovery" hidden class="text-xs border rounded-lg px-2 py-1" style="background:#FFF9E9;color:#9B751F;border-color:#F5D780">자동 저장 다시 시작</button><button type="button" id="btn-sync-retry" hidden class="text-xs border border-slate-300 rounded-lg px-2 py-1">다시 시도</button>
+            </div><p id="save-detail-time"></p><p id="sheet-subtitle" class="text-xs text-slate-500 mt-0.5">브라우저 저장 중</p></details><button type="button" id="btn-resume-recovery" hidden class="text-xs border rounded-lg px-2 py-1" style="background:#FFF9E9;color:#9B751F;border-color:#F5D780">복원 후 저장 방향 선택</button><button type="button" id="btn-sync-retry" hidden class="text-xs border border-slate-300 rounded-lg px-2 py-1">다시 시도</button>
         </div>
 
-        <!-- 관리 월 선택 및 생성/초기화/삭제 -->
+        <!-- 월 선택 및 생성/초기화/삭제 -->
         <div class="relative flex flex-wrap items-center gap-1.5 ml-auto lg:ml-4 min-w-0 max-w-full">
-          <div class="month-navigation" role="group" aria-label="관리 월 이동">
+          <div class="month-navigation" role="group" aria-label="이전 달과 다음 달로 이동">
             <button type="button" id="month-prev" class="month-step" aria-label="이전 달"><span aria-hidden="true">‹</span> 이전 달</button>
-            <select id="month-select" aria-label="관리 월 직접 선택"></select>
+            <select id="month-select" aria-label="장부를 볼 달 선택"></select>
             <button type="button" id="month-next" class="month-step" aria-label="다음 달">다음 달 <span aria-hidden="true">›</span></button>
           </div>
 
@@ -560,7 +996,7 @@ html[data-demo] :is(#budget-settings-wrap,.save-details,#sheet-settings-panel,#b
           </div>
 
           <button type="button" id="btn-reset-month" class="text-xs font-normal text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg px-2.5 py-1.5 transition cursor-pointer whitespace-nowrap">
-            현재 월 초기화
+            지출 초기화
           </button>
           <button type="button" id="btn-delete-month" class="text-xs font-normal text-[#b91c1c] hover:text-red-900 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg px-2.5 py-1.5 transition cursor-pointer whitespace-nowrap">
             현재 월 삭제
@@ -589,7 +1025,8 @@ html[data-demo] :is(#budget-settings-wrap,.save-details,#sheet-settings-panel,#b
           <input type="file" id="file-import" accept=".json" class="hidden" />
         </label>
         <label class="text-xs border rounded-lg px-2.5 py-1.5 cursor-pointer">지출 내역 가져오기 (CSV)<input type="file" id="file-import-csv" accept=".csv" class="hidden"></label><div class="data-menu-heading">기타 관리</div>
-        <button type="button" id="btn-load-sample" class="text-xs border rounded-lg px-2.5 py-1.5">예시 데이터 체험</button>
+        <button type="button" id="start-help" class="text-xs border rounded-lg px-2.5 py-1.5">가계부 사용법</button>
+        <button type="button" id="btn-load-sample" class="text-xs border rounded-lg px-2.5 py-1.5">예시 가계부 체험</button>
         <button type="button" id="btn-clear-all-data" class="text-xs font-normal text-[#b91c1c] hover:text-red-900 bg-white hover:bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5 transition cursor-pointer">
           전체 초기화
         </button>
@@ -602,11 +1039,11 @@ html[data-demo] :is(#budget-settings-wrap,.save-details,#sheet-settings-panel,#b
     </aside>
 
     <dialog id="recovery-dialog" style="width:min(92vw,480px);max-height:85vh;overflow:auto;border:1px solid #eae5e4;border-radius:16px;padding:20px;background:white;color:#514b55">
-      <h2 class="font-semibold">가계부 저장 기록</h2>
-      <p class="text-xs my-2">과거 가계부로 돌아갈 수 있도록 이 브라우저에 최대 10개, 30일간 저장합니다. 브라우저 데이터를 삭제하면 사라질 수 있으므로 중요한 기록은 파일로도 저장해 주세요.</p>
+      <h2 class="font-semibold">이 브라우저의 백업 기록</h2>
+      <p class="text-xs my-2">최근 30일 동안 만든 백업을 최대 10개까지 보관해요. 브라우저 데이터를 지우면 백업도 사라질 수 있어요. 중요한 기록은 파일로도 저장하세요.</p>
       <div id="recovery-list" class="space-y-2 text-xs"></div>
       <p id="recovery-status" role="status" class="text-xs my-2"></p>
-      <div class="flex gap-2 mt-3"><button id="recovery-create" class="rounded-lg px-3 py-2 text-xs" style="background:#c6b3df">현재 상태 저장하기</button><button id="recovery-close" class="border rounded-lg px-3 py-2 text-xs">닫기</button></div>
+      <div class="flex gap-2 mt-3"><button id="recovery-create" class="rounded-lg px-3 py-2 text-xs" style="background:#c6b3df">이 브라우저에 백업하기</button><button id="recovery-close" class="border rounded-lg px-3 py-2 text-xs">닫기</button></div>
     </dialog>
 
     <!-- 사용자별 구글 시트 웹 앱 연결 설정 패널 (디폴트 접힘) -->
@@ -614,7 +1051,7 @@ html[data-demo] :is(#budget-settings-wrap,.save-details,#sheet-settings-panel,#b
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
         <div>
           <h2 class="text-sm sm:text-base font-semibold text-slate-900">구글 시트 연결</h2>
-          <p class="text-xs text-slate-500 mt-0.5">구글 시트에 저장하면 다른 기기에서도 가계부를 불러올 수 있습니다.</p>
+          <p class="text-xs text-slate-500 mt-0.5">각 기기에 같은 웹 앱 주소를 연결하세요. 시트 저장이 끝나면 다른 기기에서 새로고침하세요.</p>
         </div>
         <div class="flex items-center gap-2">
           <span id="sheet-sync-status" class="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 tabular-nums">연결 안 됨</span>
@@ -626,6 +1063,7 @@ html[data-demo] :is(#budget-settings-wrap,.save-details,#sheet-settings-panel,#b
 
       <!-- URL 입력 및 실행 버튼 -->
       <div class="space-y-2">
+        <button type="button" id="guide-launch" class="tool-trigger">처음부터 단계별로 연결하기</button>
         <label for="sheet-webapp-url" class="block text-xs font-medium text-slate-700">내 Apps Script 웹 앱 URL (<code class="type-caption text-[11px] text-slate-500 font-mono">.../exec</code>)</label>
         <div class="flex flex-col lg:flex-row gap-2">
           <input
@@ -651,46 +1089,56 @@ html[data-demo] :is(#budget-settings-wrap,.save-details,#sheet-settings-panel,#b
         </p>
       </div>
 
+      <div class="flex flex-wrap items-center gap-2">
+        <p class="flex-1 text-xs text-slate-600">웹 앱 주소와 전용 접속 링크는 비공개로 보관하세요. 권한 설정에 따라 링크를 가진 사람이 기록을 읽거나 변경할 수 있어요.</p>
+        <button id="disconnect-sheet" type="button" hidden class="rounded-lg border border-slate-300 px-3 py-2 text-xs text-rose-800">연결 해제</button>
+      </div>
       <p id="sheet-test-result" class="text-xs" role="status"></p>
       <!-- 3단계 간편 초기 설정 가이드 -->
       <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 sm:p-4 space-y-3 text-xs text-slate-700 leading-relaxed">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <div class="font-semibold text-slate-900 text-xs sm:text-sm">내 구글 시트 연결 방법 (3단계 · 약 3분)</div>
-            <p class="type-help text-xs text-slate-500 mt-0.5">내 스프레드시트와 연동하여, 데이터를 자동으로 동기화합니다.</p>
+            <div class="font-semibold text-slate-900 text-xs sm:text-sm">기본 방식 연결 요약</div>
+            <p class="type-help text-xs text-slate-500 mt-0.5">기본 방식은 5만 자까지 저장해요. 자동 저장은 기기마다 설정하세요.</p>
           </div>
           <button type="button" id="btn-copy-apps-script" class="text-xs font-medium text-slate-800 hover:text-slate-950 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg px-3 py-1.5 shadow-2xs transition cursor-pointer shrink-0">
             📋 Apps Script 코드 복사
           </button>
         </div>
 
+        <details class="rounded-xl bg-white border border-slate-200 p-3">
+          <summary class="cursor-pointer font-semibold">분할 저장 시험판 · 5만 자 초과 지원</summary>
+          <p class="my-2">별도 테스트 시트에서만 사용하세요. 새 Apps Script 프로젝트에 분할 저장용 코드를 붙여넣고 시트 ID를 입력하세요. initializeBudget을 한 번 실행한 뒤 웹 앱으로 배포하고 ‘연결 테스트’에서 분할 저장 표시를 확인하세요.</p>
+          <p>기존 A1은 읽기만 하고 새 기록은 BudgetTrackerChunks 탭에 나눠 저장해요. 기존 배포와 함께 쓰지 마세요. 전환 전 모든 기기에서 파일로 백업하고 웹 앱 주소는 비공개로 보관하세요.</p>
+          <button type="button" id="copy-chunks" class="mt-2 bg-slate-100 rounded-lg p-3">분할 저장용 코드 복사</button>
+        </details>
         <ol class="space-y-2.5 list-none">
           <li class="flex items-start gap-2.5">
             <span class="shrink-0 w-5 h-5 rounded-full bg-blue-100 text-[#2563eb] font-semibold text-[11px] flex items-center justify-center mt-0.5">1</span>
             <div class="space-y-0.5 min-w-0">
-              <div class="font-semibold text-slate-900">구글 스프레드시트 생성 &amp; 시트 ID 복사</div>
+              <div class="font-semibold text-slate-900">새 스프레드시트에서 ID 복사</div>
               <div>
                 새 구글 스프레드시트를 만든 뒤 주소창의
                 <code class="bg-white px-1.5 py-0.5 rounded border border-slate-200 font-mono text-[11px] break-all">docs.google.com/spreadsheets/d/<strong>[시트_ID]</strong>/edit</code>
-                에서 <code class="bg-white px-1.5 py-0.5 rounded border border-slate-200 font-mono text-[11px]">/d/</code> 와 <code class="bg-white px-1.5 py-0.5 rounded border border-slate-200 font-mono text-[11px]">/edit</code> 사이의 ID를 복사합니다.
+                에서 <code class="bg-white px-1.5 py-0.5 rounded border border-slate-200 font-mono text-[11px]">/d/</code> 와 <code class="bg-white px-1.5 py-0.5 rounded border border-slate-200 font-mono text-[11px]">/edit</code> 사이의 ID를 복사하세요.
               </div>
             </div>
           </li>
           <li class="flex items-start gap-2.5">
             <span class="shrink-0 w-5 h-5 rounded-full bg-blue-100 text-[#2563eb] font-semibold text-[11px] flex items-center justify-center mt-0.5">2</span>
             <div class="space-y-0.5 min-w-0">
-              <div class="font-semibold text-slate-900">Apps Script 코드 붙여넣기 &amp; 시트 ID 입력</div>
+              <div class="font-semibold text-slate-900">새 프로젝트에 코드와 시트 ID 입력</div>
               <div>
-                시트 메뉴 <strong>[확장 프로그램] &gt; [Apps Script]</strong>에서 기존 코드를 지우고 위 <strong>[Apps Script 코드 복사]</strong>로 복사한 코드를 붙여넣습니다. 첫 줄 <code class="bg-white px-1.5 py-0.5 rounded border border-slate-200 font-mono text-[11px]">여기에_내_스프레드시트_ID_입력</code>을 내 ID로 바꾼 뒤 저장(<kbd class="bg-white px-1.5 py-0.5 rounded border border-slate-200 text-[11px] font-mono">Ctrl+S</kbd> / <kbd class="bg-white px-1.5 py-0.5 rounded border border-slate-200 text-[11px] font-mono">Cmd+S</kbd>)합니다.
+                시트 메뉴 <strong>[확장 프로그램] &gt; [Apps Script]</strong>에서 새 프로젝트를 여세요. 기존 프로젝트의 코드는 지우지 마세요. <strong>[Apps Script 코드 복사]</strong>로 복사한 코드를 새 프로젝트에 붙여넣고 <code class="bg-white px-1.5 py-0.5 rounded border border-slate-200 font-mono text-[11px]">여기에_내_스프레드시트_ID_입력</code>을 시트 ID로 바꾼 뒤 저장하세요(<kbd class="bg-white px-1.5 py-0.5 rounded border border-slate-200 text-[11px] font-mono">Ctrl+S</kbd> / <kbd class="bg-white px-1.5 py-0.5 rounded border border-slate-200 text-[11px] font-mono">Cmd+S</kbd>).
               </div>
             </div>
           </li>
           <li class="flex items-start gap-2.5">
             <span class="shrink-0 w-5 h-5 rounded-full bg-emerald-100 text-[#15803d] font-semibold text-[11px] flex items-center justify-center mt-0.5">3</span>
             <div class="space-y-0.5 min-w-0">
-              <div class="font-semibold text-slate-900">웹 앱 배포 &amp; URL 저장</div>
+              <div class="font-semibold text-slate-900">웹 앱 배포와 연결 확인</div>
               <div>
-                우측 상단 <strong>[배포] &gt; [새 배포]</strong> &gt; <strong>웹 앱</strong> 선택 → <strong>액세스 권한: 모든 사용자</strong>로 배포하고(최초 1회 Google 권한 승인), 생성된 <code class="bg-white px-1.5 py-0.5 rounded border border-slate-200 font-mono text-[11px]">.../exec</code> 주소를 위 입력칸에 넣고 <strong>[연결 저장]</strong> → <strong>[연결 테스트]</strong>를 누릅니다.
+                <strong>배포 → 새 배포 → 웹 앱</strong>에서 권한을 확인하세요. ‘모든 사용자’로 허용하면 주소를 아는 누구나 장부를 읽고 바꿀 수 있어요. 이 위험을 감수할 때만 배포하세요. 배포 후 <code class="bg-white px-1.5 py-0.5 rounded border border-slate-200 font-mono text-[11px]">.../exec</code>로 끝나는 웹 앱 주소를 입력하고 <strong>연결 테스트</strong> 후 <strong>연결 저장</strong>을 누르세요.
               </div>
             </div>
           </li>
@@ -701,10 +1149,10 @@ html[data-demo] :is(#budget-settings-wrap,.save-details,#sheet-settings-panel,#b
       <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100">
         <label class="inline-flex items-center gap-2 text-xs font-normal text-slate-700 cursor-pointer select-none">
           <input type="checkbox" id="sheet-auto-sync" aria-describedby="sheet-auto-help" class="rounded border-slate-300 text-[#2563eb] focus:ring-[#2563eb] cursor-pointer" />
-          <span>내역·예산 변경 시 내 구글 시트에 자동 저장</span>
+          <span>변경 사항을 구글 시트에 자동 저장</span>
         </label>
-        <p id="sheet-auto-help" class="type-help text-xs text-slate-500">PC와 모바일에서 이어 쓰려면 양쪽에서 자동 저장을 켜세요. 꺼도 접속할 때 시트는 확인하며, 새로 작성한 내역은 이 기기에만 저장돼요.</p>
-        <span id="sheet-last-synced-at" class="text-xs text-slate-400 tabular-nums">마지막 동기화 시각: 기록 없음</span>
+        <p id="sheet-auto-help" class="type-help text-xs text-slate-500">꺼도 앱을 열 때 시트에서 불러올 수 있어요. 이 브라우저에서 바꾼 내용은 ‘데이터 관리 → 지금 시트에 저장’을 눌러야 다른 기기에서도 볼 수 있어요.</p>
+        <span id="sheet-last-synced-at" class="text-xs text-slate-400 tabular-nums">최근 시트 기록 시각 · 기록 없음</span>
       </div>
     </section>
 
@@ -718,16 +1166,16 @@ html[data-demo] :is(#budget-settings-wrap,.save-details,#sheet-settings-panel,#b
 
       <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm min-w-0">
         <div class="flex items-center justify-between gap-2">
-          <span class="metric-label text-xs font-normal text-slate-500">총 지출<span class="metric-info" tabindex="0" role="button" aria-label="적금을 포함해 선택한 월에 기록한 모든 지출입니다. 적금 표시 또는 메모에 적금이 포함된 내역은 적금을 제외한 지출에서 빠집니다." aria-expanded="false">ⓘ<span class="metric-tip" role="tooltip">적금을 포함해 선택한 월에 기록한 모든 지출입니다. 적금 표시 또는 메모에 적금이 포함된 내역은 적금을 제외한 지출에서 빠집니다.</span></span></span>
+          <span class="metric-label text-xs font-normal text-slate-500">총 지출<span class="metric-info" tabindex="0" role="button" aria-label="적금을 포함해 선택한 월에 기록한 모든 지출입니다. 적금 표시 또는 메모에 적금이 포함된 내역은 저축 제외 지출에서 빠집니다." aria-expanded="false">ⓘ<span class="metric-tip" role="tooltip">적금을 포함해 선택한 월에 기록한 모든 지출입니다. 적금 표시 또는 메모에 적금이 포함된 내역은 저축 제외 지출에서 빠집니다.</span></span></span>
           <span id="kpi-spent-rate" class="text-xs font-normal text-slate-600 tabular-nums">0.0% 사용</span>
         </div>
         <div id="kpi-total-spent" class="text-lg sm:text-xl font-bold text-slate-900 tabular-nums mt-1">₩0</div>
-        <div id="kpi-pure-spent" class="text-xs text-slate-500 tabular-nums mt-1">적금을 제외한 지출: ₩0</div>
+        <div id="kpi-pure-spent" class="text-xs text-slate-500 tabular-nums mt-1">저축 제외 지출: ₩0</div>
       </div>
 
       <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm min-w-0">
         <div class="flex items-center justify-between gap-2">
-          <span class="metric-label text-xs font-normal text-slate-500">잔여 예산<span class="metric-info" tabindex="0" role="button" aria-label="총 예산에서 총 지출을 뺀 금액입니다. 음수는 예산 초과를 뜻합니다." aria-expanded="false">ⓘ<span class="metric-tip" role="tooltip">총 예산에서 총 지출을 뺀 금액입니다. 음수는 예산 초과를 뜻합니다.</span></span></span>
+          <span class="metric-label text-xs font-normal text-slate-500">잔여 예산<span class="metric-info" tabindex="0" role="button" aria-label="총 예산에서 총 지출을 뺀 금액이에요. 마이너스면 예산을 초과한 거예요." aria-expanded="false">ⓘ<span class="metric-tip" role="tooltip">총 예산에서 총 지출을 뺀 금액이에요. 마이너스면 예산을 초과한 거예요.</span></span></span>
           <span id="kpi-remain-rate" class="text-xs font-normal text-[#2563eb] tabular-nums">남은 비율 0.0%</span>
         </div>
         <div id="kpi-remaining-budget" class="text-lg sm:text-xl font-bold text-[#2563eb] tabular-nums mt-1">₩0</div>
@@ -736,7 +1184,7 @@ html[data-demo] :is(#budget-settings-wrap,.save-details,#sheet-settings-panel,#b
 
       <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm min-w-0">
         <div class="flex items-center justify-between gap-2">
-          <label for="input-days-remaining" class="metric-label text-xs font-normal text-slate-500">일평균 여유액<span class="metric-info" tabindex="0" role="button" aria-label="잔여 예산을 남은 일수로 나눈 값입니다. 남은 일수가 0이면 표시하지 않습니다." aria-expanded="false">ⓘ<span class="metric-tip" role="tooltip">잔여 예산을 남은 일수로 나눈 값입니다. 남은 일수가 0이면 표시하지 않습니다.</span></span></label>
+          <label for="input-days-remaining" class="metric-label text-xs font-normal text-slate-500">일평균 여유액<span class="metric-info" tabindex="0" role="button" aria-label="남은 예산을 남은 일수로 나눈 금액이에요. 남은 날이 없으면 표시하지 않아요." aria-expanded="false">ⓘ<span class="metric-tip" role="tooltip">남은 예산을 남은 일수로 나눈 금액이에요. 남은 날이 없으면 표시하지 않아요.</span></span></label>
           <div class="flex items-center gap-1 text-xs text-slate-600 shrink-0">
             <span>남은</span>
             <input type="number" id="input-days-remaining" min="0" max="31" value="1" class="w-12 min-w-0 max-w-full text-right font-normal tabular-nums bg-slate-50 border border-slate-300 rounded px-1.5 py-0.5 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
@@ -753,7 +1201,7 @@ html[data-demo] :is(#budget-settings-wrap,.save-details,#sheet-settings-panel,#b
       <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="text-sm sm:text-base font-semibold text-slate-900">항목별 예산 현황</h2>
-          <p class="text-xs text-slate-500 mt-0.5">예산 금액을 직접 수정하면 총 예산, 잔여 예산, 일평균 여유액이 즉시 재계산됩니다.</p>
+          <p class="text-xs text-slate-500 mt-0.5">표에서 예산을 바꾸면 남은 예산과 일평균 여유액이 다시 계산돼요.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <button type="button" class="tool-trigger" id="copy-budget">예산 가져오기</button>
@@ -762,7 +1210,7 @@ html[data-demo] :is(#budget-settings-wrap,.save-details,#sheet-settings-panel,#b
               표로 보기
             </button>
             <button type="button" id="btn-view-budget-chart" class="text-xs font-normal px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition cursor-pointer">
-              그래프로 보기
+              세로 그래프
             </button>
           </div>
           <span id="category-table-summary" class="text-xs font-normal text-slate-600 tabular-nums">0개 항목</span>
@@ -796,17 +1244,9 @@ html[data-demo] :is(#budget-settings-wrap,.save-details,#sheet-settings-panel,#b
       <div id="category-chart-wrapper" class="hidden p-4 space-y-3 bg-white">
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
           <span>항목별 예산 사용률</span>
-          <div class="flex flex-wrap items-center gap-2.5">
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#FF9FB2]"></span>[구독]</span>
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#FFD166]"></span>[필수]</span>
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#83D6A5]"></span>[취미]</span>
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#8FB8FF]"></span>[생활비]</span>
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#B0B8C4]"></span>[기타 지출]</span>
-          </div>
+          <span class="font-normal">점선은 예산 100%, 빨간색은 초과분</span>
         </div>
-        <div class="overflow-x-auto pb-1">
-          <div id="category-chart-body" class="min-w-max grid gap-3.5 items-end pt-2 px-3 pb-2 border-b border-slate-200 bg-slate-50/40 rounded-t-lg"></div>
-        </div>
+        <div id="category-chart-body" class="custom"></div>
       </div>
     </section>
 
@@ -815,7 +1255,7 @@ html[data-demo] :is(#budget-settings-wrap,.save-details,#sheet-settings-panel,#b
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 class="text-sm sm:text-base font-semibold text-slate-900">빠른 지출 입력</h2>
         <div class="flex flex-wrap items-center gap-1.5">
-          <button type="button" class="tool-trigger" id="organize">순서·보관</button>
+          <button type="button" class="tool-trigger" id="organize">카테고리 관리</button>
           <button type="button" id="btn-add-category" class="text-xs font-normal text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200/80 border border-slate-300 rounded-lg px-2.5 py-1 transition cursor-pointer">
             + 카테고리 추가
           </button>
@@ -877,7 +1317,7 @@ html[data-demo] :is(#budget-settings-wrap,.save-details,#sheet-settings-panel,#b
           </button>
         </div>
       </form>
-      <div class="flex flex-wrap gap-2 items-center"><label class="text-xs text-slate-600">지출 구분 <select id="exp-savings" class="calc-field"><option value="auto">자동 · 내역에 적금 포함</option><option value="false">일반 지출</option><option value="true">저축·적금</option></select></label>
+      <div hidden><input type="hidden" id="exp-savings" value="auto">
         <details id="exp-calc" class="text-xs text-slate-600">
           <summary class="cursor-pointer">계산기</summary>
           <div class="flex flex-wrap gap-1 mt-1">
@@ -938,7 +1378,7 @@ html[data-demo] :is(#budget-settings-wrap,.save-details,#sheet-settings-panel,#b
           </select>
           <input type="search" id="filter-search" placeholder="내역 검색..." aria-label="내역 검색" class="block w-full sm:flex-1 sm:min-w-[180px] sm:max-w-[260px] min-w-0 max-w-full text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
           <button type="button" id="btn-sort-date" class="flex w-full sm:w-auto items-center justify-center text-xs font-normal text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg px-2.5 py-2 transition cursor-pointer whitespace-nowrap">
-            날짜: 내림차순 ↓
+            최신순 ↓
           </button>
           <button type="button" id="btn-clear-filters" class="hidden w-full sm:w-auto text-left sm:text-center text-xs font-normal text-[#2563eb] hover:text-blue-800 px-2 py-1.5 cursor-pointer whitespace-nowrap">
             필터 초기화
@@ -1020,8 +1460,8 @@ html[data-demo] :is(#budget-settings-wrap,.save-details,#sheet-settings-panel,#b
     <section aria-label="월 고정 예산 계획" class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
       <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
-          <h2 class="text-sm sm:text-base font-semibold text-slate-900">월 고정 예산 계획 <span class="metric-info" tabindex="0" role="button" aria-label="매월 예상 수입과 고정 지출을 정리하는 별도 계획입니다. 실제 월별 예산이나 지출에 자동 반영되지 않습니다." aria-expanded="false">ⓘ<span class="metric-tip" role="tooltip">매월 예상 수입과 고정 지출을 정리하는 별도 계획입니다. 실제 월별 예산이나 지출에 자동 반영되지 않습니다.</span></span></h2>
-          <p class="text-xs text-slate-500 mt-0.5">기준이 되는 수입·지출 계획과 메모입니다. (월별 예산 현황과 별도로 동작합니다.)</p>
+          <h2 class="text-sm sm:text-base font-semibold text-slate-900">월 고정 예산 계획 <span class="metric-info" tabindex="0" role="button" aria-label="매달 반복되는 수입과 지출을 미리 적어 두세요. 실제 지출로 기록되지는 않아요." aria-expanded="false">ⓘ<span class="metric-tip" role="tooltip">매달 반복되는 수입과 지출을 미리 적어 두세요. 실제 지출로 기록되지는 않아요.</span></span></h2>
+          <p class="text-xs text-slate-500 mt-0.5">월별 예산에 반영하려면 ‘예산 가져오기’에서 고정 계획을 선택하세요.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
           <button type="button" id="btn-edit-budget-plan" class="text-xs font-normal text-[#2563eb] hover:text-blue-800 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg px-2.5 py-1.5 transition cursor-pointer">
@@ -1094,7 +1534,7 @@ html[data-demo] :is(#budget-settings-wrap,.save-details,#sheet-settings-panel,#b
   <dialog id="common-confirm" aria-labelledby="common-confirm-title" style="border:1px solid #eae5e4;border-radius:16px;padding:20px;width:min(440px,calc(100% - 32px));max-height:85dvh;overflow:auto;color:#514b55;background:white">
     <h3 id="common-confirm-title" class="font-semibold text-base"></h3>
     <p id="common-confirm-desc" class="text-sm whitespace-pre-line mt-3"></p>
-    <p id="common-confirm-backup" class="text-xs mt-3 p-3 rounded-lg" style="background:#effaf3;color:#43865f" hidden>작업 전 자동 백업됩니다. 백업에 실패하면 작업을 중단합니다.</p>
+    <p id="common-confirm-backup" class="text-xs mt-3 p-3 rounded-lg" style="background:#effaf3;color:#43865f" hidden>먼저 이 브라우저에 백업해요. 백업에 실패하면 작업을 중단해요.</p>
     <label id="restore-scope" hidden><input type="checkbox" id="recovery-cloud"> 구글 시트에도 반영</label>
     <label id="include-duplicates-row" class="text-sm mt-3" hidden><input type="checkbox" id="include-duplicates"> 중복으로 보이는 지출도 추가</label>
     <label id="common-confirm-download-row" class="text-sm mt-3" hidden><input type="checkbox" id="common-confirm-download"> 현재 가계부를 파일로도 저장하기</label>
@@ -1102,11 +1542,11 @@ html[data-demo] :is(#budget-settings-wrap,.save-details,#sheet-settings-panel,#b
     <div class="flex gap-2 mt-4"><button type="button" id="common-confirm-cancel" class="flex-1 border rounded-lg p-3">취소</button><button type="button" id="common-confirm-ok" class="flex-1 rounded-lg p-3 font-medium">실행</button></div>
   </dialog>
   <!-- 지출 내역 수정 모달 (미니 계산기 + 빠른 금액 더하기 포함, 디폴트 접힘) -->
-  <div id="edit-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/40 backdrop-blur-[1px] p-4 overflow-y-auto">
+  <div id="edit-modal" role="dialog" aria-modal="true" aria-labelledby="edit-title" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/40 backdrop-blur-[1px] p-4 overflow-y-auto">
     <div class="bg-white border border-slate-200 rounded-xl shadow-xl max-w-md w-full p-4 sm:p-5 space-y-3.5 my-auto">
       <div class="flex items-center justify-between">
-        <h3 class="text-sm sm:text-base font-semibold text-slate-900">지출 내역 수정</h3>
-        <button type="button" id="btn-cancel-edit" class="text-slate-400 hover:text-slate-700 text-sm font-medium px-1.5 py-0.5 cursor-pointer">✕</button>
+        <h3 id="edit-title" class="text-sm sm:text-base font-semibold text-slate-900">지출 내역 수정</h3>
+        <button type="button" id="btn-cancel-edit" aria-label="수정창 닫기" class="text-slate-400 hover:text-slate-700 text-sm font-medium px-1.5 py-0.5 cursor-pointer">✕</button>
       </div>
       <form id="edit-form" class="space-y-3 text-xs">
         <input type="hidden" id="edit-id" />
@@ -1134,7 +1574,8 @@ html[data-demo] :is(#budget-settings-wrap,.save-details,#sheet-settings-panel,#b
           <input type="text" inputmode="numeric" data-money id="edit-amount" min="1" step="1" required class="block w-full min-w-0 max-w-full tabular-nums bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-900 font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
 
           <!-- 계산기 & 빠른 금액 더하기 패널 -->
-          <label class="text-xs text-slate-600">지출 구분 <select id="edit-savings" class="calc-field"><option value="auto">자동 · 내역에 적금 포함</option><option value="false">일반 지출</option><option value="true">저축·적금</option></select></label>\n          <div id="edit-calc-panel" class="hidden mt-2 bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-2">
+          <input type="hidden" id="edit-savings" value="auto">
+          <div id="edit-calc-panel" class="hidden mt-2 bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-2">
             <input id="edit-expression" class="calc-field w-full" maxlength="250" aria-label="수정 계산식" placeholder="괄호와 사칙연산 사용 가능">
             <!-- 빠른 금액 더하기 -->
             <div class="flex flex-wrap items-center gap-1">
@@ -1180,8 +1621,8 @@ html[data-demo] :is(#budget-settings-wrap,.save-details,#sheet-settings-panel,#b
         </div>
 
         <div class="min-w-0">
-          <label for="edit-created-at" class="block text-xs font-normal text-slate-600 mb-1">기록한 날짜와 시간 (선택)</label>
-          <input type="datetime-local" id="edit-created-at" step="1" class="block w-full min-w-0 max-w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 tabular-nums focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
+          <label for="edit-created-at" class="block text-xs font-normal text-slate-600 mb-1">기록 시각 (한국 시간 · 읽기 전용)</label>
+          <input type="text" readonly id="edit-created-at" class="block w-full min-w-0 max-w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 tabular-nums focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563eb]" />
         </div>
         <div class="flex items-center justify-end gap-2 pt-1.5">
           <button type="button" id="btn-cancel-edit-2" class="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 font-normal cursor-pointer">취소</button>
@@ -1192,8 +1633,8 @@ html[data-demo] :is(#budget-settings-wrap,.save-details,#sheet-settings-panel,#b
   </div>
 
   <dialog class="ledger-tool" id="organizer" aria-labelledby="organizer-title">
-    <div class="tool-row"><h2 id="organizer-title">카테고리 순서·보관</h2><form method="dialog"><button>닫기</button></form></div>
-    <p>보관하면 새 지출 목록에서만 빠져요. 이전 기록과 예산은 유지됩니다. 변경은 즉시 저장돼요.</p>
+    <div class="tool-row"><h2 id="organizer-title">카테고리 관리</h2><form method="dialog"><button>닫기</button></form></div>
+    <p>왼쪽 손잡이를 끌어 그룹이나 같은 그룹 안의 항목 순서를 바꿔요. 숨겨도 이전 기록과 예산은 유지돼요.</p>
     <div id="organizer-list"></div>
   </dialog>
   <dialog class="ledger-tool" id="budget-transfer" aria-labelledby="budget-target">
@@ -1240,7 +1681,7 @@ html[data-demo] :is(#budget-settings-wrap,.save-details,#sheet-settings-panel,#b
           if (val !== null && val !== undefined) return val;
         }
       } catch (err) {
-        console.warn('localStorage read fallback triggered:', err);
+        console.warn('localStorage read fallback triggered');
       }
       try {
         if (typeof window !== 'undefined' && window.name && window.name.startsWith('__BUDGET_WIN_STORE__:')) {
@@ -1264,7 +1705,7 @@ html[data-demo] :is(#budget-settings-wrap,.save-details,#sheet-settings-panel,#b
           durable=window.localStorage.getItem(key)===strVal;
         }
       } catch (err) {
-        console.warn('localStorage write fallback triggered:', err);
+        console.warn('localStorage write fallback triggered');
       }
       try {
         if (typeof window !== 'undefined') {
@@ -1326,6 +1767,103 @@ function getOrCreateSheet_() {
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   return ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
 }`;
+
+    const CHUNK_SCRIPT_TEMPLATE = `// 분할 저장 전용. 기존 배포를 중지하고 JSON 백업 후 initializeBudget를 한 번 실행하세요.
+const SPREADSHEET_ID = '여기에_내_스프레드시트_ID_입력';
+const TAB = 'BudgetTrackerChunks';
+const LIMIT = 2000000;
+const WIDTH = 40000;
+
+function digest_(text) {
+  return Utilities.base64EncodeWebSafe(Utilities.computeDigest(
+    Utilities.DigestAlgorithm.SHA_256, text, Utilities.Charset.UTF_8));
+}
+
+function locked_(action) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try { return action(SpreadsheetApp.openById(SPREADSHEET_ID)); }
+  finally { lock.releaseLock(); }
+}
+
+function legacy_(book) {
+  const sheet = book.getSheetByName('BudgetTrackerData');
+  const raw = sheet ? sheet.getRange('A1').getValue() : '';
+  if (raw !== '') parse_(raw);
+  return raw;
+}
+
+function parse_(text) {
+  const data = JSON.parse(text);
+  if (!data || !data.months || typeof data.months !== 'object' ||
+      Array.isArray(data.months) || !Object.keys(data.months).length) throw Error('INVALID');
+  return data;
+}
+
+// 이미 있는 탭은 덮어쓰지 않습니다.
+function initializeBudget() {
+  locked_(book => {
+    if (book.getSheetByName(TAB)) throw Error('이미 분할 저장 탭이 있습니다.');
+    const legacy = digest_(legacy_(book));
+    book.insertSheet(TAB).getRange('A1').setValue(JSON.stringify({
+      format:2, legacy, slot:0, revision:Utilities.getUuid()
+    }));
+    SpreadsheetApp.flush();
+  });
+}
+
+function readParts_(sheet, meta) {
+  if (![2,3].includes(meta.slot) || !Number.isInteger(meta.count) ||
+      meta.count < 1 || meta.count > Math.ceil(LIMIT / (WIDTH - 1))) throw Error('INVALID');
+  const text = sheet.getRange(2, meta.slot, meta.count, 1).getValues().map((row,i) => {
+    const prefix = 'J' + i + '|';
+    if (typeof row[0] !== 'string' || !row[0].startsWith(prefix)) throw Error('INVALID');
+    return row[0].slice(prefix.length);
+  }).join('');
+  if (text.length !== meta.length || digest_(text) !== meta.hash) throw Error('INVALID');
+  return parse_(text);
+}
+
+function request_(event) {
+  let result;
+  try {
+    result = locked_(book => {
+      const sheet = book.getSheetByName(TAB);
+      const pointer = sheet.getRange('A1');
+      const meta = JSON.parse(pointer.getValue());
+      const raw = legacy_(book);
+      if (meta.format !== 2 || !meta.revision || meta.legacy !== digest_(raw)) throw Error('INVALID');
+      const data = meta.slot === 0 ? (raw ? parse_(raw) : null) : readParts_(sheet,meta);
+      if (!event) return {ok:true, storage:'chunks-v2', revision:meta.revision, data};
+      const body = JSON.parse(event.postData.contents);
+      if (body.expectedRevision !== meta.revision) return {ok:false,error:'CONFLICT'};
+      const text = JSON.stringify(body.payload);
+      if (text.length > LIMIT) return {ok:false,error:'SIZE_LIMIT'};
+      parse_(text);
+      const parts = [];
+      for (let start = 0; start < text.length;) {
+        let end = Math.min(text.length, start + WIDTH);
+        const last = text.charCodeAt(end - 1);
+        if (last >= 55296 && last <= 56319) end--;
+        parts.push(['J' + parts.length + '|' + text.slice(start,end)]);
+        start = end;
+      }
+      const next = {format:2, legacy:meta.legacy, slot:meta.slot === 2 ? 3 : 2,
+        revision:Utilities.getUuid(), count:parts.length, length:text.length,
+        hash:digest_(text), updatedAt:new Date().toISOString()};
+      sheet.getRange(2,next.slot,parts.length,1).setValues(parts);
+      SpreadsheetApp.flush();
+      readParts_(sheet,next);
+      pointer.setValue(JSON.stringify(next));
+      SpreadsheetApp.flush();
+      return {ok:true, storage:'chunks-v2', revision:next.revision, updatedAt:next.updatedAt};
+    });
+  } catch (_) { result = {ok:false,error:'STORAGE_CHECK_FAILED'}; }
+  return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function doGet() { return request_(null); }
+function doPost(e) { return request_(e || {}); }`;
 
     function $(idOrEl) {
       if (!idOrEl) return null;
@@ -1480,15 +2018,16 @@ function getOrCreateSheet_() {
       let stored;try{if(!isDemo)stored=window.localStorage.getItem(STORAGE_KEY);}catch{}
       confirmationOpen=true;
       $('common-confirm-title').textContent=options.title||'작업을 진행할까요?';
+      if (!isDemo && options.backup && !options.restoreConnected && sheetSyncConfig.endpointUrl && sheetSyncConfig.autoSync && !recoveryPaused() && options.sheetNotice) message+=' 시트 자동 저장이 켜져 있어 이 변경이 시트에도 반영될 수 있어요.';
       $('common-confirm-desc').textContent=message;
       $('restore-scope').hidden = !options.restoreConnected;
       const scope = $('recovery-cloud');
       scope.checked = Boolean(options.restoreConnected && sheetSyncConfig.autoSync && !recoveryPaused() && !syncBlocked && !syncStatusError);
       scope.onchange = () => setText('common-confirm-desc', message + (scope.checked
-        ? ' 구글 시트에도 저장합니다. 다른 데이터가 감지되면 복원을 중단합니다.'
-        : ' 이 기기에서만 복원합니다.' + (sheetSyncConfig.autoSync ? ' 자동 저장은 일시 중지됩니다.' : ' 자동 저장은 꺼진 상태로 유지됩니다.')));
+        ? ' 시트 기록과 충돌하면 복원을 중단해요. 충돌이 없으면 브라우저를 복원한 뒤 시트에도 저장을 시도해요.'
+        : ' 이 브라우저에서만 복원해요.' + (sheetSyncConfig.autoSync ? ' 저장 방향을 선택할 때까지 시트 연동을 멈춰요.' : ' 시트 자동 저장은 계속 꺼져 있어요.')));
       if (options.restoreConnected) scope.onchange();
-      $('common-confirm-backup').hidden=!options.backup;
+      $('common-confirm-backup').hidden=isDemo || !options.backup;
       $('include-duplicates-row').hidden=!options.duplicates;
       $('include-duplicates').checked=false;
       $('common-confirm-download-row').hidden=!options.download;
@@ -1533,7 +2072,7 @@ function getOrCreateSheet_() {
       ta.value = text;
       ta.style.position = 'fixed';
       ta.style.opacity = '0';
-      document.body.appendChild(ta);
+      (document.querySelector('dialog[open]')||document.body).appendChild(ta);
       ta.select();
       try {
         return document.execCommand('copy')===true;
@@ -1581,34 +2120,29 @@ function getOrCreateSheet_() {
         return {
           badge: 'bg-rose-50 text-[#b91c1c] border-rose-200',
           bar: 'bg-[#FF9FB2]',
-          chartText: 'text-[#d96b83]'
         };
       }
       if (text.startsWith('[필수]')) {
         return {
           badge: 'bg-amber-50 text-amber-800 border-amber-200',
           bar: 'bg-[#FFD166]',
-          chartText: 'text-[#b58924]'
         };
       }
       if (text.startsWith('[취미]')) {
         return {
           badge: 'bg-emerald-50 text-[#15803d] border-emerald-200',
           bar: 'bg-[#83D6A5]',
-          chartText: 'text-[#3d9462]'
         };
       }
       if (text.startsWith('[생활비]')) {
         return {
           badge: 'bg-blue-50 text-[#1d4ed8] border-blue-200',
           bar: 'bg-[#8FB8FF]',
-          chartText: 'text-[#4c79c7]'
         };
       }
       return {
         badge: 'bg-slate-100 text-slate-700 border-slate-200',
         bar: 'bg-[#B0B8C4]',
-        chartText: 'text-[#64748B]'
       };
     }
 
@@ -1748,7 +2282,7 @@ function getOrCreateSheet_() {
     function createDefaultUiState() {
       return {
         sheetSettingsOpen: false,
-        budgetViewMode: 'table',
+        budgetViewMode: 'chart',
         categoryTableCollapsed: true,
         calcCollapsed: true,
         fixedPlanExpanded: true
@@ -1931,6 +2465,9 @@ function getOrCreateSheet_() {
         const raw = readStorageValue(STORAGE_KEY);
         if (!raw) {
           const init = createCleanInitialState();
+          // Only a new ledger gets neutral names. IDs and existing categories stay intact.
+          const names={cat_sub_yt:'[구독] 영상 서비스',cat_sub_jp:'[구독] 정기 구독',cat_req_sv:'[필수] 저축·적금',cat_hb_fg:'[취미] 운동·여가'};
+          for(const cat of init.categories)if(names[cat.id])cat.label=names[cat.id];
           writeStorageValue(STORAGE_KEY, JSON.stringify(init));
           return init;
         }
@@ -1967,7 +2504,7 @@ function getOrCreateSheet_() {
           months
         };
       } catch (err) {
-        console.error('Failed to load state:', err);
+        console.error('Failed to load state');
         reportBrowserSave('memory');
         return createCleanInitialState();
       }
@@ -1997,6 +2534,7 @@ function getOrCreateSheet_() {
       const bodyEl = $('budget-sheet-plan-body');
       if (!bodyEl) return;
       const isExpanded = appState.uiState?.fixedPlanExpanded !== false;
+      setText('btn-toggle-budget-plan',isExpanded?'상세 접기':'상세 펼치기');
       bodyEl.classList.toggle('hidden', !isExpanded);
     }
 
@@ -2066,6 +2604,7 @@ function getOrCreateSheet_() {
       $('exp-amount').setCustomValidity('');
       $('exp-amount').value=moneyText(result.value);
       setText('exp-answer',formatKRW(result.value)+' 적용');
+      $('exp-calc').open=false;
     });
     on('exp-expression','keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('exp-eval').click();}});
     on('exp-expression','input',()=>setText('exp-answer',''));
@@ -2124,7 +2663,7 @@ function getOrCreateSheet_() {
     }
 
     function isValidAppsScriptUrl(url) {
-      return /^https:\/\/script\.google\.com\/macros\/s\/.+\/exec(?:\?.*)?$/i.test(String(url || '').trim());
+      return /^https:\/\/script\.google\.com\/macros\/s\/[a-z0-9_-]+\/exec(?:\?[^\s#]*)?$/i.test(String(url || '').trim());
     }
 
     function extractSheetUrlFromLocation() {
@@ -2138,7 +2677,7 @@ function getOrCreateSheet_() {
           }
         }
       } catch (err) {
-        console.warn('Failed to extract sheetUrl from location:', err);
+        console.warn('Failed to extract sheetUrl from location');
       }
       return '';
     }
@@ -2151,6 +2690,7 @@ function getOrCreateSheet_() {
     }
 
     function readPersistedSheetUrl() {
+      try{if(JSON.parse(readStorageValue(SHEET_CONFIG_KEY))?.disconnected)return '';}catch(_){}
       const keysToCheck = [SHEET_CONFIG_BACKUP_KEY, SHEET_CONFIG_KEY];
       for (const k of keysToCheck) {
         try {
@@ -2205,18 +2745,30 @@ function getOrCreateSheet_() {
     function syncMeta(endpoint=sheetSyncConfig.endpointUrl){try{return JSON.parse(readStorageValue('budget_sync_meta:'+endpoint)||'{}')}catch(e){return {}}}
     function setSyncMeta(p,endpoint=sheetSyncConfig.endpointUrl){writeStorageValue('budget_sync_meta:'+endpoint,JSON.stringify({...syncMeta(endpoint),...p}));}
     let syncStatusError=false, syncStatusVerified=false;
-    // A1 holds the compact payload, excluding the HTTP envelope and file indentation.
+    // Only a verified GET in this session enables the larger payload.
+    const chunkEndpoints = new Set();
+    function recordStorage(endpoint,json) {
+      if (json.storage === 'chunks-v2' && typeof json.revision === 'string' && json.revision) {
+        chunkEndpoints.add(endpoint);
+      } else {
+        chunkEndpoints.delete(endpoint);
+        if (json.storage) throw Error('시트 저장 형식을 확인해 주세요.');
+      }
+    }
+    function sheetLimit() { return chunkEndpoints.has(sheetSyncConfig.endpointUrl) ? 2000000 : SHEET_CELL_LIMIT; }
     const SHEET_CELL_LIMIT = 50000;
     function renderSheetCapacity(connected) {
       $('sheet-capacity').hidden = !connected;
       const size = connected ? JSON.stringify(buildBackupPayload()).length : 0;
-      const percent = Math.floor(size * 1000 / SHEET_CELL_LIMIT) / 10;
-      const exceeded = size > SHEET_CELL_LIMIT;
+      const limit = sheetLimit();
+      const percent = Math.floor(size * 1000 / limit) / 10;
+      $('capacity-bar').max = limit;
+      const exceeded = size > limit;
       $('capacity-bar').value = size;
-      setText('capacity-label', '시트 저장 예상 용량 ' + size.toLocaleString('ko-KR') + ' / 50,000자 (' + percent + '%)');
+      setText('capacity-label', (limit === SHEET_CELL_LIMIT ? '시트 저장 예상 용량 ' : '분할 저장 예상 용량 ') + size.toLocaleString('ko-KR') + ' / ' + limit.toLocaleString('ko-KR') + '자 (' + percent + '%)');
       $('capacity-warning').hidden = percent < 70;
       if (percent >= 70) {
-        const message = exceeded ? '시트 한도 50,000자를 넘어 전송을 중단했어요. 지금 파일로 백업해 주세요.'
+        const message = exceeded ? '전송을 중단했어요. 파일로 백업해 주세요.' + (limit === SHEET_CELL_LIMIT ? ' 분할 저장을 설정했다면 연결 테스트를 해 주세요.' : '')
           : percent >= 90 ? '시트 용량이 거의 찼어요. 지금 파일로 백업해 주세요.'
           : '시트 저장 한도에 가까워지고 있어요.';
         setText('capacity-message', '예상 용량 ' + size.toLocaleString('ko-KR') + '자 · ' + message);
@@ -2225,7 +2777,7 @@ function getOrCreateSheet_() {
     }
 
     function exceedsSheetLimit(payload) {
-      if (JSON.stringify(payload).length <= SHEET_CELL_LIMIT) return false;
+      if (JSON.stringify(payload).length <= sheetLimit()) return false;
       setSyncMeta({pending:true});
       clearTimeout(sheetAutoPushTimer);
       sheetAutoPushTimer = null;
@@ -2244,27 +2796,29 @@ function getOrCreateSheet_() {
       const paused = connected && recoveryPaused();
       const meta = connected ? syncMeta() : {};
       const localRisk = browserSaveResult !== 'durable';
-      const detail = localRisk ? (browserSaveResult === 'temporary' ? '브라우저 임시 저장 · 파일 백업 권장' : '메모리에만 저장 · 파일 백업 필요') : '이 기기에 저장됨';
-      let status = '이 기기에 저장됨';
-      if (localRisk) status = '이 기기 저장 상태 확인 필요';
+      const detail = localRisk ? (browserSaveResult === 'temporary' ? '임시 저장 상태예요. 탭을 닫기 전에 파일로 백업하세요.' : '새로고침하면 기록이 사라질 수 있어요. 지금 파일로 백업하세요.') : '이 브라우저에 저장됨';
+      let status = '이 브라우저에 저장됨';
+      if (localRisk) status = '브라우저 저장 확인 필요';
       else if (overLimit) status = paused ? '시트 용량 초과 · 자동 저장 일시 중지' : '시트 용량 초과 · 파일 백업 필요';
       else if (paused && syncBusy) status = '시트 확인 중 · 자동 저장 일시 중지';
       else if (paused && (syncStatusError || syncBlocked)) status = '시트 저장 확인 필요 · 자동 저장 일시 중지';
       else if (paused) status = '자동 저장 일시 중지';
+      else if (connected && !navigator.onLine) status=meta.pending?'오프라인 · 이 브라우저에만 저장됨':'오프라인 · 시트 확인 대기';
       else if (connected && !sheetSyncConfig.autoSync && meta.pending && !syncBusy)
-        status = syncStatusError || syncBlocked ? '이 기기에만 저장됨 · 시트 확인 필요' : '이 기기에만 저장됨';
+        status = syncStatusError || syncBlocked ? '이 브라우저에만 저장됨 · 시트 확인 필요' : '이 브라우저에만 저장됨';
       else if (connected && (syncStatusError || syncBlocked)) status = '구글 시트 저장 상태 확인 필요';
       else if (connected && syncBusy) status = syncWriteOnly ? '구글 시트에 저장 중' : '구글 시트 확인 중';
       else if (connected && sheetSyncConfig.autoSync) {
         if (meta.pending) status = '변경 사항 저장 대기 중';
-        else if (syncStatusVerified && meta.base === appState.updatedAt) status = '모든 변경 사항 저장됨';
-        else status = '이 기기에 저장됨 · 시트 확인 대기';
+        else if (syncStatusVerified && meta.base === appState.updatedAt) status = '브라우저와 시트에 저장됨';
+        else status = '이 브라우저에 저장됨 · 시트 확인 대기';
       }
       const localChanges = connected && !sheetSyncConfig.autoSync && meta.pending && !localRisk;
       setText('browser-save-detail', localChanges ? '시트에 반영되지 않은 변경이 있어요. 데이터 관리에서 ‘지금 시트에 저장’을 선택하세요.' : detail);
       setText('save-indicator', status);
-      $('save-indicator').style.color = localRisk || overLimit || paused || syncStatusError || syncBlocked ? '#9B751F' : '#43865F';
+      $('save-indicator').style.color = localRisk || overLimit || paused || syncStatusError || syncBlocked ? 'var(--warning)' : 'var(--positive)';
       $('btn-resume-recovery').hidden = !paused;
+      setText('btn-sync-retry',syncBlocked?'시트에서 불러오기':'시트에 저장');
       $('btn-sync-retry').hidden = !connected || overLimit || paused || !syncStatusError;
     }
     function syncLabel(message, error=false, verified=false) {
@@ -2285,15 +2839,71 @@ function getOrCreateSheet_() {
       return keys.length===Object.keys(b).length && keys.every(k=>Object.hasOwn(b,k) && sameJson(a[k],b[k]));
     }
     function version(d){return String(d?.updatedAt||d?.exportedAt||'');}
-    async function fetchSheet(endpoint){
+    const sheetRequests = new Set();
+    let deferredRead = false;
+    async function requestSheetJson(url, options={}, timeout=30000) {
+      if (isolated() || !navigator.onLine) throw Error('OFFLINE');
+      const controller = new AbortController();
+      sheetRequests.add(controller);
+      const timer = setTimeout(()=>controller.abort(),timeout);
+      try {
+        const response = await fetch(url,{
+          ...options,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',
+          signal:controller.signal
+        });
+        if (!response.ok) throw Error('HTTP '+response.status);
+        const result = await response.json();
+        if (controller.signal.aborted) throw Error('TIMEOUT');
+        return result;
+      } finally {
+        clearTimeout(timer);
+        sheetRequests.delete(controller);
+      }
+    }
+
+    function suspendSheetNetwork(){
+      if (isolated() || !sheetSyncConfig.endpointUrl) return;
+      clearTimeout(sheetAutoPushTimer);
+      sheetAutoPushTimer=null;
+      syncQueued=false;
+      for (const request of sheetRequests) request.abort();
+      renderUnifiedSave();
+    }
+
+    function resumeSheetNetwork(){
+      if(isolated() || !navigator.onLine || !sheetSyncConfig.endpointUrl ||
+          recoveryPaused() || syncBlocked || syncBusy) return;
+      const pending=syncMeta().pending;
+      if(pending){
+        if(sheetSyncConfig.autoSync && syncRetries<3) scheduleSheetAutoPush();
+      } else if(deferredRead) {
+        deferredRead=false;
+        pullFromGoogleSheet(true);
+      }
+      renderUnifiedSave();
+    }
+
+    async function fetchSnapshot(endpoint){
       if (isolated()) { throw Error('시트 연결이 비활성화되어 있습니다.'); }
-      const res=await fetch(endpoint+(endpoint.includes('?')?'&':'?')+'t='+Date.now(),{cache:'no-store'});if(!res.ok)throw Error('HTTP '+res.status);const j=await res.json();if(j?.ok!==true)throw Error('시트 응답 오류');return j.data;}
+      const j=await requestSheetJson(endpoint+(endpoint.includes('?')?'&':'?')+'t='+Date.now());
+      if(j?.ok!==true || !Object.hasOwn(j,'data'))throw Error('시트 응답 오류');
+      if(endpoint!==sheetSyncConfig.endpointUrl)throw Error('TARGET_CHANGED');
+      if(j.data !== null)validateImportPayload(j.data);
+      recordStorage(endpoint,j);
+      return j;
+    }
+    function snapshotConflict(snapshot,meta){
+      if(meta.revision && meta.revision !== snapshot.revision) return true;
+      if((meta.base && !snapshot.data) || (snapshot.data && !version(snapshot.data)))return true;
+      return snapshot.data && version(snapshot.data)!==meta.base && version(snapshot.data)!==appState.updatedAt;
+    }
     function localHasData(){return hadLocalState||appState.updatedAt!==initialVersion||Object.values(appState.months).some(m=>m.transactions.length>0)||appState.fixedPlan.expectedIncome>0;}
 
 
     function saveSheetConfig() {
       if (isolated()) return;
       try {
+        if(!sheetSyncConfig.endpointUrl)return;
         const existingUrl = readPersistedSheetUrl();
         const candidateUrl = String(sheetSyncConfig?.endpointUrl || '').trim();
         const finalUrl = isValidAppsScriptUrl(candidateUrl) ? candidateUrl : existingUrl;
@@ -2307,7 +2917,7 @@ function getOrCreateSheet_() {
           lastSyncedAt: String(sheetSyncConfig.lastSyncedAt || '')
         }));
       } catch (err) {
-        console.error('Failed to save sheet config:', err);
+        console.error('Failed to save sheet config');
       }
     }
 
@@ -2343,7 +2953,8 @@ function getOrCreateSheet_() {
         autoCheck.disabled=recoveryPaused();
       }
       const isConnected = Boolean(sheetSyncConfig.endpointUrl);
-      const statusText = isConnected&&recoveryPaused()?'자동 저장 일시 중지 · 저장 기록에서 재개':statusOverride
+      $('disconnect-sheet').hidden=!isConnected;
+      const statusText = isConnected&&recoveryPaused()?'시트 연동 일시 중지 · 이전 기록에서 재개':statusOverride
         ? statusOverride
         : isConnected
           ? (sheetSyncConfig.autoSync ? '내 시트 연결됨 · 자동 저장 켜짐' : '내 시트 연결됨')
@@ -2355,9 +2966,9 @@ function getOrCreateSheet_() {
           : 'text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 tabular-nums';
       }
       const syncedLabel = sheetSyncConfig.lastSyncedAt || '기록 없음';
-      setText('sheet-last-synced-at', `마지막 동기화 시각: ${syncedLabel}`);
-      setText('sheet-saved-time-badge', `시트 저장 시각: ${syncedLabel}`);
-      setText('save-detail-time',`마지막 시트 저장: ${syncedLabel}`);
+      setText('sheet-last-synced-at', `최근 시트 기록 시각 · ${syncedLabel}`);
+      setText('sheet-saved-time-badge', `시트 기록 시각 · ${syncedLabel}`);
+      setText('save-detail-time',`최근 시트 기록 시각 · ${syncedLabel}`);
       queueMicrotask(renderUnifiedSave);
     }
 
@@ -2391,41 +3002,71 @@ function getOrCreateSheet_() {
     async function pushToGoogleSheet(isAuto=false,recoveryOverride=false,stopOnConflict=false){
       if (isolated()) return;
       const endpoint=sheetSyncConfig.endpointUrl;
-      if(mutationWorking||((recoveryPaused()||recoveryWorking)&&!recoveryOverride)){syncLabel('복원 후 동기화 중지 · 복구 메뉴에서 재개');return;}
+      if(mutationWorking||((recoveryPaused()||recoveryWorking)&&!recoveryOverride)){syncLabel('복원 후 시트 연동을 멈췄어요. ‘이전 기록으로 돌아가기’에서 저장 방향을 선택하세요.');return;}
       if(isAuto&&(!sheetSyncConfig.autoSync||syncBlocked))return;
       if(!isValidAppsScriptUrl(endpoint)){if(!isAuto)showToast('먼저 시트를 연결해 주세요.','error');return;}
       if(syncBusy){if(isAuto)syncQueued=true;return;}
+      if(!navigator.onLine){syncLabel('오프라인 · 시트에 저장하지 못했어요.',true);return;}
       if (exceedsSheetLimit(buildBackupPayload())) return;
       syncBusy=true;syncWriteOnly=!recoveryOverride;syncQueued=false;clearTimeout(sheetAutoPushTimer);sheetAutoPushTimer=null;
       try{
         syncLabel('구글 시트에 저장 중...');
-        const remote=await fetchSheet(endpoint);
+        const snapshot=await fetchSnapshot(endpoint);
+        const remote=snapshot.data;
         if(endpoint!==sheetSyncConfig.endpointUrl)return;
         if(isAuto && (!sheetSyncConfig.autoSync || recoveryPaused())) return;
         const meta=syncMeta(endpoint);
-        if(remote && version(remote)!==meta.base && version(remote)!==appState.updatedAt){
-          if(isAuto||stopOnConflict){syncBlocked=true;syncLabel('데이터 충돌 · 데이터 관리에서 저장 또는 불러오기 선택',true);return;}
-          if(!await askConfirmation('시트에 다른 데이터가 있습니다. 시트 데이터를 백업하고 이 브라우저 데이터로 덮어쓸까요?',{title:'시트 데이터를 덮어쓸까요?',action:'시트에 저장',danger:true})){syncBlocked=true;syncQueued=false;syncLabel('저장 보류',true);return;}
+        // A successful write can lose its response. Verify the full ledger before acknowledging it.
+        if(isAuto && meta.pending && snapshot.storage==='chunks-v2' &&
+           remote?.updatedAt===appState.updatedAt && sameJson(remote.months,appState.months) &&
+           sameJson(remote.fixedPlan,appState.fixedPlan) && sameJson(remote.categories,appState.categories)){
+          setSyncMeta({base:remote.updatedAt,revision:snapshot.revision,pending:false},endpoint);
+          syncRetries=0;syncBlocked=false;syncQueued=false;
+          sheetSyncConfig.lastSyncedAt=formatKstDateTime(remote.exportedAt||new Date());
+          saveSheetConfig();updateSheetSyncUI();
+          syncLabel('시트에서 저장된 내역을 확인했어요.',false,true);
+          return;
+        }
+        if(meta.base && !remote){
+          syncBlocked=true;syncLabel('이전에 저장한 시트 기록이 보이지 않아요. 연결을 확인해 주세요.',true);return;
+        }
+        if(meta.revision && (!remote || !snapshot.storage)){
+          syncBlocked=true;syncLabel('기존 분할 저장본을 확인할 수 없어요. 파일로 백업해 주세요.',true);return;
+        }
+        if(snapshotConflict(snapshot,meta)){
+          if(isAuto||stopOnConflict){syncBlocked=true;syncLabel('양쪽 기록이 달라요. 먼저 파일로 백업한 뒤 ‘데이터 관리’에서 어느 쪽 기록을 사용할지 선택하세요.',true);return;}
+          if(!await askConfirmation('시트에 다른 기록이 있어요. 현재 시트 기록의 파일 다운로드를 요청한 뒤 이 브라우저의 장부로 덮어써요. 백업 파일이 내려받아졌는지 확인하세요.',{title:'이 브라우저의 장부로 시트를 덮어쓸까요?',action:'시트에 저장',danger:true})){syncBlocked=true;syncQueued=false;syncLabel('저장 보류',true);return;}
           triggerDownload('시트_충돌_백업.json',JSON.stringify(remote,null,2),'application/json');
         }
         const payload=buildBackupPayload();
         // A new expense could have arrived during the GET or the conflict prompt.
         if (exceedsSheetLimit(payload)) return;
-        const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({payload})});
-        if(!res.ok)throw Error('HTTP '+res.status);
-        const j=await res.json();if(j?.ok!==true)throw Error('저장 응답 오류');
+        if(endpoint!==sheetSyncConfig.endpointUrl || (isAuto && !sheetSyncConfig.autoSync))return;
+        const j=await requestSheetJson(endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(snapshot.storage === 'chunks-v2' ? {payload,expectedRevision:snapshot.revision} : {payload})});
+        if(endpoint!==sheetSyncConfig.endpointUrl)return;
+        if(j?.error==='CONFLICT' || (snapshot.storage==='chunks-v2' && (j?.storage!=='chunks-v2'||!j.revision))){
+          setSyncMeta({pending:true},endpoint);
+          if(endpoint===sheetSyncConfig.endpointUrl){
+            syncBlocked=true;
+            syncLabel(j?.error==='CONFLICT'?'다른 기기에서 먼저 저장했어요. 파일 백업 후 시트를 확인하세요.':'분할 저장 확인 실패 · 파일 백업 후 시트를 확인하세요.',true);
+          }
+          return;
+        }
+        if(j?.ok!==true)throw Error('저장 응답 오류');
         const changedDuringWrite=appState.updatedAt!==payload.updatedAt||syncQueued;
-        setSyncMeta({base:payload.updatedAt,pending:changedDuringWrite},endpoint);
+        setSyncMeta({base:payload.updatedAt,revision:j.revision||'',pending:changedDuringWrite},endpoint);
         if(endpoint!==sheetSyncConfig.endpointUrl)return;
         sheetSyncConfig.lastSyncedAt=formatKstDateTime(j.updatedAt||new Date());saveSheetConfig();updateSheetSyncUI();
         if(recoveryOverride&&!durableRecoveryWrite('budget_recovery_pause_v1','0')){syncLabel('시트 저장 완료 · 자동 동기화 중지 유지');return;}
         syncRetries=0;syncBlocked=false;updateSheetSyncUI();if(changedDuringWrite) syncLabel('이전 변경 사항 저장됨 · 최신 변경 사항 저장 대기 중',false,true);
         else syncLabel('구글 시트에 저장 완료 · '+sheetSyncConfig.lastSyncedAt,false,true);
-        if(!isAuto&&!changedDuringWrite)showToast('내 구글 시트에 저장했습니다.','success');
+        if(!isAuto&&!changedDuringWrite)showToast('시트에 저장했어요.','success');
       }catch(e){
         if(endpoint!==sheetSyncConfig.endpointUrl)return;
-        setSyncMeta({pending:true},endpoint);syncLabel('시트 저장 실패 · 이 브라우저 기록 확인 후 재시도',true);
-        if(sheetSyncConfig.autoSync && syncRetries<3 && !recoveryPaused()) {
+        setSyncMeta({pending:true},endpoint);syncLabel('시트 저장을 확인하지 못했어요. 브라우저 기록과 인터넷 연결을 확인하세요.',true);
+        // Keep one retry even if editing while a request was in flight.
+        clearTimeout(sheetAutoPushTimer);sheetAutoPushTimer=null;syncQueued=false;
+        if(navigator.onLine && sheetSyncConfig.autoSync && syncRetries<3 && !recoveryPaused()) {
           sheetAutoPushTimer=setTimeout(()=>{
             sheetAutoPushTimer=null;
             pushToGoogleSheet(true);
@@ -2436,7 +3077,7 @@ function getOrCreateSheet_() {
 
     async function pullFromGoogleSheet(isSilentStartup = false) {
       if (isolated()) return;
-      if(recoveryPaused()||recoveryWorking||mutationWorking){syncLabel('복원 후 동기화 중지 · 복구 메뉴에서 재개');return;}
+      if(recoveryPaused()||recoveryWorking||mutationWorking){syncLabel('복원 후 시트 연동을 멈췄어요. ‘이전 기록으로 돌아가기’에서 저장 방향을 선택하세요.');return;}
       const endpoint = String(sheetSyncConfig.endpointUrl || '').trim();
       if (!endpoint) {
         if (!isSilentStartup) {
@@ -2455,35 +3096,42 @@ function getOrCreateSheet_() {
       }
       if(syncBusy)return;
       syncBusy=true;renderUnifiedSave();
+      deferredRead=false;
       const localAtStart=appState.updatedAt;
       const pullStarted=performance.now();let fetchedAt=pullStarted,validatedAt=pullStarted,backupAt=pullStarted;
       if (isSilentStartup) setSheetLoadingOverlay(true,'가계부를 불러오는 중','저장된 가계부를 확인하고 있어요.');
       try {
         updateSheetSyncUI('시트에서 불러오는 중...');
-        const sep = endpoint.includes('?') ? '&' : '?';
-        const res = await fetch(`${endpoint}${sep}t=${Date.now()}`, { method: 'GET' });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const json = await res.json();
-        if (json && json.ok === false) throw new Error(json.error || '시트에서 불러오기 실패');
-        const remote = json?.data;
+        const json=await requestSheetJson(endpoint+(endpoint.includes('?')?'&':'?')+'t='+Date.now(),{method:'GET'});
+        if(endpoint!==sheetSyncConfig.endpointUrl)return;
+        if (json?.ok !== true || !Object.hasOwn(json,'data')) throw new Error('시트에서 불러오기 실패');
+        recordStorage(endpoint,json);
+        const remote = json.data;
+        if(remote!==null && (!remote?.months || typeof remote.months!=='object'))throw Error('INVALID');
         fetchedAt=performance.now();if(isSilentStartup)setSheetLoadingOverlay(true,'가계부를 불러오는 중','가계부 내역을 확인하고 있어요.');
         if(endpoint!==sheetSyncConfig.endpointUrl)return;
-        if(appState.updatedAt!==localAtStart){syncBlocked=true;syncLabel('불러오기 중 변경 발생 · 데이터 확인 필요',true);return;}
+        if(appState.updatedAt!==localAtStart){syncBlocked=true;syncLabel('불러오는 동안 기록이 바뀌어 중단했어요. 장부를 확인하세요.',true);return;}
         const meta=syncMeta(endpoint);
-        if(remote?.months && isSilentStartup && localHasData() && (meta.pending || (meta.base || version(remote))!==appState.updatedAt)){syncBlocked=true;syncLabel('이 브라우저와 시트 데이터 확인 필요 · 데이터 관리에서 선택',true);return;}
-        if(remote?.months && !isSilentStartup){if(!await askConfirmation('현재 가계부를 백업한 뒤 시트 데이터로 바꿀까요?',{title:'시트 데이터를 불러올까요?',action:'불러오기',backup:true}))return;exportJsonBackup();}
+        if(meta.base && !remote){
+          syncBlocked=true;syncLabel('이전에 저장한 시트 기록이 보이지 않아요. 연결을 확인해 주세요.',true);return;
+        }
+        if(meta.revision && (!remote || !json.storage)){
+          syncBlocked=true;syncLabel('분할 저장본 확인 필요 · 파일로 백업해 주세요.',true);return;
+        }
+        if(remote?.months && isSilentStartup && localHasData() && (!version(remote) || meta.pending || (meta.base || version(remote))!==appState.updatedAt)){syncBlocked=true;syncLabel('브라우저 기록을 유지했어요. 파일로 백업한 뒤 ‘데이터 관리’에서 시트에 저장하거나 불러오세요.',true);return;}
+        if(remote?.months && !isSilentStartup){if(!await askConfirmation('이 브라우저의 장부를 시트 기록으로 교체해요. 교체 전 현재 장부의 파일 다운로드도 요청해요.',{title:'시트 기록으로 장부를 교체할까요?',action:'불러오기',backup:true}))return;exportJsonBackup();}
         if (!remote || !remote.months || typeof remote.months !== 'object') {
           if (!isSilentStartup) {
-            showToast('연결된 시트에 아직 저장된 데이터가 없습니다.', 'info');
+            showToast('연결한 시트에 아직 가계부가 없어요.', 'info');
           }
-          setSyncMeta({base:'',pending:localHasData()},endpoint);syncBlocked=false;syncLabel('시트에 저장된 데이터 없음');
+          setSyncMeta({base:'',pending:localHasData()},endpoint);syncBlocked=false;syncStatusError=false;syncLabel('시트에 저장된 데이터 없음');
           return;
         }
 
         validateImportPayload(remote);validatedAt=performance.now();
         const sameData = sameJson(remote.months,appState.months) && sameJson(remote.categories,appState.categories)
           && sameJson(remote.fixedPlan || remote.planDetails,appState.fixedPlan);
-        if(isSilentStartup&&meta.base===version(remote)&&!meta.pending&&appState.updatedAt===version(remote)&&sameData){syncBlocked=false;syncLabel('구글 시트 확인 완료 · 변경 없음',false,true);return;}
+        if(isSilentStartup&&meta.base===version(remote)&&!meta.pending&&appState.updatedAt===version(remote)&&sameData){setSyncMeta({revision:json.revision||''},endpoint);syncBlocked=false;syncLabel('구글 시트 확인 완료 · 변경 없음',false,true);return;}
         if(!sameData || !sameJson(remote.uiState,appState.uiState)){
           if(isSilentStartup)setSheetLoadingOverlay(true,'가계부를 불러오는 중','기존 가계부를 안전하게 보관하고 있어요.');
           if(!await protectMutation('시트 불러오기 전',true)){syncBlocked=true;syncLabel('자동 백업 실패 · 불러오기 중단',true);return;}
@@ -2522,7 +3170,7 @@ function getOrCreateSheet_() {
 
         if(!durableRecoveryWrite(STORAGE_KEY,JSON.stringify(candidate)))throw Error('브라우저 저장 실패 · 불러오기 중단');
         clearExpenseUndo();appState=candidate;
-        setSyncMeta({base:version(remote),pending:false},endpoint);syncBlocked=false;
+        setSyncMeta({base:version(remote),revision:json.revision||'',pending:false},endpoint);syncBlocked=false;
         sheetSyncConfig.lastSyncedAt = formatKstDateTime(json?.updatedAt || remote.updatedAt || new Date().toISOString());
         saveSheetConfig();
         updateSheetSyncUI();
@@ -2531,15 +3179,19 @@ function getOrCreateSheet_() {
         syncFixedPlanPanelVisibility();
         recalculateAll();
         if (!isSilentStartup) {
-          showToast('내 구글 시트에서 데이터를 불러왔습니다.', 'success');
+          showToast('시트에서 장부를 불러왔어요.', 'success');
         }
       } catch (err) {
-        syncBlocked=true;syncLabel('시트에서 불러오기 실패 · 다시 시도',true);
+        if(endpoint!==sheetSyncConfig.endpointUrl)return;
+        if(!navigator.onLine || err?.message==='OFFLINE'){
+          deferredRead=isSilentStartup;
+          syncLabel('오프라인 · 시트 확인 대기',true);return;
+        }
+        syncBlocked=true;syncLabel('시트를 불러오지 못했어요. 연결을 확인한 뒤 ‘시트에서 불러오기’를 누르세요.',true);
         if (isSilentStartup) showToast('가계부를 불러오지 못했어요. 이 기기의 기록을 확인해 주세요.', 'error');
-        console.error('Sheet pull failed:', err);
         updateSheetSyncUI('시트 연결 실패 (권한/URL 확인)');
         if (!isSilentStartup) {
-          showToast(`시트에서 불러오기 실패: ${err?.message || '웹 앱 권한을 확인해 주세요.'}`, 'error');
+          showToast('시트 불러오기 실패 · 연결과 웹 앱 권한을 확인해 주세요.', 'error');
         }
       } finally {
         syncBusy=false;renderUnifiedSave();
@@ -2551,7 +3203,7 @@ function getOrCreateSheet_() {
     function scheduleSheetAutoPush() {
       if (isolated()) return;
       if(recoveryPaused()||recoveryWorking||mutationWorking)return;
-      if (!sheetSyncConfig.autoSync || !sheetSyncConfig.endpointUrl || syncBlocked) return;
+      if (!navigator.onLine || !sheetSyncConfig.autoSync || !sheetSyncConfig.endpointUrl || syncBlocked) return;
       syncLabel('변경 사항 저장 대기 중');
       if (sheetAutoPushTimer) clearTimeout(sheetAutoPushTimer);
       sheetAutoPushTimer = setTimeout(() => {
@@ -2675,11 +3327,11 @@ function getOrCreateSheet_() {
     async function restoreRecoveryPoint(point){
       if (isolated()) return;
       if(recoveryWorking||syncBusy||mutationWorking)return;
-      if(!validRecoverySnapshot(point.snapshot)){setText('recovery-status','복구 지점 형식 오류');return;}
+      if(!validRecoverySnapshot(point.snapshot)){setText('recovery-status','이 백업은 형식이 맞지 않아 복원할 수 없어요.');return;}
       const restoreEndpoint=sheetSyncConfig.endpointUrl;
       const connected=Boolean(restoreEndpoint);
-      const message='현재 가계부를 자동으로 보관한 뒤 '+formatKstDateTime(new Date(point.createdAt))+' 기록으로 돌아갑니다.';
-      if(!await askConfirmation(message+(connected?'':' 이 기기에서만 복원합니다.'),{
+      const message='현재 장부를 이 브라우저에 백업한 뒤 '+formatKstDateTime(new Date(point.createdAt))+' 기록으로 돌아가요.';
+      if(!await askConfirmation(message+(connected?'':' 이 브라우저에서만 복원해요.'),{
         title:'이전 기록으로 돌아갈까요?', action:'복원하기', backup:true, restoreConnected:connected
       }))return;
       const cloud=connected && $('recovery-cloud').checked;
@@ -2690,7 +3342,7 @@ function getOrCreateSheet_() {
       try{
         storedBefore=window.localStorage.getItem(STORAGE_KEY);
         if(storedBefore!==null&&!volatileWrites.has(STORAGE_KEY)&&JSON.parse(storedBefore).updatedAt!==appState.updatedAt)throw Error('다른 탭에서 가계부가 변경되었습니다. 새로고침 후 확인해 주세요.');
-        if(cloud){const remote=await fetchSheet(restoreEndpoint);if(remote&&version(remote)!==syncMeta(restoreEndpoint).base&&version(remote)!==appState.updatedAt)throw Error('구글 시트에 다른 데이터가 있습니다. 복원을 중단했습니다.');}
+        if(cloud){const snapshot=await fetchSnapshot(restoreEndpoint);if(snapshotConflict(snapshot,syncMeta(restoreEndpoint)))throw Error('구글 시트에 다른 데이터가 있습니다. 복원을 중단했습니다.');}
         await createRecoveryPoint('복원 전');
         if(restoreEndpoint!==sheetSyncConfig.endpointUrl||syncBusy||JSON.stringify(appState)!==before||window.localStorage.getItem(STORAGE_KEY)!==storedBefore)throw Error('백업 중 데이터가 변경되었습니다. 다시 시도해 주세요.');
         clearTimeout(sheetAutoPushTimer);syncQueued=false;
@@ -2724,7 +3376,7 @@ function getOrCreateSheet_() {
       recoveryWorking=true;syncBusy=true;
       try{
         const before=JSON.stringify(appState),stored=window.localStorage.getItem(STORAGE_KEY);
-        const remote=await fetchSheet(endpoint);
+        const json=await fetchSnapshot(endpoint),remote=json.data;
         if(!validRecoverySnapshot(remote))throw Error('시트 데이터 형식 오류 또는 데이터 없음');
         validateImportPayload(remote);
         await createRecoveryPoint('시트 데이터 유지 전');
@@ -2734,7 +3386,7 @@ function getOrCreateSheet_() {
         next.txDateSortOrder=next.txDateSortOrder==='asc'?'asc':'desc';
         if(!durableRecoveryWrite(STORAGE_KEY,JSON.stringify(next)))throw Error('브라우저 저장 실패');
         clearExpenseUndo();appState=next;txDateSortOrder=next.txDateSortOrder;selectedCompareMonths=next.selectedCompareMonths||null;txCurrentPage=1;isBudgetPlanEditing=false;
-        setSyncMeta({base:version(remote),pending:false},endpoint);
+        setSyncMeta({base:version(remote),revision:json.revision||'',pending:false},endpoint);
         recalculateAll();
         if(!durableRecoveryWrite('budget_recovery_pause_v1','0'))throw Error('시트 데이터 복원 완료 · 동기화 중지 유지');
         syncBlocked=false;syncRetries=0;updateSheetSyncUI();syncLabel('시트 데이터 유지 · 동기화 재개',false,true);
@@ -2751,11 +3403,11 @@ function getOrCreateSheet_() {
           b.textContent=formatKstDateTime(new Date(p.createdAt))+' · '+p.reason+' · 지출 '+Object.values(p.snapshot.months).reduce((n,m)=>n+m.transactions.length,0)+'건 · 복원';
           b.onclick=()=>restoreRecoveryPoint(p);list.append(b);
         }
-        if(!rows.length)list.textContent='아직 복구 지점이 없습니다.';
+        if(!rows.length)list.textContent='이 브라우저에 저장된 백업이 아직 없어요.';
         if(recoveryPaused()){
-          const b=document.createElement('button');b.textContent='동기화 재개 (브라우저 데이터를 시트에 반영)';b.className='block underline';
+          const b=document.createElement('button');b.textContent='브라우저 기록으로 시트 덮어쓰기';b.className='block underline';
           b.onclick=async()=>{if(syncBusy||!sheetSyncConfig.endpointUrl||!await askConfirmation('브라우저 데이터를 구글 시트에 반영할까요?',{title:'브라우저 데이터를 시트에 반영할까요?',action:'시트에 저장'}))return;await pushToGoogleSheet(false,true);await renderRecoveryPoints();};list.append(b);
-          const c=document.createElement('button');c.type='button';c.className='block underline';c.textContent='동기화 재개 (시트 데이터를 브라우저에 반영)';c.onclick=resumeRecoveryFromSheet;list.append(c);
+          const c=document.createElement('button');c.type='button';c.className='block underline';c.textContent='시트 기록으로 브라우저 장부 교체';c.onclick=resumeRecoveryFromSheet;list.append(c);
         }
       }catch(e){list.textContent='백업 저장소를 열 수 없습니다.';}
     }
@@ -2785,7 +3437,7 @@ function getOrCreateSheet_() {
           scheduleSheetAutoPush();
         }
       } catch (err) {
-        console.error('Failed to save state:', err);
+        console.error('Failed to save state');
         reportBrowserSave('memory');
         showToast('브라우저 저장소에 저장하지 못했습니다.', 'error');
       }
@@ -2910,7 +3562,7 @@ function getOrCreateSheet_() {
           const opt = document.createElement('option');
           opt.value = c.id;
           opt.textContent = extractGroupAndItem(c.label).formatted;
-          if(c.archived) opt.textContent+=' (보관)';
+          if(c.archived) opt.textContent+=' (숨김)';
           if (c.id === curEdit) opt.selected = true;
           editSel.appendChild(opt);
         });
@@ -2946,6 +3598,8 @@ function getOrCreateSheet_() {
       const chartBtn = $('btn-view-budget-chart');
       const isChart = appState.uiState?.budgetViewMode === 'chart';
 
+      tableBtn?.setAttribute('aria-pressed',String(!isChart));
+      chartBtn?.setAttribute('aria-pressed',String(isChart));
       if (tableBtn) {
         tableBtn.className = !isChart
           ? 'text-xs font-medium px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-2xs transition cursor-pointer'
@@ -2958,48 +3612,396 @@ function getOrCreateSheet_() {
       }
     }
 
-    function renderCategoryChart(rowsData) {
-      const chartBody = $('category-chart-body');
-      if (!chartBody) return;
-
-      chartBody.innerHTML = '';
-      if (rowsData.length === 0) {
-        chartBody.style.gridTemplateColumns = '1fr';
-        chartBody.innerHTML = `<div class="py-4 text-center text-xs text-slate-400">표시할 항목이 없습니다.</div>`;
+    const node = (tag, cls = '', text = '') => {
+      const n = document.createElement(tag);
+      n.className = cls;
+      n.textContent = text;
+      return n;
+    };
+    function renderCategoryChart(rows) {
+      const host = $('category-chart-body');
+      if (!host) return;
+      host.replaceChildren();
+      if (!rows.some((r) => r.budget || r.spent)) {
+        host.textContent = '예산이나 지출을 입력하면 항목별 사용률이 표시돼요.';
         return;
       }
+      const plot = node('div', 'plot'),
+        bars = node('div', 'bars'),
+        limit = node('div', 'limit');
+      const max = Math.max(125, ...rows.map((r) => (r.budget ? r.spentRate : 0)));
+      const topRoom = rows.some((r) => r.budget > 0 && r.remaining < 0) ? 56 : 30;
+      bars.style.setProperty('--top-room', topRoom + 'px');
+      limit.style.top = topRoom + 158 * (1 - 100 / max) + 'px';
+      bars.append(limit);
+      rows.forEach(({ item, budget, spentRate, spent, remaining }) => {
+        const a = node('article'),
+          col = node('div', 'column'),
+          bar = node('i'),
+          rate = node('strong', '', budget ? spentRate.toFixed(1) + '%' : '예산 미설정');
+        const h = ((budget ? spentRate : 0) / max) * 100;
+        rate.style.bottom = bar.style.height = h + '%';
+        bar.className = getGroupColorStyle(item.group).bar;
+        if (budget > 0 && spent > budget) {
+          const split = (budget / spent) * 100 + '%';
+          bar.style.backgroundImage =
+            'linear-gradient(to top,transparent ' + split + ',#e34c59 ' + split + ')';
+        }
+        if (budget > 0 && remaining < 0) {
+          rate.style.color = '#ae304e';
+          const over = formatKRW(-remaining) + ' 초과';
+          rate.append(node('small', 'excess', over));
+          a.style.setProperty('--bar-min', Math.max(0, over.length - 8) * 8 + 70 + 'px');
+        }
+        col.append(bar, rate);
+        a.append(col, node('div', '', item.label), node('small', '', formatKRW(spent)));
 
-      chartBody.style.gridTemplateColumns = `repeat(${rowsData.length}, minmax(104px, 1fr))`;
-
-      rowsData.forEach(({ item, budget, spent, remaining, remPct, status }) => {
-        const spentRate = budget > 0 ? (spent / budget) * 100 : (spent > 0 ? 100 : 0);
-        const barHeightPct = spent > 0 ? Math.min(100, Math.max(4, spentRate)) : 0;
-        const parsed = extractGroupAndItem(item.label);
-        const titleText = item.isGroup ? item.group : parsed.category;
-        const subText = item.isGroup ? '합산 항목' : parsed.group;
-        const groupColorStyle = getGroupColorStyle(item.group);
-        const barColorClass = groupColorStyle.bar;
-        const titleColorClass = groupColorStyle.chartText;
-
-        const col = document.createElement('div');
-        col.className = 'flex flex-col items-center gap-1.5 pt-1 px-1';
-        col.innerHTML = `
-          <div class="text-[11px] font-medium tabular-nums ${spentRate > 100 ? 'text-[#b91c1c]' : 'text-slate-800'}">${spentRate.toFixed(1)}%</div>
-          <div class="relative w-10 h-28 rounded-t-md bg-slate-200/80 border border-slate-200 flex items-end overflow-hidden" title="${escapeHtml(item.label)} · 예산 사용률 ${spentRate.toFixed(1)}% (지출 ${formatKRW(spent)} / 예산 ${formatKRW(budget)} · 잔여 ${formatKRW(remaining)}, 남은 비율 ${remPct.toFixed(1)}%)">
-            <div class="w-full rounded-t-xs transition-all duration-300 ${barColorClass}" style="height: ${barHeightPct.toFixed(1)}%;"></div>
-          </div>
-          <div class="w-full text-center space-y-0.5 pt-0.5">
-            <div class="text-xs font-semibold ${titleColorClass} truncate" title="${escapeHtml(item.label)}">${escapeHtml(titleText)}</div>
-            <div class="type-caption text-[11px] text-slate-500 truncate">${escapeHtml(subText)}</div>
-            <div class="text-[11px] text-slate-800 tabular-nums">${formatKRW(spent)}</div>
-            <div class="type-caption text-[11px] text-slate-500 tabular-nums">/ ${formatKRW(budget)}</div>
-            <div class="pt-0.5">
-              <span class="inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full border ${status.badgeClass} type-status">${escapeHtml(status.label)}</span>
-            </div>
-          </div>
-        `;
-        chartBody.appendChild(col);
+        a.setAttribute(
+          'aria-label',
+          item.label + ' 지출 ' + formatKRW(spent) + ' / 예산 ' + formatKRW(budget),
+        );
+        bars.append(a);
       });
+      plot.tabIndex = 0;
+      plot.setAttribute('role', 'region');
+      plot.setAttribute('aria-label', '항목별 예산 사용률');
+      plot.append(bars);
+      host.append(plot);
+    }
+    const makeButton = (text, fn) => {
+      const b = node('button', '', text);
+      b.type = 'button';
+      b.onclick = fn;
+      return b;
+    };
+    function attachDrag(line, name, key, index, move) {
+      const handle = node('button');
+      handle.type = 'button';
+      handle.className = 'grab';
+      handle.setAttribute('aria-label', name + ' 순서 변경');
+      handle.title = '끌어서 이동하거나 키보드 위아래 방향키를 누르세요';
+      line.dataset.sort = key;
+      line.prepend(handle);
+      const peers = () => [...$('organizer-list').querySelectorAll('[data-sort="' + key + '"]')];
+      const dialog = $('organizer');
+      let active = false,
+        dest = index,
+        id,
+        raf,
+        y;
+      function finish(commit) {
+        if (!active) return;
+        active = false;
+        cancelAnimationFrame(raf);
+        if (handle.hasPointerCapture(id)) handle.releasePointerCapture(id);
+        peers().forEach((n) => n.classList.remove('picked', 'target', 'up'));
+        if (commit && dest !== index && line.isConnected && dialog.open) {
+          const top = dialog.scrollTop;
+          move(dest);
+          dialog.scrollTop = top;
+          peers()[dest]?.querySelector('.grab').focus({ preventScroll: true });
+        }
+      }
+      function update() {
+        if (!active) return;
+        if (!line.isConnected || !dialog.open) {
+          finish(false);
+          return;
+        }
+        const box = dialog.getBoundingClientRect();
+        if (y < box.top + 38) dialog.scrollTop -= 7;
+        else if (y > box.bottom - 38) dialog.scrollTop += 7;
+        const rows = peers();
+        let best = Infinity;
+        rows.forEach((row, i) => {
+          const r = row.getBoundingClientRect(),
+            delta = Math.abs(r.top + r.height / 2 - y);
+          if (delta < best) {
+            best = delta;
+            dest = i;
+          }
+        });
+        rows.forEach((row, i) => {
+          row.classList.toggle('target', i === dest && i !== index);
+          row.classList.toggle('up', dest < index && i === dest);
+        });
+        raf = requestAnimationFrame(update);
+      }
+      handle.onpointerdown = (e) => {
+        if (e.button !== 0 || !e.isPrimary) return;
+        e.preventDefault();
+        id = e.pointerId;
+        y = e.clientY;
+        handle.setPointerCapture(id);
+        handle.focus({ preventScroll: true });
+        active = true;
+        line.classList.add('picked');
+        update();
+      };
+      handle.onpointermove = (e) => {
+        if (active && e.pointerId === id) y = e.clientY;
+      };
+      handle.onpointerup = (e) => {
+        if (e.pointerId === id) {
+          y = e.clientY;
+          cancelAnimationFrame(raf);
+          update();
+          finish(true);
+        }
+      };
+      handle.onpointercancel = handle.onlostpointercapture = () => finish(false);
+      handle.onkeydown = (e) => {
+        if (e.key === 'Escape' && active) {
+          e.preventDefault();
+          finish(false);
+          return;
+        }
+        if (!['ArrowUp', 'ArrowDown'].includes(e.key) || active) return;
+        e.preventDefault();
+        const next = index + (e.key === 'ArrowUp' ? -1 : 1);
+        if (peers()[next]) {
+          move(next);
+          peers()[next].querySelector('.grab').focus();
+        }
+      };
+    }
+
+    function renderOrganizer() {
+      const host = $('organizer-list');
+      host.replaceChildren();
+      const all = categoryGroups(),
+        hidden = all.flat().filter((c) => c.archived);
+      const groups = all.map((g) => g.filter((c) => !c.archived)).filter((g) => g.length);
+      const fold = document.createElement('details');
+      fold.innerHTML =
+        '<summary>숨긴 카테고리 · ' + hidden.length + '개</summary><p>과거 지출과 예산은 그대로 남아요.</p>';
+      fold.open = true;
+      const active = appState.categories.filter((c) => !c.archived).length;
+      function row(name, list, index, cat) {
+        const line = document.createElement('div');
+        line.className = cat ? 'tool-row' : 'tool-row group-line';
+        const title = document.createElement('span');
+        title.textContent = name;
+        line.append(title);
+        function button(label, disabled, fn) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = label;
+          b.disabled = disabled;
+          b.setAttribute('aria-label', name + ' ' + label);
+          b.onclick = () => {
+            fn();
+            saveState();
+            recalculateAll();
+            renderOrganizer();
+            if (cat && ['숨기기', '다시 사용'].includes(label)) {
+              const info = document.createElement('div');
+              info.className = 'notice';
+              info.setAttribute('role', 'status');
+              info.textContent = name + (cat.archived ? ' 숨김 · 이전 기록 유지' : ' 다시 사용 중');
+              const undo = document.createElement('button');
+              undo.textContent = '실행 취소';
+              undo.onclick = () => {
+                if (cat.archived) delete cat.archived;
+                else cat.archived = true;
+                saveState();
+                recalculateAll();
+                renderOrganizer();
+              };
+              if (cat.archived) {
+                const jump = document.createElement('button');
+                jump.textContent = '목록 보기';
+                jump.onclick = () => host.querySelector('details').scrollIntoView({ block: 'end' });
+                info.append(jump);
+              }
+              info.append(undo);
+              host.prepend(info);
+              host.closest('dialog').scrollTop = 0;
+            }
+          };
+          line.append(b);
+        }
+        if (!cat?.archived && list.length > 1) {
+          attachDrag(line, name, cat ? 'item' + groups.indexOf(list) : 'groups', index, (next) => {
+            list.splice(next, 0, list.splice(index, 1)[0]);
+            if (cat) {
+              const positions = all.find((g) => g.includes(cat)).map((c) => (c.archived ? c : null));
+              let i = 0;
+              positions.forEach((c, pos) => ((c || list[i++]).order = pos));
+            } else {
+              const order = groups.map((g) => groupOf(g[0]));
+              let i = 0;
+              all
+                .map((g) => (g.every((c) => c.archived) ? groupOf(g[0]) : order[i++]))
+                .forEach((g, pos) =>
+                  appState.categories.filter((c) => groupOf(c) === g).forEach((c) => (c.groupOrder = pos)),
+                );
+            }
+            saveState();
+            recalculateAll();
+            renderOrganizer();
+          });
+        }
+        if (cat)
+          button(cat.archived ? '다시 사용' : '숨기기', !cat.archived && active <= 1, () => {
+            if (cat.archived) delete cat.archived;
+            else cat.archived = true;
+          });
+        (cat?.archived ? fold : host).append(line);
+      }
+      groups.forEach((members, i) => {
+        row(groupOf(members[0]), groups, i);
+        members.forEach((c, j) => row(extractGroupAndItem(c.label).item, members, j, c));
+      });
+      if (hidden.length) {
+        host.append(fold);
+        hidden.forEach((c) => row(c.label, [], 0, c));
+      }
+    }
+
+    function updateCheck(kind) {
+      const mode = $(kind + '-savings').value;
+      $(kind + '-saving-check').checked =
+        mode === 'auto' ? $(kind + '-note').value.includes('적금') : mode === 'true';
+    }
+
+    function setupExpenseControls() {
+      for (const kind of ['exp', 'edit']) {
+        // Keep auto-detection until the user explicitly checks or unchecks the box.
+        const mode = $(kind + '-savings');
+        const title = document.querySelector('label[for="' + kind + '-note"]');
+        const line = node('div', 'noteLine');
+        const caption = node('label', 'savecheck');
+        const check = node('input');
+        check.type = 'checkbox';
+        check.id = kind + '-saving-check';
+        caption.title = '체크한 금액은 ‘총 지출’에 포함되고 ‘저축 제외 지출’에서는 빠져요.';
+        check.setAttribute('aria-description', caption.title);
+        caption.append(check, '저축·적금');
+        title.before(line);
+        line.append(title, caption);
+        check.onchange = () => (mode.value = String(check.checked));
+        $(kind + '-note').addEventListener('input', () => updateCheck(kind));
+        updateCheck(kind);
+      }
+      const calc = $('exp-calc'),
+        expr = $('exp-expression'),
+        keys = node('div', 'keys');
+      const open = makeButton('계산기', () => {
+        calc.open = !calc.open;
+        if (calc.open) {
+          expr.value = $('exp-amount').value;
+          expr.select();
+          expr.blur();
+        }
+      });
+      open.className = 'calcOpen';
+      open.setAttribute('aria-expanded', 'false');
+      const space = node('div');
+      space.style.cssText = 'display:flex;align-items:center;gap:6px';
+      $('exp-amount').before(space);
+      space.append($('exp-amount'), open);
+      for (const key of [
+        'AC',
+        '(',
+        ')',
+        '÷',
+        '7',
+        '8',
+        '9',
+        '×',
+        '4',
+        '5',
+        '6',
+        '−',
+        '1',
+        '2',
+        '3',
+        '+',
+        '0',
+        '00',
+        '⌫',
+        '=',
+      ]) {
+        keys.append(
+          makeButton(key, () => {
+            if (key === '=') {
+              const r = evaluateArithmeticExpression(expr.value);
+              if (r.ok) expr.value = String(r.value);
+              else setText('exp-answer', r.error);
+              return;
+            }
+            if (key === 'AC') expr.value = '';
+            else if (key === '⌫') expr.value = expr.value.slice(0, -1);
+            else if (expr.value.length < 249) expr.value += { '×': '*', '÷': '/', '−': '-' }[key] || key;
+            setText('exp-answer', '');
+          }),
+        );
+      }
+      calc.append(keys);
+      $('expense-form').querySelector('[type=submit]').parentElement.before(calc);
+      calc.ontoggle = () => {
+        open.setAttribute('aria-expanded', String(calc.open));
+        open.textContent = calc.open ? '닫기' : '계산기';
+        if (calc.open) calc.scrollIntoView({ block: 'nearest' });
+      };
+
+      open.setAttribute('aria-controls', 'exp-calc');
+      const menu = $('budget-settings-wrap'),
+        anchor = document.createComment('settings');
+      menu.before(anchor);
+      const small = matchMedia('(max-width:767px)');
+      $('organize').parentElement.classList.add('categoryControls');
+      const compactLabels = {
+        'btn-toggle-new-month': '+ 새 월',
+        'btn-reset-month': '지출 초기화',
+        'btn-delete-month': '월 삭제',
+        'budget-settings-toggle': '⚙ 데이터 관리',
+        'btn-add-category': '+ 추가',
+        'btn-rename-category': '이름 변경',
+        'btn-delete-category': '삭제',
+      };
+      const full = {};
+      for (const id in compactLabels) {
+        full[id] = $(id).textContent.trim();
+        $(id).setAttribute('aria-label', full[id]);
+      }
+      function layout() {
+        if (small.matches) $('btn-delete-month').after(menu);
+        else anchor.after(menu);
+        for (const id in compactLabels) $(id).textContent = small.matches ? compactLabels[id] : full[id];
+      }
+      layout();
+      small.onchange = layout;
+      document.addEventListener('pointerdown', (e) => {
+        if (calc.open && innerWidth >= 1024 && !calc.contains(e.target) && !space.contains(e.target))
+          calc.open = false;
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && calc.open) {
+          calc.open = false;
+          open.focus();
+        }
+      });
+      function monthNames() {
+        for (const o of $('month-select').options)
+          o.textContent = small.matches
+            ? o.value.slice(0, 4) + '년 ' + Number(o.value.slice(5)) + '월'
+            : o.value;
+      }
+      small.addEventListener('change', monthNames);
+
+      // Anchor the savings option to the right edge without changing the form's tab order.
+      const desktop = matchMedia('(min-width:1024px)');
+      const saving = $('exp-saving-check').closest('label'),
+        noteLine = saving.parentElement;
+      const submit = $('expense-form').querySelector('button[type=submit]');
+      function alignSavings() {
+        if (desktop.matches) submit.before(saving);
+        else noteLine.append(saving);
+      }
+      desktop.addEventListener('change', alignSavings);
+      alignSavings();
     }
 
     function renderCategoryTable(monthData, metrics) {
@@ -3043,8 +4045,8 @@ function getOrCreateSheet_() {
         const breakdownSuffix = breakdownParts.length > 0 ? `(${breakdownParts.join(', ')})` : '';
 
         const introHtml = alerts.length === 0
-          ? `<p class="text-slate-700 leading-relaxed">현재 예산 현황이 접혀 있으며, 점검이 필요한 항목은 <strong class="font-semibold text-slate-900">총 0개</strong>입니다. 모든 항목이 여유 상태입니다.</p>`
-          : `<p class="text-slate-700 leading-relaxed">현재 예산 현황이 접혀 있으며, 점검이 필요한 항목은 <strong class="font-semibold text-slate-900">총 ${alerts.length}개</strong>${escapeHtml(breakdownSuffix)}입니다.</p>`;
+          ? `<p class="text-slate-700 leading-relaxed">주의 또는 초과 항목이 없어요.</p>`
+          : `<p class="text-slate-700 leading-relaxed">확인할 항목은 <strong class="font-semibold text-slate-900">총 ${alerts.length}개</strong>${escapeHtml(breakdownSuffix)}입니다.</p>`;
 
         const cardsHtml = alerts.length === 0
           ? ''
@@ -3060,7 +4062,7 @@ function getOrCreateSheet_() {
                       <span class="text-sm font-medium text-slate-900">${escapeHtml(a.item.label)}</span>
                     </div>
                     <div class="text-xs tabular-nums text-slate-600">
-                      예산 사용 <strong class="font-semibold ${a.status.pctTextClass}">${a.spentRate.toFixed(1)}%</strong> · 남은 비율 <strong class="font-semibold ${a.status.pctTextClass}">${a.remPct.toFixed(1)}%</strong>
+                      ${a.budget ? '예산 사용 '+a.spentRate.toFixed(1)+'%' : '예산 미설정'}
                     </div>
                   </div>
                   <div class="flex flex-wrap items-center gap-1.5 text-xs text-slate-700 tabular-nums">
@@ -3085,11 +4087,12 @@ function getOrCreateSheet_() {
           </td>
           <td class="py-2 px-3.5 text-right font-normal text-slate-800 tabular-nums whitespace-nowrap">${formatKRW(spent)}</td>
           <td class="py-2 px-3.5 text-right font-normal tabular-nums whitespace-nowrap ${remaining < 0 ? 'text-[#b91c1c]' : 'text-slate-900'}">${formatKRW(remaining)}</td>
-          <td class="py-2 px-3.5 text-right font-normal tabular-nums whitespace-nowrap ${status.pctTextClass}">${remPct.toFixed(1)}%</td>
+          <td class="py-2 px-3.5 text-right font-normal tabular-nums whitespace-nowrap ${status.pctTextClass}">${budget>0?remPct.toFixed(1)+'%':'—'}</td>
           <td class="py-2 px-3.5 text-center whitespace-nowrap">
             <span class="inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full border ${status.badgeClass} type-status">${escapeHtml(status.label)}</span>
           </td>
         `;
+        ['예산','지출','잔액','남은 비율'].forEach((name,i)=>tr.cells[i+1].dataset.caption=name);
         tbody.appendChild(tr);
       });
 
@@ -3136,7 +4139,7 @@ function getOrCreateSheet_() {
 
       const sortBtn = $('btn-sort-date');
       if (sortBtn) {
-        sortBtn.textContent = txDateSortOrder === 'asc' ? '날짜: 오름차순 ↑' : '날짜: 내림차순 ↓';
+        sortBtn.textContent = txDateSortOrder === 'asc' ? '오래된 순 ↑' : '최신순 ↓';
       }
 
       const rawList = Array.isArray(monthData?.transactions) ? monthData.transactions : [];
@@ -3191,7 +4194,18 @@ function getOrCreateSheet_() {
 
       tbody.innerHTML = '';
       if (pageItems.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-xs text-slate-400">표시할 지출 내역이 없습니다.</td></tr>`;
+        const cell=tbody.insertRow().insertCell();
+        cell.colSpan=5;
+        cell.className='tx-empty';
+        cell.textContent=hasFilter?'조건에 맞는 지출이 없어요.':'선택한 달에 기록한 지출이 없어요.';
+        const action=document.createElement('button');
+        action.type='button';
+        action.textContent=hasFilter?'필터 초기화':'첫 지출 입력하기';
+        action.onclick=()=>{
+          if(hasFilter){$('btn-clear-filters').click();$('tx-filter-toggle').focus();}
+          else $('exp-note').focus();
+        };
+        cell.append(action);
         return;
       }
 
@@ -3209,6 +4223,9 @@ function getOrCreateSheet_() {
             <button type="button" data-del-tx="${escapeHtml(tx.id)}" class="text-xs font-normal text-[#b91c1c] hover:text-red-800 px-2 py-1 rounded hover:bg-rose-50 cursor-pointer">삭제</button>
           </td>
         `;
+        for(const button of tr.querySelectorAll('button')){
+          button.setAttribute('aria-label',button.textContent+' · '+tx.date+' '+tx.note);
+        }
         tbody.appendChild(tr);
       });
 
@@ -3301,7 +4318,7 @@ function getOrCreateSheet_() {
             <div><div class="type-caption text-[11px] text-slate-500">잔여</div><div class="font-medium mt-0.5 ${remaining < 0 ? 'text-[#b91c1c]' : 'text-[#2563eb]'}">${formatKRW(remaining)}</div></div>
           </div>
           <div class="mt-2 flex items-center justify-between type-caption text-[11px] text-slate-500 tabular-nums">
-            <span>남은 비율: <span class="font-medium ${status.pctTextClass}">${remPct.toFixed(1)}%</span></span>
+            <span>남은 비율: <span class="font-medium ${status.pctTextClass}">${budget>0?remPct.toFixed(1)+'%':'—'}</span></span>
             <button type="button" data-jump-month="${escapeHtml(mKey)}" class="text-[#2563eb] hover:underline cursor-pointer">해당 월 보기 →</button>
           </div>
         `;
@@ -3314,7 +4331,7 @@ function getOrCreateSheet_() {
           <td class="py-2.5 px-3.5 text-right text-slate-800 tabular-nums whitespace-nowrap">${formatKRW(budget)}</td>
           <td class="py-2.5 px-3.5 text-right text-slate-800 tabular-nums whitespace-nowrap">${formatKRW(spent)}</td>
           <td class="py-2.5 px-3.5 text-right font-medium tabular-nums whitespace-nowrap ${remaining < 0 ? 'text-[#b91c1c]' : 'text-[#2563eb]'}">${formatKRW(remaining)}</td>
-          <td class="py-2.5 px-3.5 text-right tabular-nums whitespace-nowrap ${status.pctTextClass}">${remPct.toFixed(1)}%</td>
+          <td class="py-2.5 px-3.5 text-right tabular-nums whitespace-nowrap ${status.pctTextClass}">${budget>0?remPct.toFixed(1)+'%':'—'}</td>
           <td class="py-2.5 px-3.5 text-center whitespace-nowrap"><span class="inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full border ${status.badgeClass} type-status">${escapeHtml(status.label)}</span></td>
           <td class="py-2.5 px-3.5 text-right whitespace-nowrap"><button type="button" data-jump-month="${escapeHtml(mKey)}" class="text-xs text-[#2563eb] hover:underline cursor-pointer">이동</button></td>
         `;
@@ -3497,7 +4514,7 @@ function getOrCreateSheet_() {
           const ledger = appState.months[mKey];
           const opt = document.createElement('option');
           opt.value = mKey;
-          opt.textContent = mKey;
+          opt.textContent = innerWidth<768 ? mKey.slice(0,4)+'년 '+Number(mKey.slice(5))+'월' : mKey;
           if (mKey === appState.activeMonth) opt.selected = true;
           monthSelect.appendChild(opt);
         });
@@ -3519,10 +4536,10 @@ function getOrCreateSheet_() {
       setText('kpi-total-budget', formatKRW(metrics.totalBudget));
       setText('kpi-total-spent', formatKRW(metrics.totalSpent));
       const spentRate = metrics.totalBudget > 0 ? (metrics.totalSpent / metrics.totalBudget) * 100 : 0;
-      setText('kpi-spent-rate', metrics.totalBudget === 0 ? (metrics.totalSpent > 0 ? '예산 미설정' : '0.0% 사용') : `${spentRate.toFixed(1)}% 사용`);
+      setText('kpi-spent-rate', metrics.totalBudget === 0 ? '예산 미설정' : `${spentRate.toFixed(1)}% 사용`);
       const spentColor = metrics.totalSpent > metrics.totalBudget ? '#b91c1c' : metrics.totalBudget === 0 ? '#64748b' : spentRate >= 85 ? '#b45309' : '#15803d';
       for (const id of ['kpi-total-spent','kpi-spent-rate']) $(id).style.color = spentColor;
-      setText('kpi-pure-spent', `적금을 제외한 지출: ${formatKRW(metrics.pureSpent)}`);
+      setText('kpi-pure-spent', `저축 제외 지출: ${formatKRW(metrics.pureSpent)}`);
 
       const remEl = $('kpi-remaining-budget');
       if (remEl) {
@@ -3530,7 +4547,7 @@ function getOrCreateSheet_() {
         remEl.className = `text-lg sm:text-xl font-bold tabular-nums mt-1 ${metrics.remainingBudget < 0 ? 'text-[#b91c1c]' : 'text-[#2563eb]'}`;
       }
       const remRate = metrics.totalBudget > 0 ? (metrics.remainingBudget / metrics.totalBudget) * 100 : 0;
-      setText('kpi-remain-rate', `남은 비율 ${remRate.toFixed(1)}%`);
+      setText('kpi-remain-rate', metrics.totalBudget===0?'남은 비율 —':`남은 비율 ${remRate.toFixed(1)}%`);
 
       const daysInput = $('input-days-remaining');
       if (daysInput && document.activeElement !== daysInput) {
@@ -3608,7 +4625,7 @@ function getOrCreateSheet_() {
         return;
       }
       const targetKey = appState.activeMonth;
-      if(!await askConfirmation(formatMonthLabel(targetKey)+'의 예산과 지출이 삭제됩니다. 다른 월은 유지됩니다.',{title:'현재 월을 삭제할까요?',action:'월 삭제',danger:true,backup:true}))return;
+      if(!await askConfirmation(formatMonthLabel(targetKey)+'의 예산과 지출을 모두 지워요. 다른 달의 기록은 그대로 남아요.',{title:'선택한 달을 삭제할까요?',action:'월 삭제',danger:true,backup:true,sheetNotice:true}))return;
       if(appState.activeMonth!==targetKey)return;
       if(!await protectMutation('월 삭제 전')||appState.activeMonth!==targetKey)return;
       delete appState.months[targetKey];
@@ -3728,7 +4745,7 @@ function getOrCreateSheet_() {
             if(new Set(cats.map(c=>c.id)).size!==cats.length)throw Error('변환 후 중복 카테고리 ID');
             for(const m of Object.values(nextMonths))if(new Set(m.transactions.map(t=>t.id)).size!==m.transactions.length)throw Error('변환 후 중복 지출 ID');
             if (keys.length === 0) throw new Error('가져올 월별 데이터가 없습니다.');
-            if(!await askConfirmation('현재 데이터를 교체합니다. 가져올 데이터: '+preview.months+'개월, 지출 '+preview.transactions+'건. 자동 백업 후 진행할까요?',{title:'저장한 가계부를 불러올까요?',action:'불러오기',backup:true}))return;
+            if(!await askConfirmation('파일 내용으로 장부 전체를 교체해요. 파일에는 '+preview.months+'개월, 지출 '+preview.transactions+'건이 있어요.',{title:'파일 내용으로 장부를 교체할까요?',action:'불러오기',backup:true,sheetNotice:true}))return;
             if(!await protectMutation('가계부 파일 열기 전'))return;
             const candidate={...appState};
             candidate.categories = cats;
@@ -3773,8 +4790,8 @@ function getOrCreateSheet_() {
             if(!Number.isSafeInteger(total(additions)))throw Error('CSV 합계가 너무 큽니다.');
             const message=cur.label+'에 '+fresh.length+'건, '+moneyText(total(fresh))+'원을 추가합니다.'+
               (duplicates?' 중복 후보 '+duplicates+'건 제외. 포함하면 총 '+moneyText(total(additions))+'원입니다.':'')+
-              (outside?' 다른 월 날짜 '+outside+'건도 현재 월에 들어갑니다.':'');
-            const answer=await askConfirmation(message,{title:'CSV 지출을 추가할까요?',action:'지출 추가',duplicates,backup:true});
+              (outside?' 파일에 다른 달 날짜가 '+outside+'건 있어요. 가져오는 지출은 날짜와 관계없이 선택한 달에 추가돼요.':'');
+            const answer=await askConfirmation(message,{title:'CSV 지출을 추가할까요?',action:'지출 추가',duplicates,backup:true,sheetNotice:true});
             if(!answer||getCurrentMonth()!==cur)return;
             const chosen=answer.include?additions:fresh;
             if(!chosen.length)return showToast('추가할 새 내역이 없습니다.');
@@ -3825,7 +4842,7 @@ function getOrCreateSheet_() {
     });
     on('demo-exit','click',()=>demoDialog.close());
     on('demo-reset','click',async()=>{
-      if (demoOpen && await askConfirmation('체험 중 작성한 내용만 지우고 예시로 돌아갑니다.',{
+      if (demoOpen && await askConfirmation('체험 중 바꾼 내용만 지우고 처음 예시로 돌아가요.',{
         title:'체험을 처음부터 시작할까요?',action:'체험 초기화'
       }) && demoOpen) mountDemo();
     });
@@ -3856,12 +4873,12 @@ function getOrCreateSheet_() {
       saveState();recalculateAll();showToast('가계부를 초기화했습니다. 시트 연결 URL은 유지됩니다.','success');
     }
     on('btn-clear-all-data','click',async()=>{
-      const answer=await askConfirmation('모든 월의 예산, 지출, 카테고리 및 고정 예산 계획이 초기화됩니다. 시트 연결 정보는 유지됩니다.',{title:'가계부를 전체 초기화할까요?',action:'전체 초기화',danger:true,backup:true,download:true,ack:true});
+      const answer=await askConfirmation('모든 달의 예산과 지출을 지우고 카테고리와 고정 예산 계획을 처음 상태로 되돌려요. 시트 연결은 유지돼요.',{title:'가계부를 전체 초기화할까요?',action:'전체 초기화',danger:true,backup:true,sheetNotice:true,download:true,ack:true});
       if(answer)await executeClearAllData(answer.download);
     });
     on('btn-reset-month','click',async()=>{
       const target=appState.activeMonth,m=getCurrentMonth();
-      const answer=await askConfirmation(m.label+' 지출 '+m.transactions.length+'건을 삭제합니다. 예산과 다른 월은 유지됩니다.',{title:'현재 월 지출을 초기화할까요?',action:'지출 초기화',danger:true,backup:true,download:true});
+      const answer=await askConfirmation(m.label+' 지출 '+m.transactions.length+'건을 지워요. 이달의 예산과 다른 달의 기록은 그대로 남아요.',{title:'선택한 달의 지출을 모두 지울까요?',action:'지출 초기화',danger:true,backup:true,sheetNotice:true,download:true});
       if(!answer||appState.activeMonth!==target)return;
       if(answer.download)exportJsonBackup();
       if(!await protectMutation('월 지출 초기화 전')||appState.activeMonth!==target)return;
@@ -3869,6 +4886,7 @@ function getOrCreateSheet_() {
       $('exp-amount').setCustomValidity('');
       $('exp-date').value=defaultExpenseDate();
       $('exp-savings').value='auto';
+      updateCheck('exp');
       $('exp-expression').value='';
       $('exp-calc').open=false;
       setText('exp-answer','');
@@ -3908,8 +4926,76 @@ function getOrCreateSheet_() {
       syncRetries = 0;
     }
 
+    function clearSheetTarget(){
+      stopScheduledPush();
+      for(const request of sheetRequests) request.abort();
+      chunkEndpoints.clear();
+      sheetSyncConfig={endpointUrl:'',autoSync:false,lastSyncedAt:'',disconnected:true};
+      sheetDraft=null;
+      syncStatusVerified=syncStatusError=syncBlocked=deferredRead=false;
+      // Mirror the tombstone in this tab's fallback. Retain all ledger and recovery keys.
+      for(const [key,value] of [[SHEET_CONFIG_KEY,JSON.stringify(sheetSyncConfig)],[SHEET_CONFIG_BACKUP_KEY,'']]){
+        memoryStorageFallback.set(key,value);
+        volatileWrites.delete(key);
+      }
+      try {
+        const prefix='__BUDGET_WIN_STORE__:';
+        if(window.name.startsWith(prefix)){
+          const backup=JSON.parse(window.name.slice(prefix.length));
+          backup[SHEET_CONFIG_KEY]=JSON.stringify(sheetSyncConfig);
+          delete backup[SHEET_CONFIG_BACKUP_KEY];
+          window.name=prefix+JSON.stringify(backup);
+        }
+      } catch (_) {}
+      $('sheet-webapp-url').value='';
+      setText('sheet-test-result','');
+      updateSheetSyncUI();
+      syncLabel('시트 연결 해제됨 · 이 기기의 기록은 유지됩니다.');
+    }
+    on('disconnect-sheet','click',async()=>{
+      if(isolated()||!sheetSyncConfig.endpointUrl)return;
+      if(sheetSettingsBusy()||recoveryPaused()){
+        showToast('진행 중인 작업이나 복원 절차가 끝난 뒤 해제해 주세요.','info');return;
+      }
+      const pending=syncMeta().pending;
+      const resume=Boolean(sheetAutoPushTimer);
+      clearTimeout(sheetAutoPushTimer);
+      sheetAutoPushTimer=null;
+      const message=(pending?'아직 시트에 보내지 않은 변경이 있어요. 파일 백업을 권장해요. ':'')+
+        '이 브라우저에서 시트 연결을 끊어요. 양쪽 기록은 지워지지 않아요. 기존 링크와 웹 앱 접근 권한도 그대로 유지돼요.';
+      const answer=await askConfirmation(message,{title:'시트 연결을 해제할까요?',action:'연결 해제',download:true});
+      if(!answer || sheetSettingsBusy() || recoveryPaused()){
+        if(resume)scheduleSheetAutoPush();
+        return;
+      }
+      if(answer.download)exportJsonBackup();
+      const tombstone={endpointUrl:'',autoSync:false,lastSyncedAt:'',disconnected:true};
+      if(!durableRecoveryWrite(SHEET_CONFIG_KEY,JSON.stringify(tombstone))){
+        if(resume)scheduleSheetAutoPush();
+        showToast('설정을 저장할 수 없어 연결을 유지했어요.','error');return;
+      }
+      try{localStorage.removeItem(SHEET_CONFIG_BACKUP_KEY);}catch(_){}
+      clearSheetTarget();
+    });
+    window.addEventListener('storage',e=>{
+      if(isolated()||e.key!==SHEET_CONFIG_KEY||!e.newValue)return;
+      try{
+        const next=JSON.parse(e.newValue);
+        if(next.disconnected || (sheetSyncConfig.endpointUrl && next.endpointUrl!==sheetSyncConfig.endpointUrl)){
+          clearSheetTarget();
+          setText('sheet-test-result','다른 탭에서 연결을 변경했어요. 현재 탭의 동기화를 중지했습니다.');
+        }else if(next.endpointUrl===sheetSyncConfig.endpointUrl && next.autoSync===false){
+          sheetSyncConfig.autoSync=false;
+          stopScheduledPush();
+          updateSheetSyncUI();
+          renderUnifiedSave();
+        }
+      }catch(_){}
+    });
+
     on('sheet-webapp-url', 'input', editSheetTarget);
-    on('btn-save-sheet-config', 'click', async () => {
+    on('btn-save-sheet-config','click',saveSheetSelection);
+    async function saveSheetSelection(){
       const endpoint = $('sheet-webapp-url').value.trim();
       if (!isValidAppsScriptUrl(endpoint)) {
         showToast('올바른 웹 앱 주소를 입력해 주세요. 기존 연결은 그대로 유지됩니다.', 'error');
@@ -3927,9 +5013,9 @@ function getOrCreateSheet_() {
       const autoSync = recoveryPaused() ? sheetSyncConfig.autoSync : $('sheet-auto-sync').checked;
       const readOnConnect = changed && !sheetSyncConfig.endpointUrl && !localHasData() && browserSaveResult === 'durable';
       if (changed) {
-        const message = '본인이 만든 시트 주소인지 확인해 주세요. ' +
-          (autoSync ? '앞으로 변경한 가계부가 이 시트에 자동 저장됩니다.' : '자동 저장은 꺼진 상태로 연결됩니다.') +
-          (readOnConnect ? ' 시트에 가계부가 있으면 이 기기로 불러옵니다.' : ' 현재 기기 기록은 유지됩니다. 시트 기록은 데이터 관리에서 불러오세요.');
+        const message = '본인이 배포한 웹 앱 주소인지 확인하세요. ' +
+          (autoSync ? ' 앞으로 바꾼 내용은 이 시트에 자동 저장돼요.' : ' 시트 자동 저장은 꺼져 있어요.') +
+          (readOnConnect ? ' 시트에 기록이 있으면 연결 직후 이 브라우저로 불러와요.' : ' 지금은 이 브라우저의 기록을 유지해요. 시트 기록을 가져오려면 ‘데이터 관리 → 시트에서 불러오기’를 누르세요.');
         if (!await askConfirmation(message, {title:'이 시트에 연결할까요?', action:'연결 저장'})) return;
         if (sheetSettingsBusy() || recoveryPaused() || endpoint !== $('sheet-webapp-url').value.trim()) {
           showToast('연결 상태가 바뀌었어요. 다시 확인해 주세요.', 'warning');
@@ -3940,13 +5026,18 @@ function getOrCreateSheet_() {
       sheetDraft = null;
       if (changed || !autoSync) stopScheduledPush();
       if (changed) {
+        deferredRead=false;
+        // Keep the last verified revision so reconnecting cannot silently downgrade v2.
+        if(localHasData())setSyncMeta({pending:true},endpoint);
         syncStatusError = syncStatusVerified = syncBlocked = false;
         syncLabel(autoSync ? '구글 시트 연결 설정 저장됨 · 시트 확인 대기' : '시트 자동 저장 꺼짐');
       }
       updateSheetSyncUI();
-      showToast('구글 시트 연결을 저장했습니다.', 'success');
+      showToast('시트 연결 설정을 저장했어요.', 'success');
+      $('first-visit').hidden=true;
       if (readOnConnect && !localHasData()) await pullFromGoogleSheet(true);
-    });
+      return true;
+    }
 
     on('sheet-auto-sync', 'change', (e) => {
       // When editing a new URL the checkbox belongs to the draft only.
@@ -3978,26 +5069,30 @@ function getOrCreateSheet_() {
       button.disabled = true;
       const result = $('sheet-test-result');
       result.textContent = '시트 연결을 확인하고 있어요.';
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 15000);
+
       try {
         const url = new URL(endpoint);
         url.searchParams.set('t', Date.now());
-        const response = await fetch(url.href, {method:'GET', cache:'no-store', signal:controller.signal});
-        if (!response.ok) throw Error();
-        const json = await response.json();
+        const json = await requestSheetJson(url.href,{method:'GET'},15000);
         if (json?.ok !== true || !Object.hasOwn(json,'data')) throw Error();
         if (json.data !== null) validateImportPayload(json.data);
-        if (input.value.trim() === endpoint) result.textContent = '연결 테스트 성공 · 연결 설정은 변경되지 않았어요.';
-      } catch (_) {
-        if (input.value.trim() === endpoint) result.textContent = controller.signal.aborted
+        if (input.value.trim() === endpoint) {
+          recordStorage(endpoint,json);
+          renderUnifiedSave();
+          result.textContent = '연결 테스트 성공 · ' + (chunkEndpoints.has(endpoint)?'분할 저장 · ':'') + '연결 설정은 변경되지 않았어요.';
+        }
+      } catch (error) {
+        if (input.value.trim() === endpoint) result.textContent = error?.name==='AbortError'||error?.message==='TIMEOUT'
           ? '연결 확인 시간이 초과됐어요. 다시 시도해 주세요.'
           : '연결 테스트 실패 · 주소, 배포 권한과 가계부 형식을 확인해 주세요.';
       } finally {
-        clearTimeout(timer);
         sheetTestWorking = false;
         button.disabled = false;
       }
+    });
+    on('copy-chunks','click',async()=>{
+      const ok = await copyTextToClipboard(CHUNK_SCRIPT_TEMPLATE);
+      showToast(ok?'분할 저장용 코드를 복사했습니다.':'코드를 복사하지 못했습니다.',ok?'success':'error');
     });
     on('btn-copy-apps-script', 'click', async () => {
       const ok=await copyTextToClipboard(APPS_SCRIPT_TEMPLATE);
@@ -4089,50 +5184,6 @@ function getOrCreateSheet_() {
       }
       return [...groups.values()];
     }
-    function renderOrganizer() {
-      const host = $('organizer-list');
-      host.replaceChildren();
-      const groups = categoryGroups();
-      const active = appState.categories.filter(c=>!c.archived).length;
-      function row(name, list, index, cat) {
-        const line = document.createElement('div');
-        line.className = cat ? 'tool-row' : 'tool-row group-line';
-        const title = document.createElement('span');
-        title.textContent = name;
-        line.append(title);
-        function button(label, disabled, fn) {
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.textContent = label;
-          b.disabled = disabled;
-          b.setAttribute('aria-label', name+' '+label);
-          b.onclick = () => {
-            fn();
-            saveState();
-            recalculateAll();
-            renderOrganizer();
-          };
-          line.append(b);
-        }
-        for (const step of [-1,1]) {
-          const next=index+step;
-          button(step<0?'↑':'↓',next<0||next>=list.length,()=>{
-            [list[index],list[next]]=[list[next],list[index]];
-            if(cat) groups.flat().forEach((c,i)=>c.order=i);
-            else groups.forEach((members,i)=>members.forEach(c=>c.groupOrder=i));
-          });
-        }
-        if (cat) button(cat.archived?'복귀':'보관',!cat.archived&&active<=1,()=>{
-          if(cat.archived) delete cat.archived;
-          else cat.archived=true;
-        });
-        host.append(line);
-      }
-      groups.forEach((members,i)=>{
-        row(groupOf(members[0]),groups,i);
-        members.forEach((c,j)=>row(extractGroupAndItem(c.label).item,members,j,c));
-      });
-    }
     on('organize','click',()=>{
       renderOrganizer();
       $('organizer').showModal();
@@ -4166,7 +5217,7 @@ function getOrCreateSheet_() {
         const amount=amounts.reduce((a,b)=>a+b,0);
         if(!amount || amount===old) continue;
         if(ids.some(id=>archived.has(id)) || !Number.isSafeInteger(amount)){
-          skipped.push(row.label+' (보관 항목 또는 금액 확인 필요)');continue;
+          skipped.push(row.label+' (숨김 여부나 금액을 확인하세요)');continue;
         }
         if(!replace && old){skipped.push(row.label+' (기존 예산 유지)');continue;}
         proposals.push({label:row.label,old,amount,values:Object.fromEntries(ids.map((id,i)=>[id,amounts[i]]))});
@@ -4204,7 +5255,7 @@ function getOrCreateSheet_() {
       apply.onclick=async()=>{
         const items=selected();
         if(before!==JSON.stringify(appState)){previewBudget();return;}
-        if(!await askConfirmation(getCurrentMonth().label+' 예산 '+items.length+'개를 변경합니다. 원본과 지출 내역은 유지됩니다.',{title:'선택한 예산을 반영할까요?',action:'반영',backup:true}))return;
+        if(!await askConfirmation(getCurrentMonth().label+' 예산 '+items.length+'개를 바꿔요. 가져온 원본과 지출 내역은 그대로 남아요.',{title:'선택한 예산을 반영할까요?',action:'반영',backup:true,sheetNotice:true}))return;
         if(!await protectMutation('월 예산 반영 전')){
           setText('budget-skipped','백업을 완료하지 못해 예산을 변경하지 않았습니다.');return;
         }
@@ -4221,7 +5272,7 @@ function getOrCreateSheet_() {
       const keys=Object.keys(appState.months).filter(k=>k<appState.activeMonth).sort().reverse();
       select.replaceChildren(...keys.map(k=>new Option(formatMonthLabel(k),k)),new Option('월간 고정 예산 계획','plan'));
       setText('budget-target',getCurrentMonth().label+' 예산 가져오기');
-      setText('budget-empty',keys.length?'':'이전 월이 없어 고정 계획만 선택할 수 있어요.');
+      setText('budget-empty',keys.length?'':'이전 달 장부가 없어서 고정 계획에서만 가져올 수 있어요.');
       $('budget-replace').checked=false;
       previewBudget();
       $('budget-transfer').showModal();
@@ -4239,7 +5290,7 @@ function getOrCreateSheet_() {
           showToast('카테고리 이름을 입력해 주세요.', 'error');
           return;
         }
-        if(duplicateCategory(rawLabel))return showToast('보관 항목을 포함해 이미 같은 이름이 있습니다.','error');
+        if(duplicateCategory(rawLabel))return showToast('이미 같은 이름이 있어요. 숨긴 카테고리도 확인하세요.','error');
         const newCat = {
           id: `cat_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
           label: extractGroupAndItem(rawLabel).formatted,
@@ -4262,7 +5313,7 @@ function getOrCreateSheet_() {
           showToast('변경할 항목과 새 카테고리 이름을 입력해 주세요.', 'error');
           return;
         }
-        if(duplicateCategory(rawLabel,targetId))return showToast('보관 항목을 포함해 이미 같은 이름이 있습니다.','error');
+        if(duplicateCategory(rawLabel,targetId))return showToast('이미 같은 이름이 있어요. 숨긴 카테고리도 확인하세요.','error');
         const nextLabel=extractGroupAndItem(rawLabel).formatted;
         if(groupOf(catObj)!==extractGroupAndItem(nextLabel).group) delete catObj.groupOrder;
         catObj.label=nextLabel;
@@ -4281,7 +5332,7 @@ function getOrCreateSheet_() {
         if(!appState.categories.some(c=>!c.archived&&c.id!==targetId))return showToast('다른 카테고리를 먼저 활성화해 주세요.','error');
         const budgets=Object.values(appState.months).map(m=>m.budgetsById[targetId]||0).filter(Boolean);
         const count=Object.values(appState.months).reduce((n,m)=>n+m.transactions.filter(t=>t.categoryId===targetId).length,0);
-        if(!await askConfirmation(target.label+'을(를) 모든 월에서 삭제합니다. 지출 '+count+'건은 '+fallback.label+'로 이동합니다. '+budgets.length+'개월의 예산 '+formatKRW(budgets.reduce((a,b)=>a+b,0))+'도 삭제됩니다. 기록을 유지하려면 보관하세요.',{title:'카테고리를 삭제할까요?',action:'카테고리 삭제',danger:true,backup:true}))return;
+        if(!await askConfirmation(target.label+' 카테고리를 모든 달에서 삭제해요. 지출 '+count+'건은 ‘'+fallback.label+'’ 항목으로 옮겨요. '+budgets.length+'개월의 예산 '+formatKRW(budgets.reduce((a,b)=>a+b,0))+'도 삭제돼요. 기존 분류와 예산을 유지하려면 ‘카테고리 관리’에서 숨기세요.',{title:'카테고리를 삭제할까요?',action:'카테고리 삭제',danger:true,backup:true,sheetNotice:true}))return;
         if(!appState.categories.some(c=>c.id===targetId))return;
         if(!await protectMutation('카테고리 삭제 전'))return;
         if(categoryEditMode!=='delete'||sel.value!==targetId)return;
@@ -4364,6 +5415,7 @@ function getOrCreateSheet_() {
       }
       $('exp-amount').value='';
       $('exp-savings').value='auto';
+      updateCheck('exp');
       $('exp-expression').value='';
       setText('exp-answer','');
       showToast('지출을 추가했습니다.', 'success');
@@ -4374,9 +5426,13 @@ function getOrCreateSheet_() {
       const toggleBtn = $('btn-toggle-edit-calc');
       const isCollapsed = Boolean(appState.uiState?.calcCollapsed);
       if (panel) panel.classList.toggle('hidden', isCollapsed);
-      if (toggleBtn) toggleBtn.textContent = isCollapsed ? '계산기 열기' : '계산기 접기';
+      if (toggleBtn) {
+        toggleBtn.textContent = isCollapsed ? '계산기 열기' : '계산기 접기';
+        toggleBtn.setAttribute('aria-expanded',String(!isCollapsed));
+      }
     }
 
+    let editReturnId=null;
     function openEditModal(txId) {
       const m = getCurrentMonth();
       const tx = (m.transactions || []).find((item) => item.id === txId);
@@ -4390,7 +5446,8 @@ function getOrCreateSheet_() {
       if ($('edit-note')) $('edit-note').value = tx.note;
       const initAmt = Math.max(0, Number(tx.amount) || 0);
       if ($('edit-amount')) $('edit-amount').value = initAmt > 0 ? moneyText(initAmt) : '';
-      if ($('edit-created-at')) $('edit-created-at').value = '';
+      if ($('edit-created-at')) $('edit-created-at').value = Number.isFinite(tx.createdAt) ? formatKstDateTime(tx.createdAt) : '기록 없음';
+      updateCheck('edit');
 
       calcExpr = String(initAmt);
       syncCalcPanelVisibility();
@@ -4399,6 +5456,9 @@ function getOrCreateSheet_() {
       const modal = $('edit-modal');
       modal?.classList.remove('hidden');
       modal?.classList.add('flex');
+      editReturnId=tx.id;
+      $('edit-note').focus({preventScroll:true});
+      modal.firstElementChild.scrollTop=0;
     }
 
     function closeEditModal() {
@@ -4409,6 +5469,12 @@ function getOrCreateSheet_() {
       const modal = $('edit-modal');
       modal?.classList.add('hidden');
       modal?.classList.remove('flex');
+      const id=editReturnId;
+      editReturnId=null;
+      if(id)queueMicrotask(()=>{
+        const trigger=[...document.querySelectorAll('[data-edit-tx]')].find(btn=>btn.dataset.editTx===id);
+        (trigger||$('exp-note')).focus({preventScroll:true});
+      });
     }
 
     on('btn-toggle-edit-calc', 'click', () => {
@@ -4481,9 +5547,23 @@ function getOrCreateSheet_() {
     async function requestCloseEdit(){
       const tx=getCurrentMonth().transactions.find(t=>t.id===$('edit-id').value);
       const changed=tx&&(savingsMode(tx)!==$('edit-savings').value||tx.date!==$('edit-date').value||tx.categoryId!==$('edit-category').value||tx.note!==$('edit-note').value||Number(tx.amount)!==moneyNumber($('edit-amount').value)||calcExpr!==String(Number(tx.amount)));
-      if(changed&&!await askConfirmation('저장하지 않은 수정 내용이 사라집니다.',{title:'수정을 취소할까요?',action:'수정 취소'}))return;
+      if(changed&&!await askConfirmation('수정한 내용이 사라져요. 기존 지출은 그대로 남아요.',{title:'저장하지 않고 닫을까요?',action:'저장 안 하고 닫기'}))return;
       closeEditModal();
     }
+    on('edit-modal','keydown',event=>{
+      if(confirmationOpen)return;
+      if(event.key==='Escape'){
+        event.preventDefault();
+        event.stopPropagation();
+        requestCloseEdit();
+      }else if(event.key==='Tab'){
+        const controls=[...$('edit-modal').querySelectorAll('button,input,select,textarea')]
+          .filter(el=>!el.disabled&&el.getClientRects().length);
+        const first=controls[0],last=controls.at(-1);
+        if(event.shiftKey && document.activeElement===first){event.preventDefault();last.focus();}
+        if(!event.shiftKey && document.activeElement===last){event.preventDefault();first.focus();}
+      }
+    });
     on('btn-cancel-edit', 'click', requestCloseEdit);
     on('btn-cancel-edit-2', 'click', requestCloseEdit);
 
@@ -4629,15 +5709,29 @@ function getOrCreateSheet_() {
     on('budget-settings-toggle','click',()=>{const m=$('budget-settings-menu');m.hidden=!m.hidden;$('budget-settings-toggle').setAttribute('aria-expanded',String(!m.hidden));});
     function closeBudgetSettings(){$('budget-settings-menu').hidden=true;$('budget-settings-toggle').setAttribute('aria-expanded','false');}
     document.addEventListener('click',e=>{if(!$('budget-settings-wrap').contains(e.target))closeBudgetSettings();});
-    document.addEventListener('keydown',e=>{if(e.key==='Escape')closeBudgetSettings();});
+    document.addEventListener('keydown',e=>{
+      if(e.key!=='Escape'||e.defaultPrevented||document.querySelector('dialog[open]'))return;
+      if(!$('budget-settings-menu').hidden){
+        closeBudgetSettings();$('budget-settings-toggle').focus();
+      }else if(!$('new-month-popover').classList.contains('hidden')){
+        $('btn-cancel-new-month').click();$('btn-toggle-new-month').focus();
+      }else if(!$('user-tour').hidden){
+        closeStart();$('budget-settings-toggle').focus();
+      }
+    });
     $('budget-settings-menu').addEventListener('click',e=>{if(e.target.closest('button,input[type=file]'))closeBudgetSettings();});
     on('btn-sync-retry','click',()=>{syncRetries=0;if(syncBlocked)pullFromGoogleSheet(false);else pushToGoogleSheet(false);});
-    window.addEventListener('online',()=>{if(!isolated()&&syncMeta().pending&&!syncBlocked)scheduleSheetAutoPush();});
+    window.addEventListener('offline',suspendSheetNetwork);
+    window.addEventListener('online',resumeSheetNetwork);
     syncLabel(sheetSyncConfig.endpointUrl?(sheetSyncConfig.autoSync?'구글 시트 연결 확인 중':'시트 자동 저장 꺼짐'):'현재 브라우저에만 저장 중');
     // Explanations are display-only; never change or save budget data.
     function closeMetricTips(except){document.querySelectorAll('.metric-info').forEach(el=>{if(el!==except)el.setAttribute('aria-expanded','false')});}
     function openMetricTip(el){closeMetricTips(el);el.setAttribute('aria-expanded','true');const tip=el.querySelector('.metric-tip'),r=el.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;tip.style.left=Math.max(12,Math.min(r.left,innerWidth-w-12))+'px';tip.style.top=(r.bottom+h+8>innerHeight?Math.max(8,r.top-h-6):r.bottom+6)+'px';}
-    document.querySelectorAll('.metric-info').forEach(el=>{
+    document.querySelectorAll('.metric-info').forEach((el,i)=>{
+      const tip=el.querySelector('.metric-tip');
+      tip.id='metric-tip-'+i;
+      el.setAttribute('aria-describedby',tip.id);
+      el.setAttribute('aria-label',el.parentElement.firstChild.textContent.trim()+' 설명');
       el.addEventListener('click',e=>{e.stopPropagation();openMetricTip(el)});
       el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();el.click()}});
       el.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')openMetricTip(el)});
@@ -4648,6 +5742,7 @@ function getOrCreateSheet_() {
     document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMetricTips()});
     window.addEventListener('resize',()=>closeMetricTips());window.addEventListener('scroll',()=>closeMetricTips(),true);
     updateSheetSyncUI();
+    setupExpenseControls();
     recalculateAll();
     renderUnifiedSave();
     if (bookmarkEndpoint && bookmarkEndpoint !== sheetSyncConfig.endpointUrl) {
@@ -4657,6 +5752,185 @@ function getOrCreateSheet_() {
       editSheetTarget();
       setText('sheet-test-result','전용 링크에서 가져온 주소예요. 본인 주소인지 확인한 뒤 연결 저장을 눌러 주세요. 저장 전에는 기존 연결이 유지됩니다.');
     }
+    // Onboarding state is device-only and never part of a ledger export.
+    const startKey='budget_intro_v1';
+    function startPrefs(){
+      try{return JSON.parse(localStorage.getItem(startKey))||{};}catch{return {};}
+    }
+    function rememberStart(values){
+      if(isolated())return;
+      try{localStorage.setItem(startKey,JSON.stringify({...startPrefs(),...values}));}
+      catch{showToast('이 브라우저에서는 안내 설정을 유지할 수 없어요.','warning');}
+    }
+    function closeStart(persist=false){
+      $('first-visit').hidden=true;
+      $('user-tour').hidden=true;
+      document.querySelector('.tour-focus')?.classList.remove('tour-focus');
+      if(persist)rememberStart({hidden:true});
+      try{sessionStorage.setItem(startKey,'closed');}catch{}
+    }
+    if(!isDemo && !sheetSyncConfig.endpointUrl && !bookmarkEndpoint &&
+       !readStorageValue(SHEET_CONFIG_KEY) && !recoveryPaused()){
+      const pref=startPrefs();
+      let closed=false;
+      try{closed=sessionStorage.getItem(startKey)==='closed';}catch{}
+      if(!hadLocalState)rememberStart({initial:appState.updatedAt});
+      if(!closed&&!pref.hidden&&!pref.done&&!pref.connected&&(!hadLocalState||pref.initial===appState.updatedAt)){
+        $('first-visit').hidden=false;
+      }
+    }
+    on('welcome-close','click',()=>closeStart());
+    on('welcome-hide','click',()=>closeStart(true));
+    on('welcome-demo','click',()=>$('btn-load-sample').click());
+    const lessons=[
+      ['월 선택','#month-select','가운데 연월을 누르면 기록이 있는 달을 고를 수 있어요. 새 장부는 ‘+ 새 월’로 만드세요.'],
+      ['예산 정하기','section[aria-label="항목별 예산 현황"]','‘표로 보기’에서 예산을 입력하세요. ‘예산 가져오기’로 이전 달이나 고정 계획의 금액도 가져올 수 있어요.'],
+      ['지출 추가','#expense-form','‘지출 추가’를 누르면 입력한 날짜의 달에 기록돼요. ‘저축·적금’을 체크하면 저축으로 구분해요.'],
+      ['선택한 달의 요약','#kpi-total-budget','저축을 포함한 총지출과 남은 예산을 확인하세요. ⓘ를 누르면 계산 방법을 볼 수 있어요.'],
+      ['월 고정 예산 계획','section[aria-label="월 고정 예산 계획"]','반복되는 비용을 계획해 두고 예산 가져오기에서 필요한 항목만 반영하세요.'],
+      ['월별 비교','section[aria-label="월별 비교"]','비교할 월과 항목을 골라 지출이 어떻게 달라졌는지 살펴보세요.']
+    ];
+    let lesson=0;
+    function showLesson(index){
+      if(isolated()||index<0||index>=lessons.length)return;
+      closeStart();
+      lesson=index;
+      const [title,selector,description]=lessons[index];
+      const target=document.querySelector(selector);
+      target.classList.add('tour-focus');
+      target.scrollIntoView({block:'start'});
+      $('user-tour').hidden=false;
+      setText('tour-title',(index+1)+' / '+lessons.length+'　'+title);
+      setText('tour-text',description);
+      $('tour-back').disabled=index===0;
+      setText('tour-next',index===lessons.length-1?'완료':'다음');
+      $('tour-next').focus({preventScroll:true});
+    }
+    on('welcome-local','click',()=>showLesson(0));
+    on('start-help','click',()=>showLesson(0));
+    on('tour-next','click',()=>{
+      if(lesson+1<lessons.length)showLesson(lesson+1);
+      else{rememberStart({done:true});closeStart();}
+    });
+    on('tour-back','click',()=>showLesson(lesson-1));
+    for(const id of ['tour-skip','tour-close','tour-hide'])on(id,'click',()=>closeStart(id==='tour-hide'));
+
+    function spreadsheetId(raw){
+      const value=raw.trim();
+      if(/^[A-Za-z0-9_-]{20,128}$/.test(value))return value;
+      const match=/^https:\/\/docs\.google\.com\/spreadsheets\/(?:u\/\d+\/)?d\/([A-Za-z0-9_-]{20,128})(?:\/(?:edit|view|preview|copy)?)?(?:[?#][^\s]*)?$/.exec(value);
+      return match?.[1]||'';
+    }
+    const guide=$('connect-guide');
+    let stage=0, shortcut=false, verifiedUrl='', checkController=null;
+    function resetCheck(){
+      checkController?.abort();
+      checkController=null;
+      verifiedUrl='';
+      $('setup-test').disabled=false;
+      $('setup-next').disabled=stage===5;
+      setText('setup-result','');
+    }
+    function setupStage(next){
+      stage=next;
+      resetCheck();
+      guide.querySelectorAll('section').forEach((el,i)=>el.hidden=i+1!==stage);
+      $('setup-progress').value=stage;
+      $('setup-back').disabled=stage===1;
+      setText('setup-next',stage===5?'연결 저장':'다음');
+      guide.scrollTop=0;
+    }
+    function startSetup(){
+      if(isolated()||sheetSettingsBusy()||recoveryPaused()){
+        showToast('진행 중인 저장이나 복원 작업을 마친 뒤 다시 시도하세요.','info');return;
+      }
+      shortcut=false;
+      $('setup-auto').checked=false;
+      setupStage(1);
+      guide.showModal();
+    }
+    on('welcome-sheet','click',startSetup);
+    on('guide-launch','click',startSetup);
+    on('guide-close','click',()=>guide.close());
+    on(guide,'close',()=>{
+      resetCheck();
+      for(const id of ['setup-url','setup-sheet','setup-code'])$(id).value='';
+    });
+    on('skip-deploy','click',()=>{shortcut=true;setupStage(5);});
+    on('setup-back','click',()=>{
+      setupStage(shortcut?1:stage-1);
+      shortcut=false;
+    });
+    on('setup-copy','click',async()=>{
+      const code=$('setup-code').value;
+      const ok=await copyTextToClipboard(code);
+      if(!guide.open||stage!==3||code!==$('setup-code').value)return;
+      if(!ok){$('setup-code').focus();$('setup-code').select();}
+      setText('setup-result',ok?'코드를 복사했어요.':'복사하지 못했어요. 선택한 코드를 직접 복사하세요.');
+    });
+    on('setup-url','input',resetCheck);
+    on('setup-test','click',async()=>{
+      resetCheck();
+      const endpoint=$('setup-url').value.trim();
+      if(!/^https:\/\/script\.google\.com\/macros\/s\/[a-zA-Z0-9_-]+\/exec$/.test(endpoint)){
+        setText('setup-result','배포 관리에서 /exec로 끝나는 웹 앱 URL을 복사하세요.');return;
+      }
+      const controller=new AbortController();
+      checkController=controller;
+      $('setup-test').disabled=true;
+      setText('setup-result','시트 응답을 확인하고 있어요.');
+      const timer=setTimeout(()=>controller.abort(),15000);
+      try{
+        const response=await fetch(endpoint+'?t='+Date.now(),{
+          method:'GET',cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal
+        });
+        if(!response.ok)throw Error('HTTP');
+        const json=await response.json();
+        if(checkController!==controller||controller.signal.aborted||endpoint!==$('setup-url').value.trim())return;
+        if(json?.ok!==true||!Object.hasOwn(json,'data'))throw Error('INVALID');
+        if(json.data!==null)validateImportPayload(json.data);
+        verifiedUrl=endpoint;
+        $('setup-next').disabled=false;
+        setText('setup-result',json.data===null?'연결 확인 완료 · 빈 시트입니다.':
+          '연결 확인 완료 · 기존 기록이 있습니다. 기기 기록이 있으면 자동으로 교체하지 않아요.');
+      }catch(error){
+        if(checkController===controller)setText('setup-result',controller.signal.aborted?
+          '응답 시간이 초과됐어요. 인터넷 연결을 확인한 후 다시 시도하세요.':
+          '연결하지 못했어요. 시트 ID, 배포 버전, 실행 권한과 데이터 형식을 확인하세요.');
+      }finally{
+        clearTimeout(timer);
+        if(checkController===controller){checkController=null;$('setup-test').disabled=false;}
+      }
+    });
+    on('setup-next','click',async()=>{
+      if(stage===2){
+        const id=spreadsheetId($('setup-sheet').value);
+        if(!id){setText('setup-result','주소 표시줄에서 Google 스프레드시트 주소 전체를 복사하세요.');return;}
+        $('setup-code').value=APPS_SCRIPT_TEMPLATE.replace('여기에_내_스프레드시트_ID_입력',id);
+      }
+      if(stage<5){setupStage(stage+1);return;}
+      if(!verifiedUrl||verifiedUrl!==$('setup-url').value.trim()||sheetSettingsBusy())return;
+      const endpoint=verifiedUrl, auto=$('setup-auto').checked;
+      if(recoveryPaused()){
+        setText('setup-result','복원 후 저장 범위를 먼저 확인하세요.');return;
+      }
+      guide.close();
+      $('sheet-webapp-url').value=endpoint;
+      editSheetTarget();
+      $('sheet-auto-sync').checked=auto;
+      appState.uiState.sheetSettingsOpen=true;
+      syncSheetSettingsPanelVisibility();
+      if(await saveSheetSelection()){
+        closeStart();
+        rememberStart({connected:true});
+      }else{
+        sheetDraft=null;
+        $('sheet-webapp-url').value=sheetSyncConfig.endpointUrl;
+        setText('sheet-test-result','연결하지 않았어요. 기존 설정을 유지합니다.');
+        updateSheetSyncUI();
+      }
+    });
+
     // Startup reads use only the previously confirmed target, even when uploads are off.
     if (sheetSyncConfig.endpointUrl) {
       pullFromGoogleSheet(true);

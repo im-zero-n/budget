@@ -23,6 +23,7 @@ with sync_playwright() as pw:
         ),
     )
     p.goto("https://test.invalid/")
+    p.evaluate("closeStart()")
     ev = p.evaluate
     click = p.click
 
@@ -44,16 +45,17 @@ with sync_playwright() as pw:
         "sanitizeCategoriesList(['식비']).every(c=>!c.archived)",
     )
     click("#organize")
-    click('#organizer-list button:has-text("보관") >> nth=0')
+    p.locator(".group-line .grab").first.press("ArrowDown")
+    test("group order", "getSortedCategories()[0].id==='demo_1'")
+    p.locator("#organizer-list [data-sort=item0] .grab").first.press("ArrowDown")
+    test("category order", 'getSortedCategories()[0].id==="demo_2"')
+    click('#organizer-list button[aria-label="음악 숨기기"]')
     capture("archive")
     test(
         "archive preserves history and filter",
         """original===JSON.stringify(appState.months)&&!$('exp-category').querySelector('[value=demo_0]')&&!!$('filter-category').querySelector('[value=demo_0]')""",
     )
-    click("#organizer-list .group-line >> nth=0 >> button >> nth=1")
-    test("group order", "getSortedCategories()[0].id==='demo_1'")
-    click("#organizer-list .tool-row:not(.group-line) >> nth=0 >> button >> nth=1")
-    test("category order", 'getSortedCategories()[0].id==="demo_2"')
+    assert p.locator("#organizer-list details .tool-row").count() == 1
     click("#organizer form button")
     test(
         "round trip metadata",
@@ -64,7 +66,7 @@ with sync_playwright() as pw:
     test("edit archived transaction", "$('edit-category').value==='demo_0'")
     ev("closeEditModal()")
     click("#organize")
-    click('#organizer-list button:has-text("복귀")')
+    click('#organizer-list button:has-text("다시 사용")')
     click("#organizer form button")
     test("reactivate", "!!$('exp-category').querySelector('[value=demo_0]')")
     ev(
@@ -122,8 +124,9 @@ with sync_playwright() as pw:
         p.fill("#exp-amount", s)
         test("invalid amount " + s, "$('exp-amount').validity.customError")
     p.fill("#exp-note", "적금 안내문 인쇄")
-    p.select_option("#exp-savings", "false")
-    click("#exp-calc summary")
+    assert p.is_checked("#exp-saving-check")
+    p.uncheck("#exp-saving-check")
+    click(".calcOpen")
     p.fill("#exp-expression", "(3,000+500)*2")
     click("#exp-eval")
     test("calculator applied", "$('exp-amount').value==='7,000'")
@@ -139,7 +142,7 @@ with sync_playwright() as pw:
     click('[data-edit-quick="1000"]')
     test("quick increase comma", "$('edit-amount').value==='8,000'")
     p.fill("#edit-expression", "3,000 + 2 * -500")
-    p.select_option("#edit-savings", "true")
+    p.check("#edit-saving-check")
     ev("$('edit-form').requestSubmit()")
     test(
         "edit amount and savings",

@@ -1,0 +1,36 @@
+// 전용 테스트 프로젝트에서 runBudgetStorageTest 한 번 실행. 웹 앱으로 배포하지 마세요.
+// 기존 문서 주소를 받지 않습니다. 실행할 때마다 새 테스트 문서 1개를 만듭니다.
+function runBudgetStorageTest() {
+  const fresh = SpreadsheetApp.create('월간 가계부 저장 테스트 ' + new Date().toISOString());
+/* STORAGE */
+  function read(){
+    const result=JSON.parse(request_(null).getContent());
+    if(!result.ok) throw Error('읽기 실패');
+    return result;
+  }
+  function write(payload,expectedRevision){
+    const contents=JSON.stringify({payload,expectedRevision});
+    return JSON.parse(request_({postData:{contents}}).getContent());
+  }
+  initializeBudget();
+  const first=read();
+  if(first.data!==null)throw Error('빈 시트 검사 실패');
+  const sizes=[];
+  for(const length of [50001,845112,2000000,1200]){
+    const payload={months:{'2026-01':{transactions:[]}},fixedPlan:{notesText:''}};
+    const n=length-JSON.stringify(payload).length;
+    payload.fixedPlan.notesText='한글🌱'.repeat(Math.floor(n/4))+'x'.repeat(n%4);
+    const before=read();
+    const start=Date.now();
+    const saved=write(payload,before.revision);
+    if(!saved.ok)throw Error('저장 실패 '+length);
+    const after=read();
+    const elapsed=Date.now()-start;
+    if(after.revision!==saved.revision || JSON.stringify(after.data)!==JSON.stringify(payload))throw Error('복원 불일치');
+    if(write({months:{'2000-01':{transactions:[]}}},before.revision).error!=='CONFLICT')throw Error('버전 충돌 검사 실패');
+    const verified=read();
+    if(verified.revision!==after.revision || JSON.stringify(verified.data)!==JSON.stringify(payload))throw Error('기존 값 손상');
+    sizes.push({length,elapsedMs:elapsed});
+  }
+  console.log(JSON.stringify({ok:true,sizes}));
+}
