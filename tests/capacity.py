@@ -22,6 +22,7 @@ with sync_playwright() as pw:
         ),
     )
     p.goto("https://test.invalid/")
+    p.evaluate("closeStart()")
     ev = p.evaluate
     ev(
         """()=>{sheetSyncConfig.endpointUrl='https://script.google.com/macros/s/fake/exec';
