@@ -1365,7 +1365,7 @@ body :is(.metric-info,.metric-symbol,.grab,svg,.month-step span){-webkit-text-st
         </div>
 
         <!-- 모바일은 필터마다 한 줄씩 배치해 버튼·입력창 간 겹침을 방지 -->
-        <button type="button" id="filtered-expense" hidden class="text-xs underline">방금 추가한 지출이 필터에 가려졌어요 · 전체 보기</button>
+        <button type="button" id="filtered-expense" hidden class="text-xs underline">새 지출이 필터에 가려졌어요 · 필터 해제 후 보기</button>
         <button type="button" id="tx-filter-toggle" aria-controls="tx-filters" aria-expanded="false" class="self-start text-xs border border-slate-300 rounded-lg px-3 py-2 bg-white">필터 펼치기</button>
         <div id="tx-filters" class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 min-w-0 w-full">
           <div class="date-filter-shell sm:w-auto sm:min-w-[180px] rounded-lg border border-slate-300 bg-white focus-within:ring-2 focus-within:ring-[#2563eb]">
@@ -4202,7 +4202,7 @@ function doPost(e) { return request_(e || {}); }`;
       }
 
       const rawList = Array.isArray(monthData?.transactions) ? monthData.transactions : [];
-      if(!hasFilter||!rawList.includes(recentExpense))recentExpense=null;
+      if(recentExpense&&!rawList.includes(recentExpense))recentExpense=null;
       const filtered = rawList
         .map((tx, origIndex) => ({ tx, origIndex }))
         .filter(({ tx }) => {
@@ -4229,7 +4229,15 @@ function doPost(e) { return request_(e || {}); }`;
         })
         .map(({ tx }) => tx);
 
-      $('filtered-expense').hidden=!recentExpense||filtered.includes(recentExpense);
+      // Reveal a just-added item once, including after clearing a filter.
+      if(recentExpense){
+        const position=filtered.indexOf(recentExpense);
+        if(position>=0){
+          txCurrentPage=Math.floor(position/TX_PAGE_SIZE)+1;
+          recentExpense=null;
+        }
+      }
+      $('filtered-expense').hidden=!recentExpense;
       setText('tx-count-label', `${filtered.length}건`);
 
       const totalPages = Math.max(1, Math.ceil(filtered.length / TX_PAGE_SIZE));
@@ -5464,8 +5472,10 @@ function doPost(e) { return request_(e || {}); }`;
     on('exp-date','input',showExpenseTarget);
     on('exp-date','change',showExpenseTarget);
     on('use-visible-month','click',()=>{
-      $('exp-date').value=defaultExpenseDate();
+      const date=$('exp-date');
+      date.value=defaultExpenseDate();
       syncExpenseDateDisplay();showExpenseTarget();
+      date.focus();
     });
     on('expense-form', 'submit', async (e) => {
       e.preventDefault();

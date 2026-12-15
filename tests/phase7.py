@@ -79,4 +79,14 @@ with sync_playwright() as pw:
     check('manual verified',"""$('save-indicator').textContent.includes('수동 저장')""")
     ev("setSyncMeta({pending:true});renderUnifiedSave()")
     check('manual pending',"""$('save-indicator').textContent.includes('브라우저에만')""")
+    ev("""()=>{const list=getCurrentMonth().transactions;
+    for(let i=0;i<15;i++)list.push({...list[0],id:'later'+i,date:appState.activeMonth+'-20'});
+    txDateSortOrder='desc';$('filter-search').value='검색중';
+    $('exp-date').value=appState.activeMonth+'-01';$('exp-note').value='이전 날짜 추가';
+    $('exp-amount').value='1000';$('expense-form').requestSubmit()}""")
+    click('#filtered-expense')
+    check('reveal matching page',"txCurrentPage>1 && $('tx-table-body').textContent.includes('이전 날짜 추가')")
+    ev('window.revealedPage=txCurrentPage')
+    click('#btn-tx-prev-page')
+    check('page navigation unlocked', 'txCurrentPage===window.revealedPage-1')
     assert not errors,errors
