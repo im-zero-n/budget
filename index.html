@@ -870,7 +870,7 @@ body :is(.metric-info,.metric-symbol,.grab,svg,.month-step span){-webkit-text-st
  body #expense-form .calcOpen{min-width:52px}
  body .categoryControls button:is(#organize,#btn-add-category,#btn-rename-category,#btn-delete-category),
  body section[aria-label="빠른 지출 입력"] button.quick-amt,
- body :is(#tx-filter-toggle,#btn-clear-filters,#btn-sort-date){
+ body :is(#tx-filter-toggle,#btn-clear-filters,#btn-sort-date,#quick-jump){
    font-size:var(--caption-size);min-height:var(--action-height)!important;height:var(--action-height);
    line-height:16px;padding:0 7px;border-radius:7px
  }
@@ -4075,7 +4075,7 @@ function doPost(e) { return request_(e || {}); }`;
       const jump=$('jump-over');
       jump.hidden=!over.length;
       if(over.length){
-        jump.textContent='초과 '+over.length+'개 · '+formatKRW(over.reduce((sum,r)=>sum-r.remaining,0))+' 초과 내역 보기';
+        jump.textContent='초과 '+over.length+'개 · '+formatKRW(over.reduce((sum,r)=>sum-r.remaining,0))+' · 내역 보기';
         jump.onclick=()=>{
           $('btn-view-budget-table').click();
           const input=[...tbody.querySelectorAll('[data-budget-row-id]')].find(el=>el.dataset.budgetRowId===over[0].item.rowId);

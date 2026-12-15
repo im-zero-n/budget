@@ -38,6 +38,7 @@ with sync_playwright() as pw:
 
     ev("""()=>{closeStart();appState=createSampleState();getCurrentMonth().budgetsById.demo_4=40000;
     recalculateAll();window.initialMonth=appState.activeMonth;}""")
+    check('compact mobile action', "$('quick-jump').offsetHeight>=30 && $('quick-jump').offsetHeight<=36")
     click('#quick-jump')
     check('mobile shortcut',"document.activeElement.id==='exp-note'")
     click('#jump-over')
