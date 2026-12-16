@@ -6026,7 +6026,8 @@ function doPost(e) { return request_(e || {}); }`;
       pop.classList.toggle('hidden', !willOpen);
       pop.classList.toggle('flex', willOpen);
       if (willOpen && input) {
-        if (!input.value) input.value = getCurrentMonthKey();
+        const current = getCurrentMonthKey();
+        input.value = Object.hasOwn(appState.months, current) ? adjacentMonth(current, 1) : current;
         input.focus();
       }
     });

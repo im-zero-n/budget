@@ -129,5 +129,22 @@ with sync_playwright() as pw:
     ev("()=>{getCurrentMonth().transactions=[];recalculateAll()}")
     click(".tx-empty button")
     check("first expense", "document.activeElement.id==='exp-note'")
+    p.clock.set_fixed_time("2035-12-15T12:00:00Z")
+    for width in (390, 1280):
+        p.set_viewport_size(dict(width=width, height=844))
+        ev("""() => {
+            delete appState.months['2035-12'];
+            delete appState.months['2036-01'];
+        }""")
+        for existing, expected in [(None, "2035-12"), ("2035-12", "2036-01"), ("2036-01", "2036-01")]:
+            if existing:
+                ev("key => {appState.months[key] = createEmptyMonth(key, appState.categories)}", existing)
+            before = ev("JSON.stringify(appState)")
+            click("#btn-toggle-new-month")
+            assert p.input_value("#new-month-input") == expected
+            p.fill("#new-month-input", "2037-03")
+            click("#btn-cancel-new-month")
+            assert ev("JSON.stringify(appState)") == before
+        print("PASS month picker defaults without creating or selecting a month", width)
     assert not errors, errors
     b.close()
