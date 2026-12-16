@@ -1,10 +1,8 @@
 from playwright.sync_api import sync_playwright
 from pathlib import Path
-import os, shutil
+import shutil
 
 ROOT = Path(__file__).resolve().parents[1]
-CSS_SCRIPT = Path(os.environ["TAILWIND_JS"]).resolve()
-assert CSS_SCRIPT.is_file()
 
 with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path=shutil.which("chromium"))
@@ -16,8 +14,6 @@ with sync_playwright() as pw:
     def route(r):
         if r.request.url == "https://test.invalid/":
             r.fulfill(path=ROOT / "index.html")
-        elif r.request.url == "https://cdn.tailwindcss.com/":
-            r.fulfill(path=CSS_SCRIPT)
         else:
             r.abort()
 

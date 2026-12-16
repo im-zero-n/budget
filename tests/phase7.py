@@ -1,7 +1,7 @@
 """Offline responsive layout and keyboard checks with a synthetic ledger."""
 
 from pathlib import Path
-import os, shutil
+import shutil
 from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[1]
@@ -21,11 +21,7 @@ with sync_playwright() as pw:
             if r.request.url in (site+"fonts/gowun.woff2",site+"fonts/round.woff2")
             else r.fulfill(path=root / "index.html")
             if r.request.url == site
-            else (
-                r.fulfill(path=Path(os.environ["TAILWIND_JS"]).resolve())
-                if r.request.url == "https://cdn.tailwindcss.com/"
-                else r.abort()
-            )
+            else r.abort()
         ),
     )
     p.goto(site)

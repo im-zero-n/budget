@@ -1,0 +1,119 @@
+header h1 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.group-art {
+  display: inline-block !important;
+  flex: none;
+  vertical-align: -0.25em;
+  width: 1.32em;
+  height: 1.32em;
+  margin-right: 4px;
+}
+#organizer-list .group-line .icon-edit,
+#category-inline-bar .icon-edit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 32px !important;
+  padding: 4px 9px !important;
+  background: white;
+  color: #72548c;
+  border: 1px solid #e6daed;
+  border-radius: 9px;
+  white-space: nowrap;
+  font-size: 13px !important;
+}
+#category-inline-bar .icon-edit[hidden] {
+  display: none;
+}
+#organizer-list .group-line > span {
+  display: flex;
+  align-items: center;
+}
+#organizer-list .group-art {
+  width: 22px;
+  height: 22px;
+  margin-right: 7px;
+}
+#icon-picker {
+  margin: auto;
+  width: min(368px, calc(100% - 24px));
+  max-height: 90dvh;
+  overflow: auto;
+  padding: 20px;
+  border-radius: 20px;
+  background: white;
+  color: #483d52;
+  border: 1px solid #ede5f1;
+  box-shadow: 0 12px 44px #42254a22;
+}
+#icon-picker::backdrop {
+  background: #30243d55;
+}
+#icon-picker h2 {
+  font-weight: 700;
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+#icon-picker p {
+  color: #796c83;
+  font-size: 13px !important;
+  margin: 4px 0 16px;
+}
+#icon-picker .choices {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+#icon-picker button {
+  color: #624979;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  padding: 7px 3px;
+  font-size: 13px !important;
+  min-height: 35px;
+}
+#icon-picker .choices button {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  background: #faf8fb;
+}
+#icon-picker .group-art {
+  margin: 0;
+  width: 26px;
+  height: 26px;
+}
+#icon-picker button:hover,
+#icon-picker button[aria-pressed='true'] {
+  background: #f1e9f8;
+  border-color: #a58abf;
+}
+#icon-picker .actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 5px;
+  margin-top: 12px;
+}
+#icon-picker .actions button {
+  padding: 6px 10px;
+}
+#icon-picker .choices button {
+  min-height: 42px;
+  place-items: center;
+  padding: 4px 0;
+}
+@media (max-width: 365px) {
+  #icon-picker {
+    padding: 14px;
+  }
+  #icon-picker .choices {
+    gap: 4px;
+  }
+  #icon-picker .group-art {
+    width: 23px;
+    height: 23px;
+  }
+}

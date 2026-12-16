@@ -1,0 +1,175 @@
+"""Two independent browser contexts against the temporary local database."""
+import subprocess,shutil,json
+from playwright.sync_api import sync_playwright
+proc=subprocess.Popen(['node','tests/auth-console.mjs'],text=True,stdin=subprocess.PIPE,stdout=subprocess.PIPE)
+def read():
+    return proc.stdout.readline().strip()
+try:
+    origin=read()
+    assert origin.startswith('http://127.0.0.1:')
+    with sync_playwright() as pw:
+        browser=pw.chromium.launch(executable_path=shutil.which('chromium'))
+        errors=[]
+        def page(width):
+            p=browser.new_page(viewport={'width':width,'height':840})
+            p.set_default_timeout(5000)
+            p.on('pageerror',lambda e:errors.append(str(e)))
+            return p
+        def signup(p,user):
+            p.goto(origin)
+            p.click('#signup')
+            p.fill('#nickname','연습')
+            p.fill('#username',user)
+            for i in ['password','again']:p.fill('#'+i,'test-83-synthetic')
+            p.click('#submit')
+            p.click('#start')
+            ready(p)
+        def login(p,user):
+            p.goto(origin)
+            p.fill('#username',user)
+            p.fill('#password','test-83-synthetic')
+            p.click('#submit')
+            ready(p)
+        def ready(p):
+            p.frame_locator('iframe').locator('#exp-note').wait_for()
+            assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            assert p.locator('#file').is_hidden()
+            assert p.locator('iframe').bounding_box()['width']==p.viewport_size['width']
+            assert p.locator('header').bounding_box()['height']<120
+        def count(p):
+            return p.frames[-1].evaluate('getCurrentMonth().transactions.length')
+        def add(p,text):
+            f=p.frames[-1]
+            f.fill('#exp-note',text)
+            f.fill('#exp-amount','4300')
+            f.locator('#expense-form [type=submit]').click()
+        def status(p,text):
+            try:p.locator('#state').filter(has_text=text).wait_for()
+            except Exception:
+                print('status',p.inner_text('#state'))
+                raise
+        def reopen(p):
+            p.reload()
+            ready(p)
+        pc=page(1440)
+        mobile=page(390)
+        other=page(320)
+        signup(pc,'tester_83')
+        f=pc.frames[-1]
+        assert f.inner_text('h1')=='연습의 가계부'
+        f.click('#organize')
+        f.click('#organizer .icon-edit')
+        assert f.locator('#icon-picker .choices button').count()==36
+        assert not f.inner_text('#icon-picker .choices').strip()
+        f.click('#icon-picker button[aria-label="고양이"]')
+        f.click('#organizer form button')
+        status(pc,'계정에 저장')
+        f.click('#btn-add-category')
+        f.fill('#category-inline-input','[여행] 숙소')
+        f.click('#inline-icon')
+        f.click('#icon-picker button[aria-label="쇼핑"]')
+        f.click('#btn-confirm-category')
+        status(pc,'계정에 저장')
+        def icons(page):
+            cats=page.frames[-1].evaluate('exportLedger().categories')
+            assert cats[-1]['groupIcon']=='bag' and cats[-1]['label']=='[여행] 숙소'
+            assert [c.get('groupIcon') for c in cats if c['label'].startswith('[구독]')]==['cat','cat']
+        login(mobile,'tester_83')
+        icons(mobile)
+        print('PASS custom group and synced icons',flush=True)
+        assert count(pc)==count(mobile)==0
+        add(pc,'PC 장보기')
+        status(pc,'계정에 저장')
+        add(mobile,'모바일 교통비')
+        status(mobile,'다른 기기')
+        mobile.on('dialog',lambda d:d.accept())
+        reopen(mobile)
+        assert count(mobile)==1
+        add(mobile,'모바일 교통비')
+        status(mobile,'계정에 저장')
+        reopen(pc)
+        assert count(pc)==2
+        pc.goto(origin)
+        ready(pc)
+        assert count(pc)==2
+        print('PASS two devices and stale version',flush=True)
+        # An account without a manual backup is reminded after 30 days.
+        def age(route):
+            response=route.fetch()
+            payload=response.json()
+            payload['joined_at']='2000-01-01T00:00:00Z'
+            route.fulfill(response=response,json=payload)
+        pc.route('**/api/book',age)
+        reopen(pc)
+        pc.locator('#reminder').wait_for()
+        pc.unroute('**/api/book',age)
+        pc.click('#exit')
+        with pc.expect_download() as event:pc.click('#download')
+        pc.locator('#summary').filter(has_text='다운로드 폴더').wait_for()
+        assert '아직' not in pc.inner_text('#recent')
+        assert not pc.is_visible('#reminder')
+        pc.click('#close')
+        reopen(mobile)
+        mobile.click('#exit')
+        assert mobile.inner_text('#recent')==pc.text_content('#recent')
+        mobile.click('#close')
+        print('PASS backup date across devices and reminder',flush=True)
+        backup=event.value.path().read_bytes()
+        assert 'PC 장보기' in backup.decode()
+        signup(other,'tester_two')
+        assert count(other)==0
+        def upload(data):
+            other.click('#exit')
+            with other.expect_file_chooser() as chooser:other.click('#restore')
+            chooser.value.set_files({'name':'backup.json','mimeType':'application/json','buffer':data})
+        upload(b'{}')
+        status(other,'장부는 변경하지')
+        other.on('dialog',lambda d:d.accept())
+        with other.expect_download():upload(backup)
+        status(other,'계정에 복원')
+        reopen(other)
+        assert count(other)==2
+        icons(other)
+        print('PASS isolated user, JSON backup and restore',flush=True)
+        other.context.set_offline(True)
+        add(other,'전송 실패')
+        status(other,'다시 시도')
+        with other.expect_download() as emergency:other.click('#quick-backup')
+        assert '전송 실패' in emergency.value.path().read_text()
+        other.context.set_offline(False)
+        other.click('#retry')
+        status(other,'계정에 저장')
+        reopen(other)
+        assert count(other)==3
+        reopen(pc)
+        assert count(pc)==2
+        assert pc.evaluate('localStorage.length+sessionStorage.length')==0
+        print('PASS retry and account isolation')
+        pc.frames[-1].evaluate("createRecoveryPoint('테스트')")
+        pc.click('#exit')
+        with pc.expect_download() as tmp:pc.select_option('#points','0')
+        pc.click('#close')
+        assert 'PC 장보기' in tmp.value.path().read_text()
+        with open('tests/preview/sample.json','rb') as source:sample=source.read()
+        with other.expect_download():upload(sample)
+        status(other,'계정에 복원')
+        reopen(other)
+        original=other.frames[-1].evaluate('exportLedger().months')
+        assert len(original)==3
+        with other.expect_request(lambda r:r.url.endswith('/api/book') and r.method=='POST') as outgoing:
+            add(other,'한 달 저장')
+        packet=outgoing.value.post_data_json
+        assert packet.get('partial') and len(packet['body']['months'])==1
+        status(other,'계정에 저장')
+        reopen(other)
+        actual=other.frames[-1].evaluate('exportLedger().months')
+        for key in original:
+            if key not in packet['body']['months']:assert actual[key]==original[key]
+            else:assert actual[key]['transactions'][-1]['note']=='한 달 저장' or any(t['note']=='한 달 저장' for t in actual[key]['transactions'])
+        print('PASS partial save after full JSON restore')
+        assert not errors,errors
+        print('PASS temporary recovery export')
+finally:
+    print('stop',file=proc.stdin,flush=True)
+    proc.stdin.close()
+    proc.wait(timeout=10)

@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>월간 가계부</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/client.js"></script>
+  </head>
+  <body>
+    <div id="stage">
+      <main hidden>
+        <article>
+          <svg class="art" width="112" height="78" viewBox="0 0 112 78" aria-hidden="true">
+            <ellipse cx="55" cy="71" rx="42" ry="4" fill="#f2ecf7" />
+            <g stroke="#70558c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+              <g transform="rotate(-9 50 40)">
+                <rect x="26" y="12" width="52" height="55" rx="7" fill="#fff" />
+                <rect x="26" y="8" width="52" height="54" rx="7" fill="#d9c5ef" />
+                <path d="M37 9V61M22 20h8m-8 12h8m-8 12h8m-8 10h8" fill="none" />
+                <rect x="44" y="21" width="25" height="18" rx="4" fill="#fff" />
+                <path d="M50 31l4 4 8-9" fill="none" />
+              </g>
+              <circle cx="79" cy="54" r="15" fill="#ffe3a8" stroke="#ad7844" />
+              <path d="M72 49l4 11 3-10 4 10 3-11m-15 5h16" fill="none" stroke="#ad7844" />
+              <path d="M90 11v12m-6-6h12M12 34v7m-3-3h6" stroke="#b69cd1" />
+            </g>
+          </svg>
+          <h1 class="center" id="title">월간 가계부</h1>
+          <p class="center" id="sub"></p>
+          <div id="auth">
+            <form id="entry" method="post">
+              <label
+                >아이디<input
+                  id="username"
+                  autocomplete="username"
+                  required
+                  maxlength="24"
+                  autocapitalize="none"
+                  spellcheck="false"
+              /></label>
+              <small id="idHint">영문, 숫자, 밑줄로 3~24자를 입력해 주세요.</small
+              ><small id="available" role="status"></small> <label for="password">비밀번호</label>
+              <div class="pass"><input id="password" type="password" required maxlength="80" /></div>
+              <div id="againField">
+                <small>8~80자로 입력해 주세요.</small><label for="again">비밀번호 확인</label>
+                <div class="pass">
+                  <input id="again" type="password" autocomplete="new-password" required maxlength="80" />
+                </div>
+                <small id="confirmHint" role="status"></small>
+                <label
+                  >닉네임<input id="nickname" required maxlength="12" autocomplete="nickname"
+                /></label>
+                <div class="caution">
+                  비밀번호를 잊으면 찾거나 재설정할 수 없어요. 새 계정에서 기록을 복원하려면 미리 받아 둔
+                  백업 파일이 필요해요.
+                </div>
+              </div>
+              <div id="keepField">
+                <label class="keep"
+                  ><input id="keep" type="checkbox" aria-describedby="duration" />로그인 상태 유지</label
+                ><small id="duration" aria-live="polite" hidden
+                  >개인 기기에서만 사용해 주세요. 최대 30일간 유지돼요.</small
+                >
+              </div>
+              <button class="primary" id="submit">로그인</button>
+            </form>
+            <div id="lost" hidden>
+              <p>개인정보 보호를 위해 비밀번호 찾기와 재설정은 제공하지 않아요.</p>
+              <p>
+                새 계정을 만든 뒤 데이터 관리에서 기존 백업 파일을 불러와 주세요. 백업 파일이 없다면 기록을
+                복구할 수 없어요.
+              </p>
+              <small
+                >기존 계정과 기록은 서버에 남고, 같은 아이디는 다시 쓸 수 없어요. 가입 한도가 찼다면 새
+                계정을 만들 수 없어요.</small
+              ><button class="primary" id="create">새 계정 만들기</button>
+            </div>
+            <div class="links" id="links">
+              <button id="signup">회원가입</button><i></i
+              ><button id="recover">비밀번호를 잊으셨나요?</button>
+            </div>
+            <div class="links">
+              <button id="back" hidden>로그인으로 돌아가기</button
+              ><button id="open" hidden>불러오기 다시 시도</button>
+            </div>
+          </div>
+          <div id="welcome" hidden>
+            <button class="tile" id="demo">
+              <em
+                ><svg
+                  width="21"
+                  height="21"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M3 4V21H22M8 16V11M13 16V5M18 16V8" /></svg></em
+              ><span><b>예시 가계부 체험하기</b><small>예시로 연습해도 내 기록은 바뀌지 않아요.</small></span>
+            </button>
+            <button class="tile" id="manual">
+              <em
+                ><svg
+                  width="21"
+                  height="21"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20" /></svg></em
+              ><span><b>사용법 살펴보기</b><small>예시 화면을 보며 따라 해요.</small></span>
+            </button>
+            <button class="primary" id="start">바로 내 가계부 시작하기</button
+            ><small class="center">사용법 메뉴에서 언제든 다시 체험할 수 있어요.</small>
+          </div>
+          <p id="result" class="bad" role="alert"></p>
+        </article>
+      </main>
+      <section id="workspace" hidden>
+        <header>
+          <span id="owner" hidden></span><span id="state" role="status"></span>
+          <button id="retry" hidden>다시 시도</button
+          ><button id="quick-backup" hidden>백업 파일 받기</button> <button id="help">사용법</button
+          ><button id="exit">데이터 관리</button><button id="profile">계정 관리</button>
+        </header>
+        <div id="reminder" hidden>
+          한 달이 지났어요. 지금 백업해 둘까요?<button id="backupNow">백업 받기</button
+          ><button id="dismiss">나중에</button>
+        </div>
+      </section>
+      <div id="notice" role="status"></div>
+      <dialog id="manage" aria-label="데이터 관리">
+        <div class="row">
+          <h2>데이터 관리</h2>
+          <button class="end" id="close">닫기</button>
+        </div>
+        <p id="summary"></p>
+        <div id="recent" class="backdate"></div>
+        <button class="tile" id="download">
+          <em
+            ><svg
+              width="21"
+              height="21"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.65"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 3V16M7 11L12 16L17 11M4 17V21H20V17" /></svg></em
+          ><span><b>백업 파일(.json) 받기</b><small>모든 달의 기록을 한 파일로 저장해요.</small></span>
+        </button>
+        <button class="tile" id="restore">
+          <em
+            ><svg
+              width="21"
+              height="21"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.65"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 16V3M7 8L12 3L17 8M4 17V21H20V17" /></svg></em
+          ><span
+            ><b>백업 파일(.json)로 복원하기</b
+            ><small>현재 장부 전체가 파일 내용으로 바뀌어요.</small></span
+          ></button
+        ><input type="file" id="file" hidden accept=".json,application/json" />
+        <small>파일은 암호화되지 않으니 안전하게 보관해 주세요.</small
+        ><select id="points" aria-label="변경 전 백업 받기" hidden></select>
+      </dialog>
+      <dialog id="account" aria-label="계정 관리">
+        <div class="row">
+          <h2>계정 관리</h2>
+          <button class="end" id="hideAccount">닫기</button>
+        </div>
+        <p id="identity"></p>
+        <form id="rename">
+          <label for="name">닉네임</label>
+          <div class="row">
+            <input required maxlength="12" id="name" /><button class="secondary">변경</button>
+          </div>
+        </form>
+        <details id="security">
+          <summary>비밀번호 변경</summary>
+          <form id="change" method="post">
+            <input hidden autocomplete="username" id="loginId" />
+            <label for="current">현재 비밀번호</label>
+            <div class="pass">
+              <input
+                id="current"
+                type="password"
+                autocomplete="current-password"
+                required
+                maxlength="80"
+              />
+            </div>
+            <label for="next">새 비밀번호</label>
+            <div class="pass">
+              <input
+                id="next"
+                type="password"
+                autocomplete="new-password"
+                required
+                minlength="8"
+                maxlength="80"
+              />
+            </div>
+            <label for="confirmNew">새 비밀번호 확인</label>
+            <div class="pass">
+              <input
+                id="confirmNew"
+                type="password"
+                autocomplete="new-password"
+                required
+                minlength="8"
+                maxlength="80"
+              />
+            </div>
+            <small>8~80자로 입력하세요. 변경하면 다른 기기에서는 다시 로그인해야 해요.</small
+            ><button class="primary">비밀번호 변경하기</button>
+          </form>
+        </details>
+        <p id="accountResult" role="status"></p>
+        <div class="line"><button class="red" id="all">모든 기기에서 로그아웃</button></div>
+        <button id="logout" class="primary">이 기기에서 로그아웃</button>
+      </dialog>
+      <dialog id="learn" aria-label="사용법">
+        <div class="row">
+          <h2>사용법</h2>
+          <button id="hideLearn" class="end">닫기</button>
+        </div>
+        <button id="read" class="tile">
+          <em
+            ><svg
+              width="21"
+              height="21"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.65"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20" /></svg></em
+          >가계부 사용법</button
+        ><button class="tile" id="try">
+          <em
+            ><svg
+              width="21"
+              height="21"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.65"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M3 4V21H22M8 16V11M13 16V5M18 16V8" /></svg></em
+          >예시 가계부 체험하기</button
+        ><small id="helpResult"></small>
+      </dialog>
+      <dialog class="manual" id="guide" aria-label="가계부 사용법"></dialog>
+      <dialog id="ask" aria-labelledby="question">
+        <h2 id="question">오늘 쓴 돈을 한 번 적어 볼까요?</h2>
+        <small id="invitation">천천히 더 둘러봐도 좋아요. 예시 기록은 내 가계부에 남지 않아요.</small
+        ><button id="go" class="primary">내 가계부 시작하기</button><button id="stay">더 둘러보기</button>
+      </dialog>
+      <dialog class="center" id="waiting" aria-labelledby="progress">
+        <div class="spinner"></div>
+        <h2 id="progress"></h2>
+        <small id="delay" role="status"></small>
+      </dialog>
+    </div>
+  </body>
+</html>

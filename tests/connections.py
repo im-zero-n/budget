@@ -1,13 +1,11 @@
 """Run with a local Tailwind JS bundle. Every page request is intercepted."""
 
-import os, shutil
+import shutil
 from pathlib import Path
 from urllib.parse import quote
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
-CSS_SCRIPT = Path(os.environ["TAILWIND_JS"]).resolve()
-assert CSS_SCRIPT.is_file()
 site = "https://test.invalid/"
 endpoint = "https://script.google.com/macros/s/mock/exec"
 other = endpoint.replace("/mock/", "/other/")
@@ -28,8 +26,6 @@ def route(r):
     url = r.request.url
     if url.startswith(site):
         r.fulfill(path=ROOT / "index.html")
-    elif url == "https://cdn.tailwindcss.com/":
-        r.fulfill(path=CSS_SCRIPT)
     elif url.startswith(endpoint + "?") or url == endpoint:
         calls.append(r.request.method)
         if r.request.method == "POST":

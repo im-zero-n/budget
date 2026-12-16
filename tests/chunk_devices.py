@@ -1,7 +1,6 @@
 """Round-trip the embedded template through two separate Chromium profiles."""
 
 import json
-import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -19,8 +18,6 @@ def route(r):
     url = r.request.url
     if url == site:
         r.fulfill(path=root / "index.html")
-    elif url == "https://cdn.tailwindcss.com/":
-        r.fulfill(path=Path(os.environ["TAILWIND_JS"]).resolve())
     elif url == endpoint or url.startswith(endpoint + "?"):
         proc.stdin.write((r.request.post_data or "GET") + "\n")
         proc.stdin.flush()

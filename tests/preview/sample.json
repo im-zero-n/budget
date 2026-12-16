@@ -1,0 +1,374 @@
+{
+  "exportedAt": "2026-12-16T03:10:22.504Z",
+  "updatedAt": "2026-12-16T03:10:22.049Z",
+  "activeMonth": "2026-12",
+  "txDateSortOrder": "desc",
+  "selectedCompareMonths": [
+    "2026-10",
+    "2026-11",
+    "2026-12"
+  ],
+  "uiState": {
+    "sheetSettingsOpen": false,
+    "budgetViewMode": "chart",
+    "categoryTableCollapsed": false,
+    "calcCollapsed": true,
+    "fixedPlanExpanded": true
+  },
+  "categories": [
+    {
+      "id": "demo_0",
+      "label": "[구독] 음악",
+      "order": 0,
+      "defaultBudget": 12000
+    },
+    {
+      "id": "demo_1",
+      "label": "[필수] 교통비",
+      "order": 1,
+      "defaultBudget": 80000
+    },
+    {
+      "id": "demo_2",
+      "label": "[필수] 통신비",
+      "order": 2,
+      "defaultBudget": 50000
+    },
+    {
+      "id": "demo_3",
+      "label": "[취미] 문화생활",
+      "order": 3,
+      "defaultBudget": 90000
+    },
+    {
+      "id": "demo_4",
+      "label": "[생활비] 식비",
+      "order": 4,
+      "defaultBudget": 320000
+    },
+    {
+      "id": "demo_5",
+      "label": "[생활비] 카페",
+      "order": 5,
+      "defaultBudget": 60000
+    },
+    {
+      "id": "demo_6",
+      "label": "[생활비] 생필품",
+      "order": 6,
+      "defaultBudget": 50000
+    },
+    {
+      "id": "demo_7",
+      "label": "[기타 지출] 선물",
+      "order": 7,
+      "defaultBudget": 70000
+    }
+  ],
+  "fixedPlan": {
+    "expectedIncome": 2200000,
+    "notesText": "이번 달에는 주말 외식비를 조금 줄여 봐요.",
+    "breakdownRows": [
+      {
+        "id": "plan_sub",
+        "group": "[구독]",
+        "items": [
+          {
+            "id": "pi_sub_1",
+            "label": "정기 구독",
+            "amount": 12000
+          }
+        ]
+      },
+      {
+        "id": "plan_req",
+        "group": "[필수]",
+        "items": [
+          {
+            "id": "pi_req_1",
+            "label": "고정비·적금",
+            "amount": 130000
+          }
+        ]
+      },
+      {
+        "id": "plan_hobby",
+        "group": "[취미]",
+        "items": [
+          {
+            "id": "pi_hobby_1",
+            "label": "여가·취미",
+            "amount": 90000
+          }
+        ]
+      },
+      {
+        "id": "plan_living",
+        "group": "[생활비]",
+        "items": [
+          {
+            "id": "pi_living_1",
+            "label": "생활비",
+            "amount": 430000
+          }
+        ]
+      },
+      {
+        "id": "plan_etc",
+        "group": "[기타 지출]",
+        "items": [
+          {
+            "id": "pi_etc_1",
+            "label": "기타 지출",
+            "amount": 70000
+          }
+        ]
+      }
+    ]
+  },
+  "months": {
+    "2026-10": {
+      "month": "2026-10",
+      "label": "2026년 10월",
+      "daysRemaining": 0,
+      "budgetsById": {
+        "demo_0": 12000,
+        "demo_1": 80000,
+        "demo_2": 50000,
+        "demo_3": 90000,
+        "demo_4": 300000,
+        "demo_5": 60000,
+        "demo_6": 50000,
+        "demo_7": 70000
+      },
+      "transactions": [
+        {
+          "id": "sample_2026-10_0",
+          "date": "2026-10-01",
+          "categoryId": "demo_0",
+          "note": "음악 이용권",
+          "amount": 9900,
+          "createdAt": 1797390622049
+        },
+        {
+          "id": "sample_2026-10_1",
+          "date": "2026-10-04",
+          "categoryId": "demo_1",
+          "note": "교통카드 충전",
+          "amount": 30000,
+          "createdAt": 1797390622048
+        },
+        {
+          "id": "sample_2026-10_2",
+          "date": "2026-10-07",
+          "categoryId": "demo_2",
+          "note": "휴대폰 요금",
+          "amount": 42000,
+          "createdAt": 1797390622047
+        },
+        {
+          "id": "sample_2026-10_3",
+          "date": "2026-10-10",
+          "categoryId": "demo_3",
+          "note": "전시 관람",
+          "amount": 18000,
+          "createdAt": 1797390622046
+        },
+        {
+          "id": "sample_2026-10_4",
+          "date": "2026-10-13",
+          "categoryId": "demo_4",
+          "note": "마트 장보기",
+          "amount": 62000,
+          "createdAt": 1797390622045
+        },
+        {
+          "id": "sample_2026-10_5",
+          "date": "2026-10-16",
+          "categoryId": "demo_5",
+          "note": "따뜻한 차",
+          "amount": 4500,
+          "createdAt": 1797390622044
+        },
+        {
+          "id": "sample_2026-10_6",
+          "date": "2026-10-19",
+          "categoryId": "demo_6",
+          "note": "세제 구입",
+          "amount": 12800,
+          "createdAt": 1797390622043
+        },
+        {
+          "id": "sample_2026-10_7",
+          "date": "2026-10-22",
+          "categoryId": "demo_7",
+          "note": "생일 선물",
+          "amount": 30000,
+          "createdAt": 1797390622042
+        }
+      ]
+    },
+    "2026-11": {
+      "month": "2026-11",
+      "label": "2026년 11월",
+      "daysRemaining": 0,
+      "budgetsById": {
+        "demo_0": 12000,
+        "demo_1": 80000,
+        "demo_2": 50000,
+        "demo_3": 90000,
+        "demo_4": 310000,
+        "demo_5": 60000,
+        "demo_6": 50000,
+        "demo_7": 70000
+      },
+      "transactions": [
+        {
+          "id": "sample_2026-11_0",
+          "date": "2026-11-01",
+          "categoryId": "demo_0",
+          "note": "음악 이용권",
+          "amount": 9900,
+          "createdAt": 1797390622049
+        },
+        {
+          "id": "sample_2026-11_1",
+          "date": "2026-11-04",
+          "categoryId": "demo_1",
+          "note": "교통카드 충전",
+          "amount": 30000,
+          "createdAt": 1797390622048
+        },
+        {
+          "id": "sample_2026-11_2",
+          "date": "2026-11-07",
+          "categoryId": "demo_2",
+          "note": "휴대폰 요금",
+          "amount": 42000,
+          "createdAt": 1797390622047
+        },
+        {
+          "id": "sample_2026-11_3",
+          "date": "2026-11-10",
+          "categoryId": "demo_3",
+          "note": "전시 관람",
+          "amount": 18000,
+          "createdAt": 1797390622046
+        },
+        {
+          "id": "sample_2026-11_4",
+          "date": "2026-11-13",
+          "categoryId": "demo_4",
+          "note": "마트 장보기",
+          "amount": 55000,
+          "createdAt": 1797390622045
+        },
+        {
+          "id": "sample_2026-11_5",
+          "date": "2026-11-16",
+          "categoryId": "demo_5",
+          "note": "따뜻한 차",
+          "amount": 4500,
+          "createdAt": 1797390622044
+        },
+        {
+          "id": "sample_2026-11_6",
+          "date": "2026-11-19",
+          "categoryId": "demo_6",
+          "note": "세제 구입",
+          "amount": 12800,
+          "createdAt": 1797390622043
+        },
+        {
+          "id": "sample_2026-11_7",
+          "date": "2026-11-22",
+          "categoryId": "demo_7",
+          "note": "생일 선물",
+          "amount": 30000,
+          "createdAt": 1797390622042
+        }
+      ]
+    },
+    "2026-12": {
+      "month": "2026-12",
+      "label": "2026년 12월",
+      "daysRemaining": 16,
+      "budgetsById": {
+        "demo_0": 12000,
+        "demo_1": 80000,
+        "demo_2": 50000,
+        "demo_3": 90000,
+        "demo_4": 40000,
+        "demo_5": 60000,
+        "demo_6": 50000,
+        "demo_7": 70000
+      },
+      "transactions": [
+        {
+          "id": "sample_2026-12_0",
+          "date": "2026-12-01",
+          "categoryId": "demo_0",
+          "note": "음악 이용권",
+          "amount": 9900,
+          "createdAt": 1797390622049
+        },
+        {
+          "id": "sample_2026-12_1",
+          "date": "2026-12-04",
+          "categoryId": "demo_1",
+          "note": "교통카드 충전",
+          "amount": 30000,
+          "createdAt": 1797390622048
+        },
+        {
+          "id": "sample_2026-12_2",
+          "date": "2026-12-07",
+          "categoryId": "demo_2",
+          "note": "휴대폰 요금",
+          "amount": 42000,
+          "createdAt": 1797390622047
+        },
+        {
+          "id": "sample_2026-12_3",
+          "date": "2026-12-10",
+          "categoryId": "demo_3",
+          "note": "전시 관람",
+          "amount": 18000,
+          "createdAt": 1797390622046
+        },
+        {
+          "id": "sample_2026-12_4",
+          "date": "2026-12-13",
+          "categoryId": "demo_4",
+          "note": "마트 장보기",
+          "amount": 48000,
+          "createdAt": 1797390622045
+        },
+        {
+          "id": "sample_2026-12_5",
+          "date": "2026-12-16",
+          "categoryId": "demo_5",
+          "note": "따뜻한 차",
+          "amount": 4500,
+          "createdAt": 1797390622044
+        },
+        {
+          "id": "sample_2026-12_6",
+          "date": "2026-12-19",
+          "categoryId": "demo_6",
+          "note": "세제 구입",
+          "amount": 12800,
+          "createdAt": 1797390622043
+        },
+        {
+          "id": "sample_2026-12_7",
+          "date": "2026-12-22",
+          "categoryId": "demo_7",
+          "note": "생일 선물",
+          "amount": 30000,
+          "createdAt": 1797390622042
+        }
+      ]
+    }
+  }
+}

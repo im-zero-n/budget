@@ -2,12 +2,14 @@
 
 Python 3.10 이상과 Playwright, Chromium을 사용합니다. 시스템에 Chromium이 없으면 `python -m playwright install chromium`으로 설치하세요.
 
-저장소 루트에서 실행합니다. `TAILWIND_JS`에는 앱이 사용하는 Tailwind Play CDN 스크립트를 로컬에 내려받은 경로를 지정하세요. 브라우저 테스트가 실행되는 동안 외부 요청은 차단됩니다.
+저장소 루트에서 실행합니다. CSS는 빌드할 때 HTML에 포함합니다. 브라우저 테스트가 실행되는 동안 외부 요청은 차단됩니다.
 
 ```sh
 python -m pip install playwright
-export TAILWIND_JS=/tmp/budget-tailwind.js
-curl --fail --location https://cdn.tailwindcss.com --output "$TAILWIND_JS"
+npm ci
+npm run check
+npm run test:db
+python tests/phase7.py
 python tests/regression.py
 python tests/connections.py
 python tests/capacity.py

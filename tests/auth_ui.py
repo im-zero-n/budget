@@ -1,0 +1,129 @@
+"""Real UI with isolated PostgreSQL and an offline authentication provider."""
+import shutil
+import subprocess
+from playwright.sync_api import sync_playwright
+
+proc = subprocess.Popen(['node','tests/auth-console.mjs'],text=True,stdin=subprocess.PIPE,stdout=subprocess.PIPE)
+try:
+    origin=proc.stdout.readline().strip()
+    assert origin.startswith('http://127.0.0.1:')
+    with sync_playwright() as pw:
+        browser=pw.chromium.launch(executable_path=shutil.which('chromium'))
+        p=browser.new_page(viewport={'width':390,'height':810})
+        errors=[]
+        p.on('pageerror',lambda e: errors.append(str(e)))
+        p.on('request',lambda r:errors.append('external request') if not r.url.startswith((origin+'/','blob:','data:')) else None)
+        p.set_default_timeout(6000)
+        p.clock.install()
+        p.goto(origin)
+        def visible(selector):
+            p.locator(selector).wait_for()
+        def ready():
+            p.frame_locator('iframe').locator('#exp-note').wait_for()
+        def fits():
+            assert p.evaluate('document.documentElement.scrollWidth<=innerWidth && stage.scrollWidth<=stage.clientWidth')
+        visible('#submit')
+        assert not p.is_checked('#keep') and not p.is_visible('#demo')
+        p.check('#keep')
+        visible('#duration')
+        p.click('#recover')
+        visible('#lost')
+        p.click('#create')
+        p.fill('#username','sample_20')
+        p.fill('#password','only-for-testing')
+        visible('#available.good')
+        p.fill('#nickname','봄이')
+        p.fill('#again','only-for-test')
+        p.click('#submit')
+        visible('#confirmHint.bad')
+        p.fill('#again','only-for-testing')
+        p.click('#submit')
+        visible('#demo')
+        for width in [320,390,1280]:
+            p.set_viewport_size({'width':width,'height':820})
+            fits()
+            p.click('#manual')
+            positions=set()
+            for i in range(12):
+                p.select_option('#guide select',str(i))
+                p.eval_on_selector('.photo','img=>img.decode()')
+                assert p.eval_on_selector('#guide','d=>d.scrollWidth<=d.clientWidth+1'),(width,i)
+                positions.add(p.locator('#guide footer').bounding_box()['y'])
+                assert p.eval_on_selector('.spread','el=>el.scrollWidth<=el.clientWidth+1')
+            assert len(positions)==1,(width,positions)
+            p.click('.shot')
+            visible('.zoom')
+            p.click('.backZoom')
+            p.click('.next')
+        print('PASS signup, confirmation, guide and zoom at 320, 390, 1280',flush=True)
+        # A failed first-run request must not expose the book or leave a timer behind.
+        p.route('**/api/welcome', lambda route:route.fulfill(status=503,json={'ok':False}),times=1)
+        p.click('#demo')
+        visible('#result')
+        assert not p.locator('iframe').count()
+        p.click('#demo')
+        ready()
+        f=p.frames[-1]
+        assert f.inner_text('h1')=='예시 가계부'
+        assert f.evaluate('getCurrentMonth().transactions.length')==8
+        f.fill('#exp-note','연습')
+        p.clock.fast_forward(121000)
+        assert not p.is_visible('#ask')
+        f.eval_on_selector('#exp-note','el=>el.blur()')
+        p.clock.fast_forward(1500)
+        visible('#ask')
+        assert '오늘 쓴 돈' in p.inner_text('#question')
+        p.click('#stay')
+        p.reload()
+        ready()
+        p.clock.fast_forward(121000)
+        visible('#ask')
+        assert '다시 체험' in p.inner_text('#invitation')
+        assert p.inner_text('#stay')=='계속 체험하기'
+        p.click('#go')
+        visible('#profile')
+        ready()
+        assert p.frames[-1].evaluate('getCurrentMonth().transactions.length')==0
+        p.click('#help')
+        p.click('#try')
+        ready()
+        p.clock.fast_forward(250000)
+        assert not p.is_visible('#ask')
+        p.click('#exit')
+        visible('#profile')
+        ready()
+        print('PASS two practice prompts, editing deferral and isolated re-entry',flush=True)
+        p.click('#profile')
+        p.fill('#name','여름')
+        p.click('#rename button')
+        visible('#accountResult')
+        assert '여름' in p.inner_text('#identity')
+        assert p.frames[-1].inner_text('h1')=='여름의 가계부'
+        p.click('#security summary')
+        for i in ['current','next','confirmNew']:
+            p.click('#'+i+' + button')
+            assert p.get_attribute('#'+i,'type')=='text'
+            p.fill('#'+i,'only-for-testing' if i=='current' else 'only-for-testing-2')
+        p.click('#change .primary')
+        p.locator('#accountResult').filter(has_text='다른 기기').wait_for()
+        p.click('#logout')
+        visible('#submit')
+        p.fill('#username','sample_20')
+        p.fill('#password','only-for-testing-2')
+        p.check('#keep')
+        p.click('#submit')
+        ready()
+        assert p.context.cookies()[0]['expires']>0
+        p.set_viewport_size({'width':320,'height':760})
+        fits()
+        p.click('#profile')
+        p.once('dialog',lambda d:d.accept())
+        p.click('#all')
+        visible('#submit')
+        assert not p.context.cookies()
+        assert not errors,errors
+        print('PASS nickname, password change, login retention and all-device logout')
+finally:
+    print('stop',file=proc.stdin,flush=True)
+    proc.stdin.close()
+    proc.wait(timeout=12)

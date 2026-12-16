@@ -1,0 +1,46 @@
+// Local PostgreSQL in WASM. Substitute the Supabase role names and JWT subject.
+import {PGlite} from '@electric-sql/pglite';
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const db=new PGlite();
+const run=q=>db.exec(q), scalar=async q=>Object.values((await db.query(q)).rows[0])[0];
+const uid=i=>'00000000-0000-4000-8000-'+String(i).padStart(12,'0');
+const setUser=i=>run("set request.jwt.claim.sub='"+uid(i)+"'");
+const call=(i,id=i)=>"select public.claim_invite(sha256('invite"+i+"'::bytea),'"+uid(id)+"','Tester"+id+"','연습')";
+const save=(rev,req,val)=>"select public.save_document('2026-12',"+rev+",'{\"sum\":"+val+"}','"+uid(req)+"')";
+try{
+ await run(`create role anon;create role authenticated;create role service_role;
+ create schema auth;create table auth.users(id uuid primary key);
+ create function auth.uid() returns uuid language sql stable as $$select current_setting('request.jwt.claim.sub',true)::uuid$$;
+ insert into auth.users values('${uid(1)}'),('${uid(2)}'),('${uid(3)}');`);
+ await run(readFileSync('supabase/001_ledger.sql','utf8'));
+ await run(`insert into ledger_private.invites(token_hash,expires_at) select sha256(convert_to('invite'||i,'UTF8')),now()+(case when i=3 then -1 else 1 end)*interval '1 hour' from generate_series(1,3)i; set role service_role;`);
+ await run(call(1)); await run(call(2));
+ await assert.rejects(run(call(1,3)),/INVITE_INVALID/);
+ await assert.rejects(run(call(3)),/INVITE_INVALID/);
+ await run(`reset role; insert into public.ledger_snapshots(owner_id,body) values('${uid(1)}','{}'); set role authenticated;`);
+ await setUser(1);
+ await assert.rejects(run(call(3)),/permission denied/);
+ await assert.rejects(run('select * from ledger_private.members'),/permission denied/);
+ assert.equal(await scalar(save(0,10,10)),1);
+ assert.equal(await scalar(save(1,11,20)),2);
+ assert.equal(await scalar(save(0,10,10)),1);
+ await assert.rejects(run(save(1,12,30)),/STALE_VERSION/);
+ await assert.rejects(run(save(0,10,99)),/REQUEST_MISMATCH/);
+ const count=t=>scalar('select count(*) from public.ledger_'+t);
+ assert.equal(await count('snapshots'),1);
+ await setUser(2);
+ assert.equal(await count('documents'),0);assert.equal(await count('snapshots'),0);
+ for(const stmt of ['delete from public.ledger_documents','update public.ledger_documents set body=\'{}\'','insert into public.ledger_documents default values','delete from public.ledger_snapshots'])await assert.rejects(run(stmt),/permission denied/);
+ assert.equal(await scalar(save(0,10,40)),1);
+ await setUser(1);
+ assert.equal(await scalar('select body from public.ledger_documents').then(x=>x.sum),20);
+ await run(`reset role;update ledger_private.members set active=false where uid='${uid(1)}';set role authenticated;`);
+ assert.equal(await count('documents'),0);assert.equal(await count('snapshots'),0);
+ await assert.rejects(run(save(2,13,31)),/NOT_AUTHORIZED/);
+ await setUser(3);await assert.rejects(run(save(0,15,1)),/NOT_AUTHORIZED/);
+ await run('reset role;set role anon');
+ await assert.rejects(run(save(0,10,1)),/permission denied/);
+ await assert.rejects(count('documents'),/permission denied/);
+ console.log('PASS invitations, role grants, isolation, revisions, retry, revocation, anonymous denial');
+}finally{await db.close()}

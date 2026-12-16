@@ -1,0 +1,663 @@
+import { prepare } from './changes.mjs';
+async function guide() {
+  await task(
+    '사용법을 열고 있어요.',
+    async () => {
+      const manual = await import('./guide.js');
+      manual.guide();
+    },
+    () => window.toast('사용법을 열지 못했어요. 다시 시도해 주세요.'),
+  );
+}
+const $ = (id) => document.getElementById(id);
+const main = document.querySelector('main');
+const form = $('entry');
+const value = (id) => $(id).value;
+const text = (id, msg) => ($(id).textContent = msg);
+const waiting = $('waiting');
+waiting.oncancel = (e) => e.preventDefault();
+let mode,
+  busy = false,
+  toastTimer;
+window.toast = (message) => {
+  clearTimeout(toastTimer);
+  text('notice', message);
+  toastTimer = setTimeout(() => text('notice', ''), 1800);
+};
+async function request(path, body) {
+  const options = body
+    ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
+    : {};
+  const response = await fetch('/api/' + path, { ...options, signal: AbortSignal.timeout(25000) });
+  if (!response.ok) throw response.status;
+  return response.json();
+}
+function message(code) {
+  return (
+    {
+      400: '입력한 정보와 글자 수를 확인해 주세요.',
+      401: '로그인이 변경되거나 만료됐어요. 다시 로그인해 주세요.',
+      403: '지금은 가입 인원이 다 찼어요. 기존 계정으로 로그인해 주세요.',
+      409: '이미 사용 중인 아이디예요.',
+      429: '요청이 많아요. 잠시 후 다시 시도해 주세요.',
+    }[code] || '결과를 확인하지 못했어요. 연결을 확인한 뒤 다시 시도해 주세요.'
+  );
+}
+async function task(label, work, fail = (code) => text('result', message(code))) {
+  if (busy) return;
+  busy = true;
+  const root = document.querySelector('dialog[open]') || $('stage');
+  if (root !== $('stage')) root.inert = true;
+  else {
+    main.inert = true;
+    $('workspace').inert = true;
+  }
+  text('progress', label);
+  text('delay', '');
+  const timers = [
+    setTimeout(() => waiting.showModal(), 300),
+    setTimeout(() => text('delay', '조금만 기다려 주세요.'), 3000),
+    setTimeout(() => text('delay', '응답이 늦어지고 있어요. 잠시 후 결과를 알려 드릴게요.'), 8000),
+  ];
+  try {
+    await work();
+  } catch (code) {
+    fail(code);
+  } finally {
+    timers.forEach(clearTimeout);
+    waiting.close();
+    busy = false;
+    root.inert = main.inert = $('workspace').inert = false;
+  }
+}
+function conceal(input, show = false) {
+  input.type = show ? 'text' : 'password';
+  const button = input.nextElementSibling;
+  button.setAttribute('aria-pressed', String(show));
+  button.setAttribute('aria-label', input.labels[0].textContent + (show ? ' 숨기기' : ' 보기'));
+}
+for (const input of document.querySelectorAll('.pass input')) {
+  const eye = document.createElement('button');
+  eye.type = 'button';
+  eye.className = 'eye';
+  eye.innerHTML =
+    '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3L21 21"/></svg>';
+  input.after(eye);
+  eye.onclick = () => conceal(input, input.type === 'password');
+  conceal(input);
+}
+function display(next, msg = '') {
+  mode = next;
+  main.hidden = false;
+  $('workspace').hidden = true;
+  const signup = mode === 'signup',
+    login = mode === 'login',
+    welcome = mode === 'welcome';
+  form.reset();
+  text(
+    'title',
+    {
+      login: '월간 가계부',
+      signup: '회원가입',
+      lost: '비밀번호를 잊으셨나요?',
+      welcome: welcome ? '반가워요, ' + base.nickname + '님!' : '',
+    }[mode],
+  );
+  text(
+    'sub',
+    signup
+      ? '이메일 없이 나만의 가계부를 만들어요.'
+      : login
+        ? '로그인하고 내 가계부를 열어 보세요.'
+        : welcome
+          ? '월간 가계부를 어떻게 시작할까요?'
+          : '',
+  );
+  $('idHint').hidden = !signup;
+  $('welcome').hidden = !welcome;
+  $('auth').hidden = welcome;
+  $('lost').hidden = mode !== 'lost';
+  form.hidden = !login && !signup;
+  $('againField').hidden = $('again').disabled = $('nickname').disabled = !signup;
+  $('keepField').hidden = $('links').hidden = !login;
+  $('back').hidden = login;
+  $('open').hidden = $('duration').hidden = true;
+  $('password').autocomplete = signup ? 'new-password' : 'current-password';
+  conceal($('password'));
+  conceal($('again'));
+  text('submit', signup ? '가입하고 시작하기' : '로그인');
+  text('available', '');
+  text('confirmHint', '');
+  text('result', msg);
+}
+$('signup').onclick = $('create').onclick = () => display('signup');
+$('recover').onclick = () => display('lost');
+$('back').onclick = () => display('login');
+$('keep').onchange = () => ($('duration').hidden = !$('keep').checked);
+$('username').oninput = () => text('available', '');
+$('username').onblur = async () => {
+  const username = value('username').trim();
+  if (mode !== 'signup' || !username) return;
+  let msg,
+    ok = false;
+  if (!/^[A-Za-z0-9_]{3,24}$/.test(username)) msg = '영문, 숫자, 밑줄로 3~24자를 입력해 주세요.';
+  else
+    try {
+      ok = (await request('available', { username })).available;
+      msg = ok ? '사용할 수 있는 아이디예요.' : message(409);
+    } catch (code) {
+      msg = message(code);
+    }
+  if (mode === 'signup' && value('username').trim() === username) {
+    text('available', msg);
+    $('available').className = ok ? 'good' : 'bad';
+  }
+};
+$('password').oninput = $('again').oninput = () => {
+  const ok = value('again') === value('password');
+  text('confirmHint', !value('again') ? '' : ok ? '비밀번호가 일치해요.' : '비밀번호가 서로 달라요.');
+  $('confirmHint').className = ok ? 'good' : 'bad';
+};
+form.onsubmit = (e) => {
+  e.preventDefault();
+  const signup = mode === 'signup',
+    username = value('username').trim(),
+    password = value('password');
+  if (signup) {
+    if (password.trim().length < 8) return text('result', '비밀번호는 8자 이상 입력해 주세요.');
+    if (password !== value('again')) return text('result', '비밀번호가 서로 달라요.');
+  }
+  text('result', '');
+  task(
+    signup ? '계정을 만들고 있어요.' : '로그인하고 있어요.',
+    async () => {
+      if (signup)
+        await request('signup', {
+          username,
+          password,
+          again: value('again'),
+          nickname: value('nickname'),
+        });
+      try {
+        await request('login', { username, password, keep: !signup && $('keep').checked });
+      } catch (code) {
+        if (signup) return display('login', '가입했어요. 아이디와 비밀번호로 로그인해 주세요.');
+        throw code;
+      }
+      form.reset();
+      await openBook();
+    },
+    (code) => text('result', code === 401 ? '아이디와 비밀번호를 확인해 주세요.' : message(code)),
+  );
+};
+let frame,
+  base,
+  draft,
+  pending,
+  saving = false,
+  blocked = false,
+  practice = false;
+const dirty = () => !!(pending || draft || saving);
+const status = (text) => {
+  $('state').textContent = $('summary').textContent = text;
+  $('quick-backup').hidden = true;
+};
+const contents = () => frame.contentWindow;
+const bookTitle = () => (practice ? '예시 가계부' : base.nickname + '의 가계부');
+function updateBookTitle() {
+  const title = bookTitle();
+  frame.title = title;
+  const heading = frame.contentDocument?.querySelector('header h1');
+  if (heading) heading.textContent = title;
+}
+function mount(body) {
+  frame?.remove();
+  const box = new Map();
+  $('points').hidden = true;
+  $('points').onchange = null;
+  $('points').replaceChildren();
+  const context = (window.lab = {
+    heading: bookTitle,
+    store: () => ({
+      getItem: (k) => box.get(k) ?? null,
+      setItem: (k, v) => box.set(k, v),
+      removeItem: (k) => box.delete(k),
+    }),
+    start(sample, empty) {
+      return practice ? sample : body ? contents().normalizeBackup(body) : empty;
+    },
+    view() {},
+    recovery(rows) {
+      if (practice || window.lab !== context) return;
+      const list = $('points');
+      list.hidden = !rows.length;
+      list.replaceChildren(new Option('변경 전 백업 받기', ''));
+      rows.forEach((row, i) =>
+        list.add(
+          new Option(new Date(row.createdAt).toLocaleTimeString('ko-KR') + ' ' + row.reason, String(i)),
+        ),
+      );
+      list.onchange = () => {
+        if (list.value !== '') download(rows[Number(list.value)].snapshot);
+        list.value = '';
+      };
+    },
+    put() {
+      if (practice || window.lab !== context) return;
+      draft = contents().exportLedger();
+      if (!blocked && $('retry').hidden) flush();
+    },
+  });
+  frame = document.createElement('iframe');
+  frame.title = bookTitle();
+  frame.onload = () => {
+    if (window.lab !== context) return;
+    updateBookTitle();
+    if (!contents().bookReady) {
+      $('reminder').hidden = true;
+      frame.remove();
+      status('가계부를 열 수 없어요. 원본은 유지했어요.');
+      $('restore').disabled = $('download').disabled = true;
+    }
+  };
+  frame.src = '/frame';
+  return new Promise((resolve) => {
+    const check = frame.onload;
+    frame.onload = () => {
+      check();
+      resolve();
+    };
+    $('workspace').append(frame);
+  });
+}
+const bound = (path, data = {}) => request(path, { ...data, binding: base.binding });
+const menu = $('manage');
+const account = $('account');
+function updateBackup() {
+  const date = base.backup_at;
+  text('recent', '최근 백업 요청 · ' + (date ? new Date(date).toLocaleString('ko-KR') : '아직 없어요'));
+  $('reminder').hidden =
+    practice || !base.body || Date.now() - Date.parse(date || base.joined_at) < 30 * 86400000;
+}
+async function workspace(demo) {
+  practice = demo;
+  blocked = false;
+  $('retry').hidden = true;
+  text('owner', base.nickname);
+  text('exit', demo ? '내 가계부 시작하기' : '데이터 관리');
+  $('profile').hidden = demo;
+  $('exit').disabled = false;
+  $('download').disabled = $('restore').disabled = demo;
+  main.hidden = true;
+  $('workspace').hidden = false;
+  status(
+    demo
+      ? '체험 중 · 저장되지 않아요'
+      : base.body
+        ? '최신 기록을 불러왔어요.'
+        : '입력하면 자동 저장돼요.',
+  );
+  updateBackup();
+  await mount(base.body);
+  runClock();
+}
+async function openBook(initial = false) {
+  try {
+    base = await request('book');
+    if (!base.welcomed) return display('welcome');
+    if (initial && readPractice()) return await workspace(true);
+    await workspace(false);
+  } catch (code) {
+    display(
+      'login',
+      code === 401 ? (initial ? '' : message(code)) : '가계부를 불러오지 못했어요. 연결을 확인해 주세요.',
+    );
+    $('open').hidden = code === 401;
+  }
+}
+$('open').onclick = () => task('가계부를 불러오고 있어요.', () => openBook());
+$('manual').onclick = () => guide();
+$('read').onclick = () => {
+  $('learn').close();
+  guide();
+};
+$('help').onclick = () => {
+  if (practice) return guide();
+  text('helpResult', '');
+  $('learn').showModal();
+};
+$('hideLearn').onclick = () => $('learn').close();
+$('try').onclick = () => {
+  if (dirty() || frame.inert) return text('helpResult', '기록을 저장한 뒤 체험해 주세요.');
+  $('learn').close();
+  task('예시 가계부를 준비하고 있어요.', () => workspace(true));
+};
+function welcome(demo) {
+  task(demo ? '예시 가계부를 준비하고 있어요.' : '내 가계부를 열고 있어요.', async () => {
+    // Only the isolated sample may start while the server checks the session.
+    if (demo) {
+      const results = await Promise.allSettled([bound('welcome'), workspace(true)]);
+      const failure = results.find((result) => result.status === 'rejected');
+      if (failure) {
+        frame?.remove();
+        practice = false;
+        return display(failure.reason === 401 ? 'login' : 'welcome', message(failure.reason));
+      }
+      intro = { elapsed: 0, shown: 0 };
+      savePractice();
+      runClock();
+    } else {
+      await bound('welcome');
+      await workspace(false);
+    }
+    base.welcomed = true;
+  });
+}
+$('demo').onclick = () => welcome(true);
+$('start').onclick = () => welcome(false);
+let intro,
+  lastTick = performance.now();
+const sessionKey = () => 'demo-' + base.binding;
+function savePractice() {
+  try {
+    if (intro) sessionStorage.setItem(sessionKey(), JSON.stringify(intro));
+    else sessionStorage.removeItem(sessionKey());
+  } catch {}
+}
+function readPractice() {
+  try {
+    const stored = JSON.parse(sessionStorage.getItem(sessionKey()));
+    if (stored && Number.isFinite(stored.elapsed) && [0, 1, 2].includes(stored.shown)) intro = stored;
+  } catch {}
+  return !!intro;
+}
+function tick() {
+  const now = performance.now(),
+    delta = now - lastTick;
+  lastTick = now;
+  if (!intro || intro.shown >= 2) {
+    clearInterval(practiceTimer);
+    return;
+  }
+  if (!practice || document.hidden || busy) return;
+  intro.elapsed += delta;
+  if (intro.elapsed < 120000 * (intro.shown + 1)) return;
+  if (intro.elapsed >= 240000 && $('ask').open) {
+    intro.shown = 2;
+    savePractice();
+    return;
+  }
+  const doc = frame.contentDocument;
+  if (
+    document.querySelector('dialog[open]') ||
+    !doc ||
+    doc.activeElement?.matches('input,select,textarea,[contenteditable=true]') ||
+    doc.querySelector('dialog[open],[role=dialog]:not([hidden]):not(.hidden)')
+  )
+    return;
+  intro.shown = intro.elapsed >= 240000 ? 2 : intro.shown + 1;
+  savePractice();
+  text(
+    'question',
+    intro.shown === 1 ? '오늘 쓴 돈을 한 번 적어 볼까요?' : '이제 내 가계부도 열어 볼까요?',
+  );
+  text(
+    'invitation',
+    intro.shown === 1
+      ? '천천히 더 둘러봐도 좋아요. 예시 기록은 내 가계부에 남지 않아요.'
+      : '언제든 사용법에서 다시 체험할 수 있어요. 예시 기록은 내 가계부에 남지 않아요.',
+  );
+  text('stay', intro.shown === 1 ? '더 둘러보기' : '계속 체험하기');
+  $('ask').showModal();
+}
+let practiceTimer;
+function runClock() {
+  clearInterval(practiceTimer);
+  lastTick = performance.now();
+  if (practice && intro && intro.shown < 2) practiceTimer = setInterval(tick, 1000);
+}
+document.addEventListener('visibilitychange', () => {
+  lastTick = performance.now();
+  if (intro) savePractice();
+});
+window.addEventListener('pagehide', () => {
+  if (intro) savePractice();
+});
+$('stay').onclick = () => $('ask').close();
+$('go').onclick = () => {
+  $('ask').close();
+  intro = null;
+  savePractice();
+  runClock();
+  task('내 가계부를 열고 있어요.', () => openBook());
+};
+$('exit').onclick = () => (practice ? $('go').click() : menu.showModal());
+$('close').onclick = () => menu.close();
+$('dismiss').onclick = () => ($('reminder').hidden = true);
+function clearSecrets() {
+  $('change').reset();
+  for (const input of document.querySelectorAll('#change .pass input')) conceal(input);
+  $('security').open = false;
+}
+$('profile').onclick = () => {
+  text('identity', base.nickname + '님 · ' + base.username);
+  $('loginId').value = base.username;
+  $('name').value = base.nickname;
+  text('accountResult', '');
+  account.showModal();
+};
+$('hideAccount').onclick = () => account.close();
+account.onclose = clearSecrets;
+const accountError = (code) =>
+  text('accountResult', code === 403 ? '현재 비밀번호를 확인해 주세요.' : message(code));
+$('rename').onsubmit = (e) => {
+  e.preventDefault();
+  const nickname = value('name').trim();
+  task(
+    '닉네임을 변경하고 있어요.',
+    async () => {
+      await bound('nickname', { nickname });
+      base.nickname = nickname;
+      updateBookTitle();
+      text('owner', nickname);
+      text('identity', nickname + '님 · ' + base.username);
+      text('accountResult', '닉네임을 변경했어요.');
+    },
+    accountError,
+  );
+};
+$('change').onsubmit = (e) => {
+  e.preventDefault();
+  const password = value('next'),
+    current = value('current'),
+    again = value('confirmNew');
+  if (password !== again) return text('accountResult', '새 비밀번호가 서로 달라요.');
+  if (current === password) return text('accountResult', '현재와 다른 비밀번호로 입력해 주세요.');
+  task(
+    '비밀번호를 변경하고 있어요.',
+    async () => {
+      await bound('password', { password, current, again });
+      clearSecrets();
+      text('accountResult', '비밀번호를 변경했어요. 다른 기기에서는 다시 로그인해 주세요.');
+    },
+    accountError,
+  );
+};
+function logout(all) {
+  if (saving) return text('accountResult', '저장이 끝난 뒤 다시 시도해 주세요.');
+  if (dirty() && !confirm('저장하지 못한 변경 내용이 사라져요. 백업 없이 로그아웃할까요?')) return;
+  if (all && !confirm('이 기기를 포함해 모든 기기에서 로그아웃할까요?')) return;
+  task(
+    '로그아웃하고 있어요.',
+    async () => {
+      await bound(all ? 'logout-all' : 'logout');
+      draft = pending = null;
+      account.close();
+      $('workspace').hidden = true;
+      location.replace('/');
+    },
+    () => text('accountResult', '로그아웃 결과를 확인하지 못했어요. 연결을 확인해 주세요.'),
+  );
+}
+$('logout').onclick = () => logout(false);
+$('all').onclick = () => logout(true);
+async function flush() {
+  if (saving || blocked || !dirty()) return;
+  saving = true;
+  $('restore').disabled = true;
+  $('retry').hidden = true;
+  status('저장 중…');
+  try {
+    while (pending || draft) {
+      if (!pending) {
+        const snapshot = structuredClone(draft);
+        pending = { snapshot, wire: JSON.stringify(prepare(base, snapshot, crypto.randomUUID())) };
+        draft = null;
+      }
+      const res = await fetch('/api/book', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: pending.wire,
+        signal: AbortSignal.timeout(25000),
+      });
+      if (!res.ok) throw res.status;
+      const saved = await res.json();
+      base.revision = saved.revision;
+      base.body = pending.snapshot;
+      base.monthWrites = true;
+      pending = null;
+    }
+    status('계정에 저장했어요.');
+    $('restore').disabled = false;
+  } catch (code) {
+    blocked = [400, 401, 409, 413].includes(code);
+    $('retry').hidden = blocked;
+    status(
+      {
+        400: '입력한 내용을 확인해 주세요.',
+        401: '로그인이 변경되거나 만료됐어요.',
+        409: '다른 기기에서 먼저 저장했어요.',
+        413: '저장 가능한 크기를 넘었어요.',
+        429: '잠시 후 다시 시도해 주세요.',
+      }[code] || '연결을 확인하고 다시 시도해 주세요.',
+    );
+    $('state').append(
+      blocked
+        ? ' 저장하지 못했어요. 백업 파일을 받은 뒤 새로고침해 주세요.'
+        : ' 창을 닫으면 변경 내용이 사라질 수 있어요.',
+    );
+    $('summary').textContent = $('state').textContent;
+    $('quick-backup').hidden = false;
+  } finally {
+    saving = false;
+  }
+}
+$('retry').onclick = flush;
+window.addEventListener('beforeunload', (e) => {
+  if (dirty()) {
+    e.preventDefault();
+    e.returnValue = true;
+  }
+});
+window.addEventListener('pageshow', (e) => {
+  if (e.persisted) location.reload();
+});
+function download(payload) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(payload)], { type: 'application/json' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = '가계부_백업_' + payload.activeMonth + '.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+$('quick-backup').onclick =
+  $('backupNow').onclick =
+  $('download').onclick =
+    async () => {
+      if (practice || !contents()?.bookReady) return;
+      download(contents().exportLedger());
+      try {
+        const { backup_at } = await bound('backup');
+        base.backup_at = backup_at;
+        updateBackup();
+        text('summary', '다운로드 폴더에 파일이 있는지 확인해 주세요.');
+      } catch {
+        text(
+          'summary',
+          '파일을 요청했지만 요청 날짜를 저장하지 못했어요. 다운로드 폴더를 확인해 주세요.',
+        );
+      }
+    };
+$('restore').onclick = () => $('file').click();
+$('file').onchange = async () => {
+  const file = $('file').files[0];
+  $('file').value = '';
+  if (!file || dirty() || practice) return;
+  menu.close();
+  const revision = base.revision,
+    source = frame;
+  try {
+    if (file.size > 8 * 1024 * 1024) throw Error();
+    const data = contents().normalizeBackup(JSON.parse((await file.text()).replace(/^\uFEFF/, '')));
+    if (dirty() || revision !== base.revision || frame !== source || practice || busy) return;
+    const months = Object.values(data.months);
+    const count = months.reduce((n, m) => n + m.transactions.length, 0);
+    const keys = Object.keys(data.months).sort();
+    if (
+      !confirm(
+        file.name +
+          ' / ' +
+          keys[0] +
+          ' ~ ' +
+          keys.at(-1) +
+          ' / ' +
+          months.length +
+          '개월, 지출 ' +
+          count +
+          '건\n현재 장부의 백업 파일을 먼저 요청하고 모든 기기의 기록을 교체할까요? 파일은 암호화되지 않아요.',
+      )
+    )
+      return;
+    download(contents().exportLedger());
+    frame.inert = true;
+    $('restore').disabled = true;
+    $('exit').disabled = true;
+    status('복원 중…');
+    await task('기록을 복원하고 있어요.', async () => {
+      try {
+        const requestId = crypto.randomUUID();
+        const saved = await request('book', {
+          expected: revision,
+          binding: base.binding,
+          request: requestId,
+          body: data,
+        });
+        base.revision = saved.revision;
+        base.body = structuredClone(data);
+        base.monthWrites = true;
+        await mount(data);
+        if (!frame.isConnected) return;
+        status('계정에 복원했어요.');
+        $('restore').disabled = false;
+      } catch (code) {
+        if (code === 400 || code === 413) {
+          status('파일 형식이나 용량을 확인해 주세요. 장부는 변경하지 않았어요.');
+          frame.inert = false;
+          $('restore').disabled = false;
+        } else {
+          status(
+            code === 409
+              ? '다른 기기의 기록을 보호하기 위해 복원을 중단했어요. 새로고침해 주세요.'
+              : '복원 결과를 확인할 수 없어요. 새로고침해서 계정 기록을 확인해 주세요.',
+          );
+        }
+      } finally {
+        $('exit').disabled = false;
+      }
+    });
+  } catch {
+    status('백업 파일의 형식과 크기를 확인해 주세요. 장부는 변경하지 않았어요.');
+  }
+};
+
+await task('가계부를 확인하고 있어요.', () => openBook(true));

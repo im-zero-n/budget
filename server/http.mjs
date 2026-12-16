@@ -1,0 +1,181 @@
+import { gzip, gzipSync } from 'node:zlib';
+import { promisify } from 'node:util';
+import { limit } from './packing.mjs';
+const compress = promisify(gzip);
+import { clientAddress } from './runtime.mjs';
+import { book } from './book.mjs';
+import { frame, policy } from './frame.mjs';
+import { createServer } from 'node:http';
+import { readFileSync } from 'node:fs';
+import { Rejected } from './accounts.mjs';
+const assets = new Map(
+  ['index.html', 'client.js', 'style.css'].map((name, i) => [
+    i ? '/' + name : '/',
+    {
+      type: ['text/html', 'text/javascript', 'text/css'][i],
+      body: readFileSync(new URL('public/' + name, import.meta.url)),
+    },
+  ]),
+);
+assets.set('/changes.mjs', {
+  type: 'text/javascript',
+  body: readFileSync(new URL('public/changes.mjs', import.meta.url)),
+});
+for (const name of [
+  'month',
+  'plan',
+  'budget',
+  'category',
+  'expense',
+  'saving',
+  'list',
+  'graph',
+  'compare',
+  'sync',
+  'data',
+  'account',
+]) {
+  assets.set('/guide/' + name + '.png', {
+    type: 'image/png',
+    body: readFileSync(new URL('public/guide/' + name + '.png', import.meta.url)),
+  });
+}
+assets.set('/guide.js', {
+  type: 'text/javascript',
+  body: readFileSync(new URL('public/guide.js', import.meta.url)),
+});
+assets.set('/frame', { type: 'text/html', body: frame });
+for (const name of ['gowun', 'round']) {
+  const path = '/fonts/' + name + '.woff2';
+  assets.set(path, { type: 'font/woff2', body: readFileSync(new URL('..' + path, import.meta.url)) });
+}
+// Compress shared templates once. No session or ledger content enters the asset cache.
+for (const file of assets.values()) {
+  if (file.type.startsWith('text/')) file.gzip = gzipSync(file.body);
+}
+const acceptsGzip = (req) => req.headers['accept-encoding']?.split(',').some((x) => x.trim() === 'gzip');
+const cookie = '__Host-ledger';
+const sessionCookie = (t, age) =>
+  cookie +
+  '=' +
+  t +
+  '; Secure; HttpOnly; SameSite=Strict; Path=/' +
+  (age === null ? '' : '; Max-Age=' + age);
+async function bodyOf(req, limit = 8192) {
+  let size = 0;
+  const bytes = [];
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > limit) throw new Rejected(413);
+    bytes.push(chunk);
+  }
+  let data;
+  try {
+    data = JSON.parse(Buffer.concat(bytes).toString());
+  } catch {
+    throw new Rejected();
+  }
+  if (!data || Array.isArray(data) || typeof data !== 'object') throw new Rejected();
+  return data;
+}
+export function server({ service, origin, db, railway = false }) {
+  return createServer({ requestTimeout: 15000, headersTimeout: 10000 }, async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader(
+      'Content-Security-Policy',
+      "default-src 'none';script-src 'self';style-src 'self';font-src 'self';img-src 'self';connect-src 'self';frame-src 'self';form-action 'self';frame-ancestors 'none';base-uri 'none'",
+    );
+    const reply = (status, data) => {
+      res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify(data));
+    };
+    try {
+      if (req.method === 'GET' && req.url === '/health') return reply(200, { ok: true });
+      const file = assets.get(['/?book', '/?account'].includes(req.url) ? '/' : req.url);
+      if (file && req.method === 'GET') {
+        if (req.url === '/frame')
+          res.setHeader('Content-Security-Policy', policy + ";frame-ancestors 'self'");
+        if (!file.gzip) {
+          res.writeHead(200, { 'Content-Type': file.type, 'Cache-Control': 'private, max-age=86400' });
+          return res.end(file.body);
+        }
+        const zipped = acceptsGzip(req);
+        res.setHeader('Vary', 'Accept-Encoding');
+        if (zipped) res.setHeader('Content-Encoding', 'gzip');
+        res.writeHead(200, { 'Content-Type': file.type + '; charset=utf-8' });
+        return res.end(zipped ? file.gzip : file.body);
+      }
+      const t = (req.headers.cookie || '')
+        .split(/;\s*/)
+        .find((x) => x.startsWith(cookie + '='))
+        ?.slice(cookie.length + 1);
+      if (req.method === 'GET' && req.url === '/api/book') {
+        const data = await book(db, t);
+        const { nickname, welcomed, backup_at, joined_at, expires_at } = await service.session(t);
+        Object.assign(data, { nickname, welcomed, backup_at, joined_at, expires_at });
+        res.setHeader('Vary', 'Accept-Encoding');
+        if (data.body && acceptsGzip(req)) {
+          const compressed = await compress(JSON.stringify(data));
+          res.writeHead(200, {
+            'Content-Type': 'application/json; charset=utf-8',
+            'Content-Encoding': 'gzip',
+          });
+          return res.end(compressed);
+        }
+        return reply(200, data);
+      }
+      if (req.method === 'GET' && req.url === '/api/session') {
+        const { username, nickname } = await service.session(t);
+        return reply(200, { username, nickname });
+      }
+      if (
+        req.method !== 'POST' ||
+        req.headers.origin !== origin ||
+        req.headers['content-type']?.split(';')[0] !== 'application/json'
+      )
+        throw new Rejected(403);
+      if (req.url === '/api/book') {
+        await service.session(t);
+        await service.throttle('book', t, 120);
+        return reply(200, await book(db, t, await bodyOf(req, limit)));
+      }
+      const data = await bodyOf(req);
+      await service.throttle('ip', clientAddress(req, railway), 80);
+      switch (req.url) {
+        case '/api/available':
+          return reply(200, await service.available(data.username));
+        case '/api/signup':
+          await service.throttle('signup', clientAddress(req, railway), 12);
+          return reply(201, await service.signup(data));
+        case '/api/login': {
+          const session = await service.login(data);
+          await service.logout(t);
+          res.setHeader('Set-Cookie', sessionCookie(session, data.keep === true ? 2592000 : null));
+          break;
+        }
+        case '/api/logout':
+          await service.logout(t);
+          res.setHeader('Set-Cookie', sessionCookie('', 0));
+          break;
+        case '/api/backup':
+          return reply(200, await service.edit(t, 'backup', data));
+        case '/api/welcome':
+        case '/api/nickname':
+        case '/api/password':
+        case '/api/logout-all':
+          await service.edit(t, req.url.slice(5), data);
+          if (req.url === '/api/logout-all') res.setHeader('Set-Cookie', sessionCookie('', 0));
+          break;
+        default:
+          throw new Rejected(404);
+      }
+      reply(200, { ok: true });
+    } catch (error) {
+      const status = error instanceof Rejected ? error.status : 503;
+      if (status === 503) console.error('Service unavailable');
+      reply(status, { ok: false });
+    }
+  });
+}
