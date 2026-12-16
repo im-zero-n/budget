@@ -1,0 +1,112 @@
+"""Two independent browser contexts against the temporary local database."""
+import subprocess,shutil,json
+from playwright.sync_api import sync_playwright
+proc=subprocess.Popen(['node','tests/auth-console.mjs'],text=True,stdin=subprocess.PIPE,stdout=subprocess.PIPE)
+def read():
+    return proc.stdout.readline().strip()
+def invite():
+    print('invite',file=proc.stdin,flush=True)
+    return read()
+try:
+    origin=read()
+    assert origin.startswith('http://127.0.0.1:')
+    with sync_playwright() as pw:
+        browser=pw.chromium.launch(executable_path=shutil.which('chromium'))
+        errors=[]
+        def page(width):
+            p=browser.new_page(viewport={'width':width,'height':840})
+            p.set_default_timeout(5000)
+            p.on('pageerror',lambda e:errors.append(str(e)))
+            return p
+        def signup(p,user):
+            p.goto(invite())
+            p.fill('#nickname','연습')
+            p.fill('#username',user)
+            for i in ['password','again']:p.fill('#'+i,'test-83-synthetic')
+            p.click('#submit')
+            p.locator('#result').filter(has_text='가입했어요').wait_for()
+        def login(p,user):
+            p.goto(origin)
+            p.fill('#username',user)
+            p.fill('#password','test-83-synthetic')
+            p.click('#submit')
+            ready(p)
+        def ready(p):
+            p.frame_locator('iframe').locator('#exp-note').wait_for()
+            assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        def count(p):
+            return p.frames[-1].evaluate('getCurrentMonth().transactions.length')
+        def add(p,text):
+            f=p.frames[-1]
+            f.fill('#exp-note',text)
+            f.fill('#exp-amount','4300')
+            f.locator('#expense-form [type=submit]').click()
+        def status(p,text):
+            try:p.locator('#state').filter(has_text=text).wait_for()
+            except Exception:
+                print('status',p.inner_text('#state'))
+                raise
+        def reopen(p):
+            p.reload()
+            ready(p)
+        pc=page(1440)
+        mobile=page(390)
+        other=page(320)
+        other.goto(origin)
+        other.click('#demo')
+        ready(other)
+        assert count(other)==8
+        other.click('#exit')
+        signup(pc,'tester_83')
+        login(pc,'tester_83')
+        login(mobile,'tester_83')
+        assert count(pc)==count(mobile)==0
+        add(pc,'PC 장보기')
+        status(pc,'계정에 저장')
+        add(mobile,'모바일 교통비')
+        status(mobile,'다른 기기')
+        mobile.on('dialog',lambda d:d.accept())
+        reopen(mobile)
+        assert count(mobile)==1
+        add(mobile,'모바일 교통비')
+        status(mobile,'계정에 저장')
+        reopen(pc)
+        assert count(pc)==2
+        print('PASS two devices and stale version',flush=True)
+        with pc.expect_download() as event:pc.click('#download')
+        backup=event.value.path().read_bytes()
+        assert 'PC 장보기' in backup.decode()
+        signup(other,'tester_two')
+        login(other,'tester_two')
+        assert count(other)==0
+        def upload(data):
+            other.set_input_files('#file',{'name':'backup.json','mimeType':'application/json','buffer':data})
+        upload(b'{}')
+        status(other,'장부는 변경하지')
+        other.on('dialog',lambda d:d.accept())
+        with other.expect_download():upload(backup)
+        status(other,'계정에 복원')
+        reopen(other)
+        assert count(other)==2
+        print('PASS isolated user, JSON backup and restore',flush=True)
+        other.context.set_offline(True)
+        add(other,'전송 실패')
+        status(other,'다시 시도')
+        other.context.set_offline(False)
+        other.click('#retry')
+        status(other,'계정에 저장')
+        reopen(other)
+        assert count(other)==3
+        reopen(pc)
+        assert count(pc)==2
+        assert pc.evaluate('localStorage.length+sessionStorage.length')==0
+        print('PASS retry and account isolation')
+        pc.frames[-1].evaluate("createRecoveryPoint('테스트')")
+        with pc.expect_download() as tmp:pc.select_option('#points','0')
+        assert 'PC 장보기' in tmp.value.path().read_text()
+        assert not errors,errors
+        print('PASS temporary recovery export')
+finally:
+    print('stop',file=proc.stdin,flush=True)
+    proc.stdin.close()
+    proc.wait(timeout=10)
