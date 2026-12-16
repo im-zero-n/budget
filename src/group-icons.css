@@ -117,3 +117,12 @@ header h1 {
     height: 23px;
   }
 }
+
+/* A group needs only one marker. Keep the color dot when no sticker is chosen. */
+body span.inline-flex.rounded-md.border:has(> svg.group-art)::before {
+  content: none !important;
+  display: none;
+}
+span.rounded-md > svg.group-art {
+  margin-right: 0;
+}

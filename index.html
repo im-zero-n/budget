@@ -1832,7 +1832,7 @@ body :is(h2,h3){line-height:1.45}
 #kpi-grid .text-slate-400{color:var(--lovely-muted)}
 #save-indicator{overflow-wrap:anywhere}
 .save-details summary{padding-block:4px}
-#category-table-wrapper td:first-child,#tx-table-body td:nth-child(2),#tx-table-body td:nth-child(3){white-space:normal;overflow-wrap:anywhere;word-break:normal}
+#category-table-wrapper td:first-child,#tx-table-body td:nth-child(2),#tx-table-body td:nth-child(3){white-space:normal;overflow-wrap:anywhere;word-break:keep-all}
 :is(#category-table-body,#tx-table-body) td span{min-width:0;max-width:100%;flex-wrap:wrap}
 #tx-table-body td:nth-child(3){font-size:13px}
 #tx-table-body td:nth-child(4){font-weight:600;font-size:13px}
@@ -1861,7 +1861,12 @@ html:has(#edit-modal.flex){overflow:hidden}
  #tx-table-body td{padding-block:6px}
  #tx-table-body td:nth-child(3){max-width:34vw}
  #category-table-wrapper td:first-child{max-width:25vw}
- #tx-table-body td:nth-child(2){max-width:20vw}
+ /* Size categories to their contents and let the note take the remaining width. */
+ table:has(#tx-table-body) th:nth-child(2){width:auto}
+ table:has(#tx-table-body) th:nth-child(3),#tx-table-body td:nth-child(3){min-width:9em}
+ #tx-table-body td:nth-child(2) span{white-space:nowrap;flex-wrap:nowrap;max-width:none;overflow-wrap:normal}
+ #tx-table-body td:nth-child(2)>span{max-width:min(42vw,520px);overflow-x:auto;vertical-align:middle}
+ #tx-table-body td:nth-child(2)>span>span{flex:none}
 }
 @media(max-width:767px){
  body header.bg-white{padding-block:0;gap:8px}
@@ -2167,6 +2172,41 @@ body :is(.metric-info,.metric-symbol,.grab,svg,.month-step span){-webkit-text-st
  @supports (-webkit-touch-callout:none){
    body :is(#expense-form,#tx-filters,#category-table-body,#edit-form,#category-inline-bar) :is(input:not([type=checkbox],[type=hidden]),select):focus,body #compare-category-select:focus{font-size:16px!important}
  }
+}
+/* Keep Korean phrases together and allow unbroken user text to fit. */
+body :is(h1,h2,h3,p,summary,.metric-label,.metric-tip,.feedback-toast,.notice,.tool-row,.savecheck){
+ word-break:keep-all;overflow-wrap:anywhere;text-wrap:pretty
+}
+body :is(h1,h2,h3,section>div:first-child p){text-wrap:balance}
+#category-table-body td:first-child,#tx-table-body td:nth-child(3),#category-chart-body .bars article>div:nth-child(2){
+ word-break:keep-all;overflow-wrap:anywhere
+}
+#category-table-body td:first-child>span,#tx-table-body td:nth-child(2)>span{row-gap:2px}
+#category-table-body td:first-child span.rounded-md,#tx-table-body td:nth-child(2) span.rounded-md{
+ flex-wrap:nowrap;word-break:keep-all
+}
+@media(min-width:768px) and (max-width:979px){
+ table:has(#tx-table-body) :is(th,td){padding-inline:7px}
+ table:has(#tx-table-body) th:not(:nth-child(3)){width:1%}
+}
+@media(max-width:767px){
+ #tx-table-body td:nth-child(2){word-break:keep-all;overflow-wrap:anywhere}
+ #tx-table-body td:nth-child(4){max-width:100%;white-space:nowrap}
+ #tx-table-body tr:not(:has(.tx-empty)){grid-template-columns:minmax(6em,1fr) minmax(0,max-content)}
+ #tx-table-body td:nth-child(4){overflow-x:auto}
+ #category-table-body td:is(:nth-child(3),:nth-child(4),:nth-child(5)):before{white-space:nowrap}
+ #plan-table th:first-child{width:100px}
+}
+@media(max-width:520px){
+ #plan-table,#plan-breakdown-tbody,#plan-breakdown-tbody tr,#plan-breakdown-tbody td{display:block}
+ #plan-table thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ #plan-breakdown-tbody td{padding:2px 10px 10px}
+ #plan-breakdown-tbody .plan-group{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px;padding:9px 10px 4px}
+ #plan-breakdown-tbody .plan-group>:first-child{font-size:13px;overflow-wrap:anywhere;padding:0}
+ #plan-breakdown-tbody .plan-mobile-total{display:block;white-space:nowrap;margin-left:auto}
+ #plan-breakdown-tbody .plan-desktop-total{display:none}
+ #plan-breakdown-tbody .plan-items>div:not(:has(input)){padding-inline:5px}
+ #plan-breakdown-tbody .plan-items>div:only-child:not(:has(input))>span:last-child{display:none}
 }
 </style>
 </head>
@@ -2491,7 +2531,7 @@ body :is(.metric-info,.metric-symbol,.grab,svg,.month-step span){-webkit-text-st
       <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="text-sm sm:text-base font-semibold text-slate-900">항목별 예산 현황</h2>
-          <p class="text-xs text-slate-500 mt-0.5">표에서 예산을 바꾸면 남은 예산과 일평균 여유액이 다시 계산돼요.</p>
+          <p class="text-xs text-slate-500 mt-0.5">예산을 바꾸면 남은 예산과 일평균 여유액도 바뀌어요.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <button type="button" class="tool-trigger" id="copy-budget">예산 가져오기</button>
@@ -2703,7 +2743,7 @@ body :is(.metric-info,.metric-symbol,.grab,svg,.month-step span){-webkit-text-st
             <h2 class="text-sm sm:text-base font-semibold text-slate-900">월별 비교</h2>
             <span id="compare-month-count" class="text-xs font-normal px-2 py-0.5 rounded-full bg-slate-200/80 text-slate-700 tabular-nums">0개월</span>
           </div>
-          <p class="text-xs text-slate-500 mt-0.5">비교할 월과 예산 현황 항목을 선택해 예산, 지출, 잔여 예산, 남은 비율을 비교합니다.</p>
+          <p class="text-xs text-slate-500 mt-0.5">월과 항목을 골라 예산과 지출, 남은 금액과 비율을 비교해요.</p>
         </div>
 
         <div class="flex items-center gap-2 min-w-0">
@@ -2754,7 +2794,7 @@ body :is(.metric-info,.metric-symbol,.grab,svg,.month-step span){-webkit-text-st
       <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
           <h2 class="text-sm sm:text-base font-semibold text-slate-900">월 고정 예산 계획 <span class="metric-info" tabindex="0" role="button" aria-label="매달 반복되는 수입과 지출을 미리 적어 두세요. 실제 지출로 기록되지는 않아요." aria-expanded="false">ⓘ<span class="metric-tip" role="tooltip">매달 반복되는 수입과 지출을 미리 적어 두세요. 실제 지출로 기록되지는 않아요.</span></span></h2>
-          <p class="text-xs text-slate-500 mt-0.5">월별 예산에 반영하려면 ‘예산 가져오기’에서 고정 계획을 선택하세요.</p>
+          <p class="text-xs text-slate-500 mt-0.5">월별 예산에 반영하려면 <span class="whitespace-nowrap">‘예산 가져오기’</span>에서 고정 계획을 선택해 주세요.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
           <button type="button" id="btn-edit-budget-plan" class="text-xs font-normal text-[#2563eb] hover:text-blue-800 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg px-2.5 py-1.5 transition cursor-pointer">

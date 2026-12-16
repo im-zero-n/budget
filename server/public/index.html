@@ -52,15 +52,14 @@
                   >닉네임<input id="nickname" required maxlength="12" autocomplete="nickname"
                 /></label>
                 <div class="caution">
-                  비밀번호를 잊으면 찾거나 재설정할 수 없어요. 새 계정에서 기록을 복원하려면 미리 받아 둔
-                  백업 파일이 필요해요.
+                  비밀번호를 잊으면 찾거나 재설정할 수 없어요.<br />새 계정에서 기록을 복원하려면 미리 받은 백업 파일이 필요해요.
                 </div>
               </div>
               <div id="keepField">
                 <label class="keep"
                   ><input id="keep" type="checkbox" aria-describedby="duration" />로그인 상태 유지</label
                 ><small id="duration" aria-live="polite" hidden
-                  >개인 기기에서만 사용해 주세요. 최대 30일간 유지돼요.</small
+                  >개인 기기에서만 사용해 주세요. <span>최대 30일간 유지돼요.</span></small
                 >
               </div>
               <button class="primary" id="submit">로그인</button>
@@ -68,11 +67,11 @@
             <div id="lost" hidden>
               <p>개인정보 보호를 위해 비밀번호 찾기와 재설정은 제공하지 않아요.</p>
               <p>
-                새 계정을 만든 뒤 데이터 관리에서 기존 백업 파일을 불러와 주세요. 백업 파일이 없다면 기록을
-                복구할 수 없어요.
+                새 계정을 만든 뒤 데이터 관리에서 기존 백업 파일을 불러와 주세요.</p>
+              <p class="caution">백업 파일이 없으면 기록을 복구할 수 없어요.
               </p>
               <small
-                >기존 계정과 기록은 서버에 남고, 같은 아이디는 다시 쓸 수 없어요. 가입 한도가 찼다면 새
+                >기존 계정과 기록은 서버에 남고, 같은 아이디는 다시 쓸 수 없어요.<br />가입 한도가 찼다면 새
                 계정을 만들 수 없어요.</small
               ><button class="primary" id="create">새 계정 만들기</button>
             </div>

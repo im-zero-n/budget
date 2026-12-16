@@ -992,3 +992,22 @@ input:focus-visible {
     max-height: min(260px, 32dvh);
   }
 }
+
+:is(article, dialog, header, #reminder) :is(p, small, li, .caution, .backdate, .tile, #state) {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+:is(h1, h2, .tile b, #reminder, #invitation, #delay, #result) {
+  text-wrap: balance;
+}
+#invitation, #state, #summary {
+  white-space: pre-line;
+}
+#duration span, header button, .manual footer button {
+  white-space: nowrap;
+}
+#state {
+  display: block;
+  min-width: 0;
+}

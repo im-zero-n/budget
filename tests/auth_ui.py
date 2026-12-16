@@ -66,6 +66,26 @@ try:
         f=p.frames[-1]
         assert f.inner_text('h1')=='예시 가계부'
         assert f.evaluate('getCurrentMonth().transactions.length')==8
+        f.evaluate("""() => {
+            const id=getCurrentMonth().transactions[0].categoryId;
+            const cat=appState.categories.find(c=>c.id===id);
+            cat.label='[자기계발] 온라인 영어 회화 수업';
+            cat.groupIcon='none';
+            recalculateAll();
+        }""")
+        f.evaluate("document.fonts.ready")
+        for w in (320,360,390,430,640,767,768,900,1024,1440):
+            p.set_viewport_size({'width':w,'height':820})
+            fits()
+            assert f.evaluate("""() => {
+              const badges=[...document.querySelectorAll('#tx-table-body td:nth-child(2) span.rounded-md')];
+              return badges.some(b=>b.querySelector('svg')) && badges.some(b=>!b.querySelector('svg')) &&
+                badges.every(b=>(getComputedStyle(b,'::before').content==='none')===!!b.querySelector('svg')) &&
+                [...document.querySelectorAll('#plan-table .plan-group')].every(e=>e.scrollWidth<=e.clientWidth+1) &&
+                (innerWidth<768 || [...document.querySelectorAll('#tx-table-body td:nth-child(2)>span')]
+                  .every(e=>e.offsetHeight<32 && e.scrollWidth<=e.clientWidth+1));
+            }"""),w
+        print('PASS category wrapping and single markers',flush=True)
         f.fill('#exp-note','연습')
         p.clock.fast_forward(121000)
         assert not p.is_visible('#ask')

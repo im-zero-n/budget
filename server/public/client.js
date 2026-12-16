@@ -404,8 +404,8 @@ function tick() {
   text(
     'invitation',
     intro.shown === 1
-      ? '천천히 더 둘러봐도 좋아요. 예시 기록은 내 가계부에 남지 않아요.'
-      : '언제든 사용법에서 다시 체험할 수 있어요. 예시 기록은 내 가계부에 남지 않아요.',
+      ? '천천히 더 둘러봐도 좋아요.\n예시 기록은 내 가계부에 남지 않아요.'
+      : '언제든 사용법에서 다시 체험할 수 있어요.\n예시 기록은 내 가계부에 남지 않아요.',
   );
   text('stay', intro.shown === 1 ? '더 둘러보기' : '계속 체험하기');
   $('ask').showModal();
@@ -543,8 +543,8 @@ async function flush() {
     );
     $('state').append(
       blocked
-        ? ' 저장하지 못했어요. 백업 파일을 받은 뒤 새로고침해 주세요.'
-        : ' 창을 닫으면 변경 내용이 사라질 수 있어요.',
+        ? '\n저장하지 못했어요. 백업 파일을 받은 뒤 새로고침해 주세요.'
+        : '\n창을 닫으면 변경 내용이 사라질 수 있어요.',
     );
     $('summary').textContent = $('state').textContent;
     $('quick-backup').hidden = false;
