@@ -1,0 +1,10 @@
+import {config} from './services.mjs';
+import {server} from './http.mjs';
+const settings=config();
+const app=server(settings);
+const prune=()=>settings.service.pruneExpired().catch(()=>console.error('Session cleanup unavailable'));
+prune();
+const cleanup=setInterval(prune,3600000);
+cleanup.unref();
+app.listen(Number(process.env.PORT||8080),'127.0.0.1');
+for(const signal of ['SIGTERM','SIGINT'])process.once(signal,()=>{clearInterval(cleanup);app.close(()=>settings.db.close())});
