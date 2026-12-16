@@ -48,7 +48,7 @@ replace(
 replace(
   '먼저 이 브라우저에 백업해요. 백업에 실패하면 작업을 중단해요.',
   null,
-  '이 화면에 변경 전 기록을 임시 보관해요. 새로고침하거나 나가기 전에 필요한 기록을 JSON으로 내려받으세요.',
+  '이 화면에 변경 전 기록을 임시 보관해요. 새로고침하거나 나가기 전에 필요한 기록은 백업 파일(.json)로 받아 주세요.',
 );
 replace('    function renderUnifiedSave() {', null, '    function renderUnifiedSave() { return;');
 replace('      sync(options) {', '    });', '      sync() {lab.put(appState);}\n');
@@ -115,6 +115,39 @@ replace(
   "      parent.toast('지출을 수정했어요.');",
 );
 replace("showToast('지출을 추가했습니다.', 'success');", null, "parent.toast('지출을 추가했어요.');");
+// Normalize only the bundled template, before CSP hashing and before loading any user data.
+const copy = {
+  'CSV 합계가 너무 큽니다': 'CSV 합계가 너무 커요. 금액을 확인해 주세요',
+  '빈 시트입니다': '빈 시트예요',
+  '"${catObj.label}"(으)로 변경되었습니다': '카테고리 이름을 바꿨어요',
+  누르세요: '눌러 주세요',
+  저장하세요: '저장해 주세요',
+  백업하세요: '백업해 주세요',
+  '카테고리가 추가되었습니다': '카테고리를 추가했어요',
+  '최소 1개 이상의 카테고리는 유지되어야 합니다': '카테고리는 하나 이상 남겨 주세요',
+  '자동 백업을 진행하고 있습니다': '변경 전 기록을 잠시 보관하고 있어요',
+  '계산할 수 없는 수식입니다': '수식을 계산할 수 없어요. 숫자와 기호를 확인해 주세요',
+  '금액이 너무 큽니다': '금액이 너무 커요. 입력한 숫자를 확인해 주세요',
+  건너뜁니다: '건너뛰어요',
+  빠집니다: '빠져요',
+  다릅니다: '달라요',
+  열었습니다: '열었어요',
+  않았습니다: '않았어요',
+  않습니다: '않아요',
+  왔습니다: '왔어요',
+  있습니다: '있어요',
+  없습니다: '없어요',
+  되었습니다: '됐어요',
+  됩니다: '돼요',
+  했습니다: '했어요',
+  합니다: '해요',
+  입니다: '이에요',
+  입력하세요: '입력해 주세요',
+  확인하세요: '확인해 주세요',
+  선택하세요: '선택해 주세요',
+  '다시 시도하세요': '다시 시도해 주세요',
+};
+for (const [from, to] of Object.entries(copy)) page = page.replaceAll(from, to);
 const hashes = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(
   (m) => "'sha256-" + createHash('sha256').update(m[1]).digest('base64') + "'",
 );

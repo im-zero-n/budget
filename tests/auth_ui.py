@@ -52,6 +52,11 @@ try:
             p.click('.backZoom')
             p.click('.next')
         print('PASS signup, confirmation, guide and zoom at 320, 390, 1280',flush=True)
+        # A failed first-run request must not expose the book or leave a timer behind.
+        p.route('**/api/welcome', lambda route:route.fulfill(status=503,json={'ok':False}),times=1)
+        p.click('#demo')
+        visible('#result')
+        assert not p.locator('iframe').count()
         p.click('#demo')
         ready()
         f=p.frames[-1]
@@ -62,11 +67,13 @@ try:
         f.eval_on_selector('#exp-note','el=>el.blur()')
         p.clock.fast_forward(1500)
         visible('#ask')
+        assert '오늘 쓴 돈' in p.inner_text('#question')
         p.click('#stay')
         p.reload()
         ready()
         p.clock.fast_forward(121000)
         visible('#ask')
+        assert '다시 체험' in p.inner_text('#invitation')
         assert p.inner_text('#stay')=='계속 체험하기'
         p.click('#go')
         visible('#profile')

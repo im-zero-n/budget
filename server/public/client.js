@@ -1,5 +1,14 @@
 import { prepare } from './changes.mjs';
-import { guide } from './guide.js';
+async function guide() {
+  await task(
+    '사용법을 열고 있어요.',
+    async () => {
+      const manual = await import('./guide.js');
+      manual.guide();
+    },
+    () => window.toast('사용법을 열지 못했어요. 다시 시도해 주세요.'),
+  );
+}
 const $ = (id) => document.getElementById(id);
 const main = document.querySelector('main');
 const form = $('entry');
@@ -28,7 +37,7 @@ function message(code) {
     {
       400: '입력한 정보와 글자 수를 확인해 주세요.',
       401: '로그인이 변경되거나 만료됐어요. 다시 로그인해 주세요.',
-      403: '가입 가능한 계정 수가 가득 찼어요.',
+      403: '지금은 가입 인원이 다 찼어요. 기존 계정으로 로그인해 주세요.',
       409: '이미 사용 중인 아이디예요.',
       429: '요청이 많아요. 잠시 후 다시 시도해 주세요.',
     }[code] || '결과를 확인하지 못했어요. 연결을 확인한 뒤 다시 시도해 주세요.'
@@ -273,7 +282,11 @@ async function workspace(demo) {
   main.hidden = true;
   $('workspace').hidden = false;
   status(
-    demo ? '체험 중 · 저장 안 됨' : base.body ? '최신 기록을 불러왔어요.' : '입력하면 자동 저장돼요.',
+    demo
+      ? '체험 중 · 저장되지 않아요'
+      : base.body
+        ? '최신 기록을 불러왔어요.'
+        : '입력하면 자동 저장돼요.',
   );
   updateBackup();
   await mount(base.body);
@@ -312,13 +325,23 @@ $('try').onclick = () => {
 };
 function welcome(demo) {
   task(demo ? '예시 가계부를 준비하고 있어요.' : '내 가계부를 열고 있어요.', async () => {
-    await bound('welcome');
-    base.welcomed = true;
+    // Only the isolated sample may start while the server checks the session.
     if (demo) {
+      const results = await Promise.allSettled([bound('welcome'), workspace(true)]);
+      const failure = results.find((result) => result.status === 'rejected');
+      if (failure) {
+        frame?.remove();
+        practice = false;
+        return display(failure.reason === 401 ? 'login' : 'welcome', message(failure.reason));
+      }
       intro = { elapsed: 0, shown: 0 };
       savePractice();
+      runClock();
+    } else {
+      await bound('welcome');
+      await workspace(false);
     }
-    await workspace(demo);
+    base.welcomed = true;
   });
 }
 $('demo').onclick = () => welcome(true);
@@ -365,6 +388,16 @@ function tick() {
     return;
   intro.shown = intro.elapsed >= 240000 ? 2 : intro.shown + 1;
   savePractice();
+  text(
+    'question',
+    intro.shown === 1 ? '오늘 쓴 돈을 한 번 적어 볼까요?' : '이제 내 가계부도 열어 볼까요?',
+  );
+  text(
+    'invitation',
+    intro.shown === 1
+      ? '천천히 더 둘러봐도 좋아요. 예시 기록은 내 가계부에 남지 않아요.'
+      : '언제든 사용법에서 다시 체험할 수 있어요. 예시 기록은 내 가계부에 남지 않아요.',
+  );
   text('stay', intro.shown === 1 ? '더 둘러보기' : '계속 체험하기');
   $('ask').showModal();
 }
@@ -435,7 +468,7 @@ $('change').onsubmit = (e) => {
     async () => {
       await bound('password', { password, current, again });
       clearSecrets();
-      text('accountResult', '변경했어요. 다른 기기에서는 다시 로그인해 주세요.');
+      text('accountResult', '비밀번호를 변경했어요. 다른 기기에서는 다시 로그인해 주세요.');
     },
     accountError,
   );
@@ -484,23 +517,23 @@ async function flush() {
       base.monthWrites = true;
       pending = null;
     }
-    status('계정에 저장 완료');
+    status('계정에 저장했어요.');
     $('restore').disabled = false;
   } catch (code) {
     blocked = [400, 401, 409, 413].includes(code);
     $('retry').hidden = blocked;
     status(
       {
-        400: '입력 형식을 확인하세요.',
+        400: '입력한 내용을 확인해 주세요.',
         401: '로그인이 변경되거나 만료됐어요.',
         409: '다른 기기에서 먼저 저장했어요.',
         413: '저장 가능한 크기를 넘었어요.',
-        429: '잠시 후 다시 시도하세요.',
-      }[code] || '연결을 확인하고 다시 시도하세요.',
+        429: '잠시 후 다시 시도해 주세요.',
+      }[code] || '연결을 확인하고 다시 시도해 주세요.',
     );
     $('state').append(
       blocked
-        ? ' 저장하지 못했어요. 백업 파일을 받은 뒤 새로고침하세요.'
+        ? ' 저장하지 못했어요. 백업 파일을 받은 뒤 새로고침해 주세요.'
         : ' 창을 닫으면 변경 내용이 사라질 수 있어요.',
     );
     $('summary').textContent = $('state').textContent;
@@ -598,14 +631,14 @@ $('file').onchange = async () => {
         $('restore').disabled = false;
       } catch (code) {
         if (code === 400 || code === 413) {
-          status('파일 형식이나 용량을 확인하세요. 장부는 변경하지 않았어요.');
+          status('파일 형식이나 용량을 확인해 주세요. 장부는 변경하지 않았어요.');
           frame.inert = false;
           $('restore').disabled = false;
         } else {
           status(
             code === 409
-              ? '다른 기기의 기록을 보호하기 위해 복원을 중단했어요. 새로고침하세요.'
-              : '복원 결과를 확인할 수 없어요. 새로고침해서 계정 기록을 확인하세요.',
+              ? '다른 기기의 기록을 보호하기 위해 복원을 중단했어요. 새로고침해 주세요.'
+              : '복원 결과를 확인할 수 없어요. 새로고침해서 계정 기록을 확인해 주세요.',
           );
         }
       } finally {
@@ -613,7 +646,7 @@ $('file').onchange = async () => {
       }
     });
   } catch {
-    status('백업 파일의 형식과 크기를 확인하세요. 장부는 변경하지 않았어요.');
+    status('백업 파일의 형식과 크기를 확인해 주세요. 장부는 변경하지 않았어요.');
   }
 };
 

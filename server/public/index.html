@@ -68,7 +68,7 @@
             <div id="lost" hidden>
               <p>개인정보 보호를 위해 비밀번호 찾기와 재설정은 제공하지 않아요.</p>
               <p>
-                새 계정을 만든 뒤 데이터 관리에서 기존 백업 파일을 불러오세요. 백업 파일이 없다면 기록을
+                새 계정을 만든 뒤 데이터 관리에서 기존 백업 파일을 불러와 주세요. 백업 파일이 없다면 기록을
                 복구할 수 없어요.
               </p>
               <small
@@ -100,7 +100,7 @@
                   aria-hidden="true"
                 >
                   <path d="M3 4V21H22M8 16V11M13 16V5M18 16V8" /></svg></em
-              ><span><b>예시 가계부 체험하기</b><small>저장 없이 가상 기록으로 연습해요.</small></span>
+              ><span><b>예시 가계부 체험하기</b><small>예시로 연습해도 내 기록은 바뀌지 않아요.</small></span>
             </button>
             <button class="tile" id="manual">
               <em
@@ -132,7 +132,7 @@
           ><button id="exit">데이터 관리</button><button id="profile">계정 관리</button>
         </header>
         <div id="reminder" hidden>
-          한 달이 지났어요. 기록을 백업해 두세요.<button id="backupNow">백업 받기</button
+          한 달이 지났어요. 지금 백업해 둘까요?<button id="backupNow">백업 받기</button
           ><button id="dismiss">나중에</button>
         </div>
       </section>
@@ -277,8 +277,8 @@
       </dialog>
       <dialog class="manual" id="guide" aria-label="가계부 사용법"></dialog>
       <dialog id="ask" aria-labelledby="question">
-        <h2 id="question">내 가계부를 시작할까요?</h2>
-        <small>예시 기록은 내 가계부에 옮겨지지 않아요.</small
+        <h2 id="question">오늘 쓴 돈을 한 번 적어 볼까요?</h2>
+        <small id="invitation">천천히 더 둘러봐도 좋아요. 예시 기록은 내 가계부에 남지 않아요.</small
         ><button id="go" class="primary">내 가계부 시작하기</button><button id="stay">더 둘러보기</button>
       </dialog>
       <dialog class="center" id="waiting" aria-labelledby="progress">

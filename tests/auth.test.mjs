@@ -30,6 +30,13 @@ test('local Auth REST adapter, DB and cookie API', async (t) => {
     }),
     /permission denied/,
   );
+  const legacy = await db.query(`
+    select has_function_privilege('authenticated',
+      'public.save_document(text,bigint,jsonb,uuid)', 'EXECUTE') as writable,
+      has_table_privilege('authenticated','ledger_private.books','SELECT') as readable,
+      has_function_privilege('budget_auth_api',
+      'public.claim_invite(bytea,uuid,text,text)', 'EXECUTE') as can_invite`);
+  assert.deepEqual(legacy.rows[0], { writable: false, readable: false, can_invite: false });
   const login = { username: 'Test_A', password: 'trial-only-991' };
   const fields = { ...login, nickname: '연습' };
   const signup = { ...fields, again: login.password };
