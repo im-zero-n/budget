@@ -112,6 +112,23 @@ try:
         pc.frames[-1].evaluate("createRecoveryPoint('테스트')")
         with pc.expect_download() as tmp:pc.select_option('#points','0')
         assert 'PC 장보기' in tmp.value.path().read_text()
+        with open('tests/preview/sample.json','rb') as source:sample=source.read()
+        with other.expect_download():upload(sample)
+        status(other,'계정에 복원')
+        reopen(other)
+        original=other.frames[-1].evaluate('exportLedger().months')
+        assert len(original)==3
+        with other.expect_request(lambda r:r.url.endswith('/api/book') and r.method=='POST') as outgoing:
+            add(other,'한 달 저장')
+        packet=outgoing.value.post_data_json
+        assert packet.get('partial') and len(packet['body']['months'])==1
+        status(other,'계정에 저장')
+        reopen(other)
+        actual=other.frames[-1].evaluate('exportLedger().months')
+        for key in original:
+            if key not in packet['body']['months']:assert actual[key]==original[key]
+            else:assert actual[key]['transactions'][-1]['note']=='한 달 저장' or any(t['note']=='한 달 저장' for t in actual[key]['transactions'])
+        print('PASS partial save after full JSON restore')
         assert not errors,errors
         print('PASS temporary recovery export')
 finally:

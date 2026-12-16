@@ -1,3 +1,4 @@
+import {prepare} from './changes.mjs';
 const $=id=>document.getElementById(id);
 const form=document.querySelector('form');
 window.addEventListener('hashchange',()=>{if(location.hash)location.reload()});
@@ -147,13 +148,16 @@ async function flush(){
  try{
   while(pending||draft){
    if(!pending){
-    pending=JSON.stringify({binding:base.binding,expected:base.revision,request:crypto.randomUUID(),body:draft});
+    const snapshot=structuredClone(draft);
+    pending={snapshot,wire:JSON.stringify(prepare(base,snapshot,crypto.randomUUID()))};
     draft=null;
    }
-   const res=await fetch('/api/book',{method:'POST',headers:{'Content-Type':'application/json'},body:pending});
+   const res=await fetch('/api/book',{method:'POST',headers:{'Content-Type':'application/json'},body:pending.wire});
    if(!res.ok)throw res.status;
    const saved=await res.json();
    base.revision=saved.revision;
+   base.body=pending.snapshot;
+   base.monthWrites=true;
    pending=null;
   }
   status('계정에 저장했어요.');
@@ -206,6 +210,8 @@ $('file').onchange=async()=>{
    const requestId=crypto.randomUUID();
    const saved=await request('book',{expected:revision,binding:base.binding,request:requestId,body:data});
    base.revision=saved.revision;
+   base.body=structuredClone(data);
+   base.monthWrites=true;
    mount(data);
    status('계정에 복원했어요.');
    $('restore').disabled=false;

@@ -1,3 +1,5 @@
+import {prepare} from '../server/public/changes.mjs';
+import {unpack} from '../server/packing.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
@@ -39,6 +41,43 @@ test('account session binding, retry, concurrent writes and revocation',async t=
  });
  assert.deepEqual((await Promise.all(writes)).sort(),[200,409]);
  await api(a,first,409);
+ const base=await api(a);
+ const next=structuredClone(body);
+ const month=next.months[next.activeMonth];
+ month.transactions[0].amount+=50;
+ const patch=prepare(base,next,randomUUID());
+ assert.equal(patch.partial,true);
+ assert.deepEqual(Object.keys(patch.body.months),[next.activeMonth]);
+ await api(b,patch,401);
+ await api(a,{...patch,body:{...patch.body,categories:patch.body.categories.map(c=>({...c,label:c.label+'!'}))}},409);
+ const alien={...patch.body,months:{...patch.body.months,'2030-01':{transactions:[],budgetsById:{}}}};
+ await api(a,{...patch,body:alien},409);
+ assert.equal((await api(a,patch)).revision,3);
+ assert.equal((await api(a,patch)).revision,3);
+ await api(a,{...patch,request:randomUUID()},409);
+ assert.deepEqual((await api(mobile)).body,next);
+ const plain=await fetch(origin+'/api/book',{headers:{Cookie:'__Host-ledger='+a,'Accept-Encoding':'gzip;q=0'}});
+ assert.equal(plain.headers.get('content-encoding'),null);
+ assert.deepEqual((await plain.json()).body,next);
+ const zipped=await fetch(origin+'/api/book',{headers:{Cookie:'__Host-ledger='+a,'Accept-Encoding':'gzip'}});
+ assert.equal(zipped.headers.get('content-encoding'),'gzip');
+ assert.deepEqual((await zipped.json()).body,next);
+ const restored=structuredClone(body);
+ delete restored.months[Object.keys(restored.months).find(k=>k!==body.activeMonth)];
+ const full=prepare(await api(a),restored,randomUUID());
+ assert.equal(full.partial,undefined);
+ await api(a,full);
+ assert.deepEqual((await api(mobile)).body,restored);
+ // A pre-004 row stays readable and must convert via a full, versioned save.
+ await db.query('update ledger_private.books set body=$1',[JSON.stringify(body)]);
+ const legacy=await api(a);
+ assert.deepEqual(legacy.body,body);
+ assert.equal(legacy.monthWrites,false);
+ const conversion=prepare(legacy,next,randomUUID());
+ assert.equal(conversion.partial,undefined);
+ await api(a,conversion);
+ assert.equal((await api(mobile)).monthWrites,true);
+ assert.deepEqual((await api(mobile)).body,next);
  await service.logout(a);
  await api(a,null,401);
  await api(a,first,401);
@@ -48,4 +87,8 @@ test('account session binding, retry, concurrent writes and revocation',async t=
    await tx.exec('set local role budget_auth_api');
    await tx.exec('select * from ledger_private.books');
  }),/permission denied/);
+});
+
+test('never silently substitute missing data on decompression failure',async()=>{
+ await assert.rejects(unpack({meta:{},parts:{'2026-01':{bytes:10,data:'broken'}}}));
 });
