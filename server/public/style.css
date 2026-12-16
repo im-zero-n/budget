@@ -872,6 +872,8 @@ summary {
   height: 16px;
 }
 #waiting {
+  border: 0;
+  outline: none;
   max-width: 320px;
 }
 #guide .head {
