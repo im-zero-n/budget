@@ -24,7 +24,7 @@ try:
             p.fill('#username',user)
             for i in ['password','again']:p.fill('#'+i,'test-83-synthetic')
             p.click('#submit')
-            p.locator('#result').filter(has_text='가입했어요').wait_for()
+            ready(p)
         def login(p,user):
             p.goto(origin)
             p.fill('#username',user)
@@ -63,7 +63,6 @@ try:
         assert count(other)==8
         other.click('#exit')
         signup(pc,'tester_83')
-        login(pc,'tester_83')
         login(mobile,'tester_83')
         assert count(pc)==count(mobile)==0
         add(pc,'PC 장보기')
@@ -81,14 +80,17 @@ try:
         ready(pc)
         assert count(pc)==2
         print('PASS two devices and stale version',flush=True)
+        pc.click('#exit')
         with pc.expect_download() as event:pc.click('#download')
+        pc.click('#close')
         backup=event.value.path().read_bytes()
         assert 'PC 장보기' in backup.decode()
         signup(other,'tester_two')
-        login(other,'tester_two')
         assert count(other)==0
         def upload(data):
-            other.set_input_files('#file',{'name':'backup.json','mimeType':'application/json','buffer':data})
+            other.click('#exit')
+            with other.expect_file_chooser() as chooser:other.click('#restore')
+            chooser.value.set_files({'name':'backup.json','mimeType':'application/json','buffer':data})
         upload(b'{}')
         status(other,'장부는 변경하지')
         other.on('dialog',lambda d:d.accept())
@@ -100,6 +102,8 @@ try:
         other.context.set_offline(True)
         add(other,'전송 실패')
         status(other,'다시 시도')
+        with other.expect_download() as emergency:other.click('#quick-backup')
+        assert '전송 실패' in emergency.value.path().read_text()
         other.context.set_offline(False)
         other.click('#retry')
         status(other,'계정에 저장')
@@ -110,7 +114,9 @@ try:
         assert pc.evaluate('localStorage.length+sessionStorage.length')==0
         print('PASS retry and account isolation')
         pc.frames[-1].evaluate("createRecoveryPoint('테스트')")
+        pc.click('#exit')
         with pc.expect_download() as tmp:pc.select_option('#points','0')
+        pc.click('#close')
         assert 'PC 장보기' in tmp.value.path().read_text()
         with open('tests/preview/sample.json','rb') as source:sample=source.read()
         with other.expect_download():upload(sample)
