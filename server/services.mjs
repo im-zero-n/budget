@@ -1,3 +1,5 @@
+import {readFileSync} from 'node:fs';
+import {rootCertificates} from 'node:tls';
 import pg from 'pg';
 import {accounts} from './accounts.mjs';
 
@@ -9,7 +11,12 @@ function required(name){
 export function connect(databaseUrl){
   const url=new URL(databaseUrl);
   if(url.search || !['postgres:', 'postgresql:'].includes(url.protocol))throw Error('Use a PostgreSQL URL without query parameters');
-  const pool=new pg.Pool({connectionString:databaseUrl,ssl:{rejectUnauthorized:true},max:3,idleTimeoutMillis:10000,
+  const ssl={rejectUnauthorized:true};
+  // Supabase's published Postgres root. Keep host verification and scope trust to this pool.
+  if(url.hostname.endsWith('.pooler.supabase.com')){
+    ssl.ca=[...rootCertificates,readFileSync(new URL('./supabase-root-2021.pem',import.meta.url),'utf8')];
+  }
+  const pool=new pg.Pool({connectionString:databaseUrl,ssl,max:3,idleTimeoutMillis:10000,
     connectionTimeoutMillis:5000,statement_timeout:10000});
   pool.on('error',()=>console.error('Database connection lost'));
   return {
