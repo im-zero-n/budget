@@ -55,7 +55,28 @@ try:
         mobile=page(390)
         other=page(320)
         signup(pc,'tester_83')
+        f=pc.frames[-1]
+        assert f.inner_text('h1')=='연습의 가계부'
+        f.click('#organize')
+        f.click('#organizer .icon-edit')
+        assert f.locator('#icon-picker .choices button').count()==36
+        assert not f.inner_text('#icon-picker .choices').strip()
+        f.click('#icon-picker button[aria-label="고양이"]')
+        f.click('#organizer form button')
+        status(pc,'계정에 저장')
+        f.click('#btn-add-category')
+        f.fill('#category-inline-input','[여행] 숙소')
+        f.click('#inline-icon')
+        f.click('#icon-picker button[aria-label="쇼핑"]')
+        f.click('#btn-confirm-category')
+        status(pc,'계정에 저장')
+        def icons(page):
+            cats=page.frames[-1].evaluate('exportLedger().categories')
+            assert cats[-1]['groupIcon']=='bag' and cats[-1]['label']=='[여행] 숙소'
+            assert [c.get('groupIcon') for c in cats if c['label'].startswith('[구독]')]==['cat','cat']
         login(mobile,'tester_83')
+        icons(mobile)
+        print('PASS custom group and synced icons',flush=True)
         assert count(pc)==count(mobile)==0
         add(pc,'PC 장보기')
         status(pc,'계정에 저장')
@@ -108,6 +129,7 @@ try:
         status(other,'계정에 복원')
         reopen(other)
         assert count(other)==2
+        icons(other)
         print('PASS isolated user, JSON backup and restore',flush=True)
         other.context.set_offline(True)
         add(other,'전송 실패')

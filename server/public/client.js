@@ -203,6 +203,13 @@ const status = (text) => {
   $('quick-backup').hidden = true;
 };
 const contents = () => frame.contentWindow;
+const bookTitle = () => (practice ? '예시 가계부' : base.nickname + '의 가계부');
+function updateBookTitle() {
+  const title = bookTitle();
+  frame.title = title;
+  const heading = frame.contentDocument?.querySelector('header h1');
+  if (heading) heading.textContent = title;
+}
 function mount(body) {
   frame?.remove();
   const box = new Map();
@@ -210,6 +217,7 @@ function mount(body) {
   $('points').onchange = null;
   $('points').replaceChildren();
   const context = (window.lab = {
+    heading: bookTitle,
     store: () => ({
       getItem: (k) => box.get(k) ?? null,
       setItem: (k, v) => box.set(k, v),
@@ -241,9 +249,10 @@ function mount(body) {
     },
   });
   frame = document.createElement('iframe');
-  frame.title = '월간 가계부';
+  frame.title = bookTitle();
   frame.onload = () => {
     if (window.lab !== context) return;
+    updateBookTitle();
     if (!contents().bookReady) {
       $('reminder').hidden = true;
       frame.remove();
@@ -449,6 +458,7 @@ $('rename').onsubmit = (e) => {
     async () => {
       await bound('nickname', { nickname });
       base.nickname = nickname;
+      updateBookTitle();
       text('owner', nickname);
       text('identity', nickname + '님 · ' + base.username);
       text('accountResult', '닉네임을 변경했어요.');

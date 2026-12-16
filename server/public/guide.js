@@ -29,11 +29,11 @@ const steps = [
   [
     'category',
     '카테고리',
-    '자주 쓰는 항목을 앞에 두세요',
-    '<strong>카테고리 관리</strong>에서 원하는 항목을 끌어서 순서를 바꿔요.',
-    '쓰지 않는 항목은 <strong>숨기기</strong>를 눌러 목록에서 정리해요.',
+    '그룹에 아이콘을 달아 볼까요?',
+    '<strong>카테고리 관리</strong>에서 그룹 옆의 <strong>아이콘</strong>을 눌러 원하는 그림을 골라요.',
+    '왼쪽 손잡이를 끌어 순서를 바꾸고, 쓰지 않는 항목은 숨길 수 있어요.',
     '숨겨도 이미 기록한 내역은 남아요. 숨긴 항목에서 다시 표시할 수 있어요.',
-    '카테고리 순서와 숨기기',
+    '그룹 아이콘 선택창',
   ],
   [
     'expense',
@@ -148,9 +148,9 @@ export function guide(index = 0) {
     const zoom = modal.classList.toggle('zoom');
     shot.setAttribute('aria-pressed', String(zoom));
     shot.setAttribute('aria-label', zoom ? '예시 화면 축소' : '예시 화면 확대');
-    modal.scrollTop = 0;
+    find('.spread').scrollTop = 0;
   };
   if (!modal.open) modal.showModal();
   select.focus({ preventScroll: true });
-  modal.scrollTop = 0;
+  find('.spread').scrollTop = 0;
 }

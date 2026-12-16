@@ -943,3 +943,52 @@ input:focus-visible {
   outline: 2px solid #9577ad;
   outline-offset: 1px;
 }
+
+/* Keep navigation still while the reader moves between screenshots. */
+#guide[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: min(560px, 90dvh);
+  overflow: hidden;
+}
+#guide .spread {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  align-items: safe center;
+}
+#guide.compact .spread {
+  align-items: stretch;
+}
+#guide .spread > * {
+  flex-shrink: 0;
+}
+#guide:not(.zoom) .photo {
+  max-height: min(354px, 54dvh);
+  object-fit: contain;
+  background: white;
+}
+#guide footer {
+  justify-content: space-between;
+}
+#guide footer button {
+  min-width: 70px;
+  margin: 0;
+}
+#guide.zoom footer {
+  display: flex;
+}
+#guide.zoom .spread {
+  display: block;
+}
+#guide.zoom figure {
+  margin: auto;
+}
+@media (max-width: 650px) {
+  #guide[open] {
+    height: min(720px, 91dvh);
+  }
+  #guide:not(.zoom) .photo {
+    max-height: min(260px, 32dvh);
+  }
+}

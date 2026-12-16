@@ -18,12 +18,13 @@ replace(
 .feedback-toast[data-type=success]:before{content:'✓'}
 #toast-container .feedback-undo{padding:6px 12px;min-width:230px}
 @media(max-width:520px){#toast-container .feedback-toast[data-type=success]{font-size:12px;padding:3px 10px}}
-</style></head>`,
+${read('src/group-icons.css')}</style></head>`,
 );
 replace(
   '    const isDemo = window.parent',
   null,
   `    const lab=parent.lab,box=lab.store();
+    document.querySelector('header h1').textContent=lab.heading();
     Object.defineProperties(window,{localStorage:{value:box},sessionStorage:{value:box}});
     const isDemo = window.parent`,
 );
@@ -116,6 +117,66 @@ replace(
 );
 replace("showToast('지출을 추가했습니다.', 'success');", null, "parent.toast('지출을 추가했어요.');");
 // Normalize only the bundled template, before CSP hashing and before loading any user data.
+replace(
+  '<dialog class="ledger-tool" id="organizer"',
+  null,
+  '<dialog id="icon-picker" aria-labelledby="icon-title">\n  <h2 id="icon-title"></h2><p>같은 그룹의 모든 항목에 함께 표시돼요.</p>\n  <div class="choices"></div>\n  <div class="actions"><button type="button" class="none">아이콘 없음</button><button type="button" class="cancel">취소</button></div>\n</dialog>\n<dialog class="ledger-tool" id="organizer"',
+);
+replace(
+  '<button type="button" id="btn-confirm-category"',
+  null,
+  '<button type="button" class="icon-edit" id="inline-icon">아이콘</button>\n        <button type="button" id="btn-confirm-category"',
+);
+replace(
+  'const groupOf = c => extractGroupAndItem(c.label).group;',
+  null,
+  'const groupOf = c => extractGroupAndItem(c.label).group;\n' + read('src/group-icons.js'),
+);
+replace(
+  'label: extractGroupAndItem(rawLbl).formatted,',
+  null,
+  'label: extractGroupAndItem(rawLbl).formatted,\n            ...(validArt(c.groupIcon)?{groupIcon:c.groupIcon}:{}),',
+);
+replace(
+  'title.textContent = name;\n        line.append(title);',
+  null,
+  'title.textContent = name;\n        line.append(title);\n        if(!cat) organizerIcon(line,title,name);',
+);
+replace(
+  '        sel.focus();\n      }\n    }\n\n    function closeCategoryMode() {',
+  null,
+  '        sel.focus();\n      }\n      updateInlineIcon(true);\n    }\n\n    function closeCategoryMode() {',
+);
+replace(
+  "$('category-inline-input').value = extractGroupAndItem(found.label).formatted;",
+  null,
+  "$('category-inline-input').value = extractGroupAndItem(found.label).formatted;\n          updateInlineIcon(true);",
+);
+replace(
+  'appState.categories.push(newCat);',
+  null,
+  'appState.categories.push(newCat);\n        commitIcon(newCat);',
+);
+replace(
+  'catObj.label=nextLabel;',
+  null,
+  'const previousGroup=groupOf(catObj);catObj.label=nextLabel;\n        commitIcon(catObj,previousGroup);',
+);
+replace(
+  'border ${style}">${escapeHtml(text)}</span>',
+  null,
+  'border ${style}">${groupSticker(text)}${escapeHtml(text)}</span>',
+);
+replace(
+  "a.append(col, node('div', '', item.label), node('small', '', formatKRW(spent)));",
+  null,
+  "const caption=node('div', '', item.label); caption.insertAdjacentHTML('afterbegin',groupSticker(item.group)); a.append(col,caption,node('small','',formatKRW(spent)));",
+);
+replace(
+  '${escapeHtml(a.item.label)}</span>',
+  null,
+  '${groupSticker(a.item.group)}${escapeHtml(a.item.label)}</span>',
+);
 const copy = {
   'CSV 합계가 너무 큽니다': 'CSV 합계가 너무 커요. 금액을 확인해 주세요',
   '빈 시트입니다': '빈 시트예요',

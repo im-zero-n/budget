@@ -43,10 +43,14 @@ try:
             p.set_viewport_size({'width':width,'height':820})
             fits()
             p.click('#manual')
+            positions=set()
             for i in range(12):
                 p.select_option('#guide select',str(i))
                 p.eval_on_selector('.photo','img=>img.decode()')
                 assert p.eval_on_selector('#guide','d=>d.scrollWidth<=d.clientWidth+1'),(width,i)
+                positions.add(p.locator('#guide footer').bounding_box()['y'])
+                assert p.eval_on_selector('.spread','el=>el.scrollWidth<=el.clientWidth+1')
+            assert len(positions)==1,(width,positions)
             p.click('.shot')
             visible('.zoom')
             p.click('.backZoom')
@@ -60,6 +64,7 @@ try:
         p.click('#demo')
         ready()
         f=p.frames[-1]
+        assert f.inner_text('h1')=='예시 가계부'
         assert f.evaluate('getCurrentMonth().transactions.length')==8
         f.fill('#exp-note','연습')
         p.clock.fast_forward(121000)
@@ -93,6 +98,7 @@ try:
         p.click('#rename button')
         visible('#accountResult')
         assert '여름' in p.inner_text('#identity')
+        assert p.frames[-1].inner_text('h1')=='여름의 가계부'
         p.click('#security summary')
         for i in ['current','next','confirmNew']:
             p.click('#'+i+' + button')
