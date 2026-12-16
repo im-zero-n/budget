@@ -12,7 +12,7 @@ test('account session binding, retry, concurrent writes and revocation',async t=
  const body=JSON.parse(readFileSync('tests/preview/sample.json','utf8'));
  const credentials=username=>({username,password:'test-only-1234'});
  for(const name of ['book_one','book_two']){
-   await service.signup({...credentials(name),nickname:'연습',invite:(await service.invite()).split('=').at(-1)});
+   await service.signup({...credentials(name),nickname:'연습',again:credentials(name).password});
  }
  const a=await service.login(credentials('book_one'));
  const b=await service.login(credentials('book_two'));

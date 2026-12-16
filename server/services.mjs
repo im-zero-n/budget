@@ -68,5 +68,5 @@ export function config(){
   const provider=supabase({url:required('SUPABASE_URL'),secret:required('SUPABASE_SECRET_KEY'),
     publishable:required('SUPABASE_PUBLISHABLE_KEY')});
   const db=connect(required('DATABASE_URL'));
-  return {service:accounts({db,key,origin,provider,aliasDomain}),origin,db};
+  return {service:accounts({db,key,origin,provider,aliasDomain,capacity:Number(process.env.SIGNUP_LIMIT??20)}),origin,db};
 }

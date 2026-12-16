@@ -4,9 +4,6 @@ from playwright.sync_api import sync_playwright
 proc=subprocess.Popen(['node','tests/auth-console.mjs'],text=True,stdin=subprocess.PIPE,stdout=subprocess.PIPE)
 def read():
     return proc.stdout.readline().strip()
-def invite():
-    print('invite',file=proc.stdin,flush=True)
-    return read()
 try:
     origin=read()
     assert origin.startswith('http://127.0.0.1:')
@@ -19,11 +16,13 @@ try:
             p.on('pageerror',lambda e:errors.append(str(e)))
             return p
         def signup(p,user):
-            p.goto(invite())
+            p.goto(origin)
+            p.click('#signup')
             p.fill('#nickname','연습')
             p.fill('#username',user)
             for i in ['password','again']:p.fill('#'+i,'test-83-synthetic')
             p.click('#submit')
+            p.click('#start')
             ready(p)
         def login(p,user):
             p.goto(origin)
@@ -55,13 +54,6 @@ try:
         pc=page(1440)
         mobile=page(390)
         other=page(320)
-        other.goto(origin)
-        other.locator('#demo').wait_for()
-        assert other.locator('form label:visible input').evaluate_all('els=>els.map(e=>e.id)')==['username','password','reveal']
-        other.click('#demo')
-        ready(other)
-        assert count(other)==8
-        other.click('#exit')
         signup(pc,'tester_83')
         login(mobile,'tester_83')
         assert count(pc)==count(mobile)==0
@@ -80,9 +72,27 @@ try:
         ready(pc)
         assert count(pc)==2
         print('PASS two devices and stale version',flush=True)
+        # An account without a manual backup is reminded after 30 days.
+        def age(route):
+            response=route.fetch()
+            payload=response.json()
+            payload['joined_at']='2000-01-01T00:00:00Z'
+            route.fulfill(response=response,json=payload)
+        pc.route('**/api/book',age)
+        reopen(pc)
+        pc.locator('#reminder').wait_for()
+        pc.unroute('**/api/book',age)
         pc.click('#exit')
         with pc.expect_download() as event:pc.click('#download')
+        pc.locator('#summary').filter(has_text='다운로드 폴더').wait_for()
+        assert '아직' not in pc.inner_text('#recent')
+        assert not pc.is_visible('#reminder')
         pc.click('#close')
+        reopen(mobile)
+        mobile.click('#exit')
+        assert mobile.inner_text('#recent')==pc.text_content('#recent')
+        mobile.click('#close')
+        print('PASS backup date across devices and reminder',flush=True)
         backup=event.value.path().read_bytes()
         assert 'PC 장보기' in backup.decode()
         signup(other,'tester_two')

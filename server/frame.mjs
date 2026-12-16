@@ -1,19 +1,41 @@
-import {readFileSync} from 'node:fs';
-import {createHash} from 'node:crypto';
-const read=name=>readFileSync(new URL('../'+name,import.meta.url),'utf8');
-let page=read('index.html');
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+const read = (name) => readFileSync(new URL('../' + name, import.meta.url), 'utf8');
+let page = read('index.html');
 // Fail the build on template drift, especially if legacy persistence changes.
-function replace(start,end,body){
-  const i=page.indexOf(start),j=end?page.indexOf(end,i):i+start.length;
-  if(i<0||j<i||page.lastIndexOf(start)!==i)throw Error('Ledger template changed: '+start);
-  page=page.slice(0,i)+body+page.slice(j);
+function replace(start, end, body) {
+  const i = page.indexOf(start),
+    j = end ? page.indexOf(end, i) : i + start.length;
+  if (i < 0 || j < i || page.lastIndexOf(start) !== i) throw Error('Ledger template changed: ' + start);
+  page = page.slice(0, i) + body + page.slice(j);
 }
-replace('</style>\n</head>',null,`</style><style>#first-visit,#budget-settings-wrap,#sheet-settings-panel,.save-details,#save-indicator,#sheet-saved-time-badge,#btn-sync-retry,#btn-resume-recovery{display:none!important}</style></head>`);
-replace('    const isDemo = window.parent',null,`    const lab=parent.lab,box=lab.store();
+replace(
+  '</style>\n</head>',
+  null,
+  `</style><style>#first-visit,#budget-settings-wrap,#sheet-settings-panel,.save-details,#save-indicator,#sheet-saved-time-badge,#btn-sync-retry,#btn-resume-recovery{display:none!important}#toast-container{width:max-content;max-width:calc(100% - 28px);right:max(14px,env(safe-area-inset-right));transform:none;bottom:max(14px,env(safe-area-inset-bottom))}
+#toast-container{width:max-content;max-width:calc(100% - 24px);left:auto;right:14px;align-items:flex-end}
+#toast-container .feedback-toast[data-type=success]{padding:5px 12px;align-items:center;border:1px solid #d4c5e5;background:#f6efff;color:#5f4179;border-radius:22px;font-size:13px}
+.feedback-toast[data-type=success]:before{content:'✓'}
+#toast-container .feedback-undo{padding:6px 12px;min-width:230px}
+@media(max-width:520px){#toast-container .feedback-toast[data-type=success]{font-size:12px;padding:3px 10px}}
+</style></head>`,
+);
+replace(
+  '    const isDemo = window.parent',
+  null,
+  `    const lab=parent.lab,box=lab.store();
     Object.defineProperties(window,{localStorage:{value:box},sessionStorage:{value:box}});
-    const isDemo = window.parent`);
-replace('createBrowserStorage(window, isolated)',null,'createBrowserStorage({name:"",localStorage:box}, isolated)');
-replace('    function recoveryDB()', '    async function createRecoveryPoint',`    async function recoveryTransaction(point=null){
+    const isDemo = window.parent`,
+);
+replace(
+  'createBrowserStorage(window, isolated)',
+  null,
+  'createBrowserStorage({name:"",localStorage:box}, isolated)',
+);
+replace(
+  '    function recoveryDB()',
+  '    async function createRecoveryPoint',
+  `    async function recoveryTransaction(point=null){
       const rows=JSON.parse(box.getItem('recovery')||'[]');
       if(point)rows.push(point);
       const kept=recoveryRetention(rows);
@@ -21,12 +43,86 @@ replace('    function recoveryDB()', '    async function createRecoveryPoint',` 
       lab.recovery?.(kept);
       return kept;
     }
-`);
-replace('먼저 이 브라우저에 백업해요. 백업에 실패하면 작업을 중단해요.',null,'이 화면에 변경 전 기록을 임시 보관해요. 새로고침하거나 나가기 전에 필요한 기록을 JSON으로 내려받으세요.');
-replace('    function renderUnifiedSave() {',null,'    function renderUnifiedSave() { return;');
-replace('      sync(options) {','    });','      sync() {lab.put(appState);}\n');
-replace('        persistLedger(appState, options);',null,'        persistLedger(appState, options);\n        if(options.localOnly)lab.view(appState);');
-replace('    // Startup reads','</script>','    closeStart();\n'+read('src/book-bootstrap.js'));
-const hashes=[...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>"'sha256-"+createHash('sha256').update(m[1]).digest('base64')+"'");
-export const policy="default-src 'none';script-src "+hashes.join(' ')+";style-src 'unsafe-inline';font-src 'self';img-src data:;connect-src 'none';form-action 'none';base-uri 'none'";
-export const frame=page.replace('<head>',`<head><meta http-equiv="Content-Security-Policy" content="${policy}">`);
+`,
+);
+replace(
+  '먼저 이 브라우저에 백업해요. 백업에 실패하면 작업을 중단해요.',
+  null,
+  '이 화면에 변경 전 기록을 임시 보관해요. 새로고침하거나 나가기 전에 필요한 기록을 JSON으로 내려받으세요.',
+);
+replace('    function renderUnifiedSave() {', null, '    function renderUnifiedSave() { return;');
+replace('      sync(options) {', '    });', '      sync() {lab.put(appState);}\n');
+replace(
+  '        persistLedger(appState, options);',
+  null,
+  '        persistLedger(appState, options);\n        if(options.localOnly)lab.view(appState);',
+);
+replace('    // Startup reads', '</script>', '    closeStart();\n' + read('src/book-bootstrap.js'));
+replace(
+  '    function getStatusInfo(budget, remaining) {\n      if (remaining < 0) {',
+  null,
+  '    function getStatusInfo(budget, remaining) {\n      if (budget>0 && remaining < 0) {',
+);
+replace("          label: '예산 0원',", null, "          label: '미설정',");
+replace(
+  '      const over=rowsData.filter(r=>r.remaining<0).sort((a,b)=>a.remaining-b.remaining);',
+  null,
+  '      const over=rowsData.filter(r=>r.budget>0&&r.remaining<0).sort((a,b)=>a.remaining-b.remaining);',
+);
+replace(
+  "          <td class=\"py-2 px-3.5 text-right font-normal tabular-nums whitespace-nowrap ${remaining < 0 ? 'text-[#b91c1c]' : 'text-slate-900'}\">${formatKRW(remaining)}</td>",
+  null,
+  "          <td class=\"py-2 px-3.5 text-right font-normal tabular-nums whitespace-nowrap ${budget && remaining < 0 ? 'text-[#b91c1c]' : 'text-slate-900'}\">${budget?formatKRW(remaining):'—'}</td>",
+);
+replace(
+  '            <div><div class="type-caption text-[11px] text-slate-500">잔여</div><div class="font-medium mt-0.5 ${remaining < 0 ? \'text-[#b91c1c]\' : \'text-[#2563eb]\'}">${formatKRW(remaining)}</div></div>',
+  null,
+  "            <div><div class=\"type-caption text-[11px] text-slate-500\">잔여</div><div class=\"font-medium mt-0.5 ${budget && remaining < 0 ? 'text-[#b91c1c]' : 'text-[#2563eb]'}\">${budget?formatKRW(remaining):'—'}</div></div>",
+);
+replace(
+  "          <td class=\"py-2.5 px-3.5 text-right font-medium tabular-nums whitespace-nowrap ${remaining < 0 ? 'text-[#b91c1c]' : 'text-[#2563eb]'}\">${formatKRW(remaining)}</td>",
+  null,
+  "          <td class=\"py-2.5 px-3.5 text-right font-medium tabular-nums whitespace-nowrap ${budget && remaining < 0 ? 'text-[#b91c1c]' : 'text-[#2563eb]'}\">${budget?formatKRW(remaining):'—'}</td>",
+);
+replace(
+  "      const spentColor = metrics.totalSpent > metrics.totalBudget ? '#b91c1c' : metrics.totalBudget === 0 ? '#64748b' : spentRate >= 85 ? '#b45309' : '#15803d';",
+  null,
+  "      const spentColor = metrics.totalBudget>0 && metrics.totalSpent > metrics.totalBudget ? '#b91c1c' : metrics.totalBudget === 0 ? '#64748b' : spentRate >= 85 ? '#b45309' : '#15803d';",
+);
+replace(
+  '        remEl.textContent = formatKRW(metrics.remainingBudget);',
+  null,
+  "        remEl.textContent = metrics.totalBudget?formatKRW(metrics.remainingBudget):'—';",
+);
+replace(
+  "        remEl.className = `text-lg sm:text-xl font-bold tabular-nums mt-1 ${metrics.remainingBudget < 0 ? 'text-[#b91c1c]' : 'text-[#2563eb]'}`;",
+  null,
+  "        remEl.className = `text-lg sm:text-xl font-bold tabular-nums mt-1 ${metrics.totalBudget && metrics.remainingBudget < 0 ? 'text-[#b91c1c]' : 'text-[#2563eb]'}`;",
+);
+replace(
+  '        dailyEl.textContent = metrics.dailyAvg === null ? "—" : formatKRW(metrics.dailyAvg);',
+  null,
+  '        dailyEl.textContent = !metrics.totalBudget || metrics.dailyAvg === null ? "—" : formatKRW(metrics.dailyAvg);',
+);
+replace(
+  "        dailyEl.className = `text-lg sm:text-xl font-bold tabular-nums mt-1 ${metrics.dailyAvg < 0 ? 'text-[#b91c1c]' : 'text-slate-900'}`;",
+  null,
+  "        dailyEl.className = `text-lg sm:text-xl font-bold tabular-nums mt-1 ${metrics.totalBudget && metrics.dailyAvg < 0 ? 'text-[#b91c1c]' : 'text-slate-900'}`;",
+);
+replace(
+  "      showToast('지출을 수정했습니다.', 'success');",
+  null,
+  "      parent.toast('지출을 수정했어요.');",
+);
+replace("showToast('지출을 추가했습니다.', 'success');", null, "parent.toast('지출을 추가했어요.');");
+const hashes = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(
+  (m) => "'sha256-" + createHash('sha256').update(m[1]).digest('base64') + "'",
+);
+export const policy =
+  "default-src 'none';script-src " +
+  hashes.join(' ') +
+  ";style-src 'unsafe-inline';font-src 'self';img-src data:;connect-src 'none';form-action 'none';base-uri 'none'";
+export const frame = page.replace(
+  '<head>',
+  `<head><meta http-equiv="Content-Security-Policy" content="${policy}">`,
+);

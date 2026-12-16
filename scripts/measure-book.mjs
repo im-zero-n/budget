@@ -51,6 +51,15 @@ for(const length of [1,12,36,60,120]){
  const row=(await db.query('select pg_column_size(data) as bytes,data from measurements')).rows[0];
  assert.deepEqual(await unpack(row.data),book);
  await db.exec('truncate measurements');
+ if(length===60||length===120){
+   // Include PostgreSQL heap, TOAST and indexes for 20 separate copies.
+   await db.exec('create temporary table group_books(owner_id uuid primary key,revision bigint,request_id uuid,body jsonb)');
+   await db.query('insert into group_books select gen_random_uuid(),1,gen_random_uuid(),$1::jsonb from generate_series(1,20)',[JSON.stringify(packed)]);
+   const sizes=await db.query("select count(*) as accounts,sum(pg_column_size(body)) as payload,pg_total_relation_size('group_books') as allocated from group_books");
+   assert.equal(Number(sizes.rows[0].accounts),20);
+   console.log(JSON.stringify({months:length,...sizes.rows[0]}));
+   await db.exec('drop table group_books');
+ }
  const read={binding:base.binding,revision:1,username:'sample',body:book};
  console.log(JSON.stringify({months:length,beforeWrite:size(full),afterWrite:size(next),beforeRead:size(read),afterRead:zip({...read,monthWrites:true}),stored,split:Number(split),packed:row.bytes,dbRead:size(packed),packMs:+packMs.toFixed(1),gzipMs:+ms.toFixed(1)}));
 }

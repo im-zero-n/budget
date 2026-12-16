@@ -1,81 +1,102 @@
-import {test} from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import {fixture} from './auth-fixture.mjs';
-const extract=url=>url.split('=').at(-1);
-test('local Auth REST adapter, DB and cookie API',async t=>{
- const {db,service,origin,users,fail,close}=await fixture();
- t.after(close);
- async function api(path,body,cookie='',status=200,from=origin){
-  const response=await fetch(origin+'/api/'+path,{method:body?'POST':'GET',
-   headers:{Origin:from,'Content-Type':'application/json',Cookie:cookie},
-   body:JSON.stringify(body)});
-  assert.equal(response.status,status,path);
-  return {body:await response.json(),cookie:response.headers.get('set-cookie')};
- }
- await assert.rejects(db.transaction(async tx=>{
-   await tx.exec('set local role budget_auth_api');
-   await tx.exec('select * from public.ledger_documents');
- }),/permission denied/);
- const login={username:'Test_A',password:'trial-only-991'};
- const fields={...login,nickname:'연습'};
- const signup={...fields,invite:extract(await service.invite())};
- await api('signup',signup,'',403,'https://wrong.invalid');
- await api('signup',{...signup,invite:'bad'},'',400);
- assert.equal(users.size,0);
- await api('signup',{...signup,email:'unused@example.test'},'',400);
- await api('signup',signup,'',201);
- await api('signup',{...signup,username:'another'},'',400);
- const invite2=extract(await service.invite());
- await api('signup',{...signup,invite:invite2},'',400);
- assert.equal(users.size,1);
- await api('signup',{...login,username:'test_b',nickname:'둘',invite:invite2},'',201);
- assert.equal(users.size,2);
- assert.equal((await db.query('select * from ledger_private.actions')).rows.length,0);
- await api('login',{...login,password:'no-login'},'',401);
- const first=await api('login',login);
- assert.match(first.cookie,/Secure; HttpOnly; SameSite=Strict/);
- const cookie=first.cookie.split(';')[0];
- const second=(await api('login',login)).cookie.split(';')[0];
- const profile=(await api('session',undefined,cookie)).body;
- assert.deepEqual(profile,{username:'test_a',nickname:'연습'});
- for(const path of ['email','recover','verify'])await api(path,{},cookie,404);
- const old=extract(await service.issueReset('test_a'));
- const reset={token:extract(await service.issueReset('test_a')),password:'trial-reset-123'};
- await api('reset',{...reset,token:old},'',400);
- await api('reset',reset);
- await api('reset',reset,'',400);
- for(const c of [cookie,second])await api('session',undefined,c,401);
- await api('login',login,'',401);
- const next=(await api('login',{...login,password:reset.password})).cookie.split(';')[0];
- await api('logout',{},next);
- await api('session',undefined,next,401);
- const expired=extract(await service.issueReset('test_b'));
- await db.exec("update ledger_private.actions set expires_at=now()-interval '1 second'");
- await api('reset',{...reset,token:expired},'',400);
- const admin=extract(await service.issueReset('test_b'));
- const results=await Promise.allSettled([service.reset(admin,reset.password),service.reset(admin,reset.password)]);
- assert.equal(results.filter(r=>r.status==='fulfilled').length,1);
- const id2={username:'test_b',password:reset.password};
- const session=await service.login(id2);
- await db.exec("update ledger_private.members set active=false where username='test_b'");
- await assert.rejects(service.session(session));
- await assert.rejects(service.login(id2));
- await db.exec("update ledger_private.members set active=true where username='test_b'");
- await assert.rejects(service.session(session));
- fail.reset=true;
- const outage=extract(await service.issueReset('test_b'));
- await assert.rejects(service.reset(outage,'changed-11'));
- await assert.rejects(service.login(id2));
- await assert.rejects(service.reset(outage,'changed-11'));
- await assert.rejects(service.issueReset('test_b'));
- await db.exec("update ledger_private.identities set reset_started_at=now()-interval '3 minutes' where resetting");
- fail.reset=false;
- await service.reset(extract(await service.issueReset('test_b')),'fresh-only-82');
- await service.login({username:'test_b',password:'fresh-only-82'});
- await db.exec("update ledger_private.sessions set expires_at=now()-interval '1 minute'");
- await service.pruneExpired();
- assert.equal((await db.query("select * from ledger_private.sessions")).rows.length,0);
- await api('invite',{},'',404);
- for(let i=0;i<3;i++)await service.throttle('test','unit',3);
- await assert.rejects(service.throttle('test','unit',3),e=>e.status===429);
+import { fixture } from './auth-fixture.mjs';
+
+test('local Auth REST adapter, DB and cookie API', async (t) => {
+  const { db, service, origin, users, fail, close } = await fixture();
+  t.after(close);
+  const template = await fetch(origin + '/frame', { headers: { 'Accept-Encoding': 'gzip' } });
+  assert.equal(template.headers.get('content-encoding'), 'gzip');
+  assert.match(await template.text(), /window.bookReady/);
+  for (const url of ['/guide/data.png', '/fonts/gowun.woff2']) {
+    const asset = await fetch(origin + url);
+    assert.equal(asset.headers.get('cache-control'), 'private, max-age=86400');
+    await asset.arrayBuffer();
+  }
+  async function api(path, body, cookie = '', status = 200, from = origin) {
+    const response = await fetch(origin + '/api/' + path, {
+      method: body ? 'POST' : 'GET',
+      headers: { Origin: from, 'Content-Type': 'application/json', Cookie: cookie },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    assert.equal(response.status, status, path);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    return { body: await response.json(), cookie: response.headers.get('set-cookie') };
+  }
+  await assert.rejects(
+    db.transaction(async (tx) => {
+      await tx.exec('set local role budget_auth_api');
+      await tx.exec('select * from public.ledger_documents');
+    }),
+    /permission denied/,
+  );
+  const login = { username: 'Test_A', password: 'trial-only-991' };
+  const fields = { ...login, nickname: '연습' };
+  const signup = { ...fields, again: login.password };
+  await api('signup', signup, '', 403, 'https://wrong.invalid');
+  await api('signup', { ...signup, again: 'bad' }, '', 400);
+  await api('signup', { ...signup, email: 'unused@example.test' }, '', 400);
+  assert.equal(users.size, 0);
+  await api('signup', signup, '', 201);
+  await api('signup', { ...signup, username: 'test_a' }, '', 409);
+  assert.equal((await api('available', login)).body.available, false);
+  await api('login', { ...login, password: 'bad-login' }, '', 401);
+  const first = await api('login', login);
+  assert.match(first.cookie, /Secure; HttpOnly; SameSite=Strict/);
+  assert.doesNotMatch(first.cookie, /Max-Age/);
+  const cookie = first.cookie.split(';')[0];
+  const remembered = await api('login', { ...login, keep: true });
+  assert.match(remembered.cookie, /Max-Age=2592000/);
+  const second = remembered.cookie.split(';')[0];
+  const ages = await db.query(
+    'select round(extract(epoch from expires_at-now())/3600) as hours from ledger_private.sessions order by expires_at',
+  );
+  assert.deepEqual(
+    ages.rows.map((x) => Number(x.hours)),
+    [12, 720],
+  );
+  const { binding, welcomed } = (await api('book', null, cookie)).body;
+  assert.equal(welcomed, false);
+  await api('welcome', { binding }, cookie);
+  assert.equal((await api('book', null, second)).body.backup_at, null);
+  await api('backup', { binding }, second, 401);
+  const backup = (await api('backup', { binding }, cookie)).body;
+  assert.ok(Date.parse(backup.backup_at) > 0);
+  assert.equal((await api('book', null, second)).body.backup_at, backup.backup_at);
+  await api('nickname', { binding, nickname: '친구' }, second, 401);
+  await api('nickname', { binding, nickname: '봄이' }, cookie);
+  assert.equal((await api('session', null, cookie)).body.nickname, '봄이');
+  assert.equal((await api('book', null, second)).body.welcomed, true);
+  const change = { binding, current: login.password, password: 'new-trial-234', again: 'new-trial-234' };
+  await api('password', { ...change, current: 'wrong-password' }, cookie, 403);
+  fail.reset = true;
+  await api('password', change, cookie, 503);
+  fail.reset = false;
+  await api('session', null, second);
+  await api('password', change, cookie);
+  await api('session', null, second, 401);
+  await api('session', null, cookie);
+  await api('login', login, '', 401);
+  const next = (await api('login', { ...login, password: change.password })).cookie.split(';')[0];
+  await api('logout-all', { binding }, cookie);
+  for (const c of [cookie, next]) await api('session', null, c, 401);
+  await api('reset', {}, '', 404);
+  for (let n = 0; n < 18; n++) await service.signup({ ...signup, username: 'user' + n });
+  const race = await Promise.allSettled(
+    ['last1', 'last2'].map((username) => service.signup({ ...signup, username })),
+  );
+  assert.equal(race.filter((r) => r.status === 'fulfilled').length, 1);
+  assert.equal(users.size, 20);
+  await api('signup', { ...signup, username: 'full' }, '', 403);
+  const session = await service.login({ ...login, password: change.password });
+  await db.exec("update ledger_private.members set active=false where username='test_a'");
+  await assert.rejects(service.session(session));
+  await db.exec("update ledger_private.members set active=true where username='test_a'");
+  await assert.rejects(service.session(session));
+  await db.exec("update ledger_private.sessions set expires_at=now()-interval '1 minute'");
+  await service.pruneExpired();
+  assert.equal((await db.query('select * from ledger_private.sessions')).rows.length, 0);
+  await api('invite', {}, '', 404);
+  for (let i = 0; i < 3; i++) await service.throttle('test', 'unit', 3);
+  await assert.rejects(service.throttle('test', 'unit', 3), (e) => e.status === 429);
 });
