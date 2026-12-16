@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>계정 관리 · 월간 가계부</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/client.js" type="module"></script>
+</head>
+<body>
+<main>
+<small>월간 가계부　/　계정 관리</small>
+<h1 id="title">로그인</h1>
+<p id="detail"></p>
+<form>
+<label id="nicknameField">이름 또는 닉네임<input id="nickname" autocomplete="nickname" required maxlength="12"></label>
+<label id="usernameField">아이디<input id="username" autocomplete="username" required pattern="[A-Za-z0-9_]{3,24}" maxlength="24" autocapitalize="none" placeholder="영문, 숫자, 밑줄 3~24자"></label>
+<label id="passwordField"><span id="passLabel">비밀번호</span><input id="password" required type="password" minlength="8" maxlength="80" autocomplete="current-password" placeholder="8자 이상"></label>
+<label id="againField">비밀번호 확인<input id="again" required type="password" autocomplete="new-password"></label>
+<label id="revealField"><input type="checkbox" id="reveal"> 비밀번호 보기</label>
+<label id="emailField"><span id="mailLabel">복구 이메일</span><input id="email" type="email" autocomplete="email" maxlength="254"></label>
+<output aria-live="polite" id="result"></output>
+<button id="submit">로그인</button>
+</form>
+<nav><button id="back">로그인으로 돌아가기</button><button id="recover">비밀번호 찾기</button><button id="logout">로그아웃</button></nav>
+</main>
+</body>
+</html>

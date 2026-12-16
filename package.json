@@ -8,6 +8,12 @@
   "scripts": {
     "build": "node scripts/build.cjs",
     "check": "node scripts/build.cjs --check && node --test tests/storage.test.cjs",
-    "test:db": "node tests/policies.mjs"
+    "test:db": "node tests/policies.mjs",
+    "start": "node server/start.mjs",
+    "test:auth": "node --test tests/auth.test.mjs",
+    "test:auth-ui": "python tests/auth_ui.py"
+  },
+  "dependencies": {
+    "pg": "8.23.1"
   }
 }
