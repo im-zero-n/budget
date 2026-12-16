@@ -21,5 +21,17 @@ header button{padding:4px 8px;border-radius:8px;min-height:34px;background:#f6f3
 #owner{overflow-wrap:anywhere}
 #state{color:#614276;overflow-wrap:anywhere}
 iframe{width:100%;flex:1;min-height:0;border:0}
-@media(max-width:550px){#state{width:100%;text-align:center;order:1}header{gap:4px}header button{padding:4px 6px}}
-header select{font:inherit;color:inherit;border:1px solid #e6dfeb;border-radius:8px;max-width:190px;padding:5px}
+
+dialog{border:1px solid #e6dfeb;background:white;color:inherit;border-radius:16px;padding:20px;width:min(360px,94vw);max-height:90dvh;box-shadow:0 12px 38px #47335620}
+dialog::backdrop{background:#2f213859}
+.heading{display:flex;align-items:center;justify-content:space-between}
+h2{font-size:18px;margin:0}
+#close{min-height:32px;padding:3px 7px;font-size:14px}
+dialog p{margin:8px 0 16px}
+dialog>button,dialog select{display:block;width:100%;font:inherit;padding:9px 12px;border-radius:9px;background:#f4eff9;color:#58406c;border:0;margin:8px 0}
+#download{background:#654980;color:white}
+dialog small{display:block;font-size:13px;margin:12px 0 18px}
+#logout{background:#f8f6f5;color:#554d5c;margin-bottom:0}
+#state{min-width:0}
+header:has(#quick-backup:not([hidden])) #state{width:100%;text-align:center;color:#914029}
+@media(max-width:550px){header{gap:5px 8px;font-size:12px}header button{padding:4px 8px}}

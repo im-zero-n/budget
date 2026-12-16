@@ -1,3 +1,4 @@
+import {pack,unpack} from './packing.mjs';
 import {createHash} from 'node:crypto';
 import {Rejected} from './accounts.mjs';
 
@@ -36,11 +37,16 @@ export async function book(db,token,write){
     if(write.binding!==binding)throw new Rejected(401);
     if(!Number.isSafeInteger(write.expected)||write.expected<0||
       typeof write.request!=='string'||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(write.request))throw new Rejected();
+    if(write.partial!==undefined&&typeof write.partial!=='boolean')throw new Rejected();
     validate(write.body);
   }
-  const {rows}=await db.query('select ledger_private.book($1,$2,$3,$4) as result',
-    [digest,write?.expected??null,write?.request??null,write?JSON.stringify(write.body):null]);
+  const {rows}=await db.query('select ledger_private.book_v2($1,$2,$3,$4,$5) as result',
+    [digest,write?.expected??null,write?.request??null,write?JSON.stringify(await pack(write.body)):null,write?.partial===true]);
   const result=rows[0].result;
   if(result.status)throw new Rejected(result.status);
+  if(!write){
+    result.monthWrites=!result.body||!Object.hasOwn(result.body,'months');
+    result.body=await unpack(result.body);
+  }
   return {...result,binding};
 }

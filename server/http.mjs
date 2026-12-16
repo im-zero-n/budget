@@ -1,3 +1,7 @@
+import {gzip} from 'node:zlib';
+import {promisify} from 'node:util';
+import {limit} from './packing.mjs';
+const compress=promisify(gzip);
 import {clientAddress} from './runtime.mjs';
 import {book} from './book.mjs';
 import {frame,policy} from './frame.mjs';
@@ -7,6 +11,7 @@ import {Rejected} from './accounts.mjs';
 const assets=new Map(['index.html','client.js','style.css'].map((name,i)=>[
   i?'/'+name:'/',{type:['text/html','text/javascript','text/css'][i],body:readFileSync(new URL('public/'+name,import.meta.url))}
 ]));
+assets.set('/changes.mjs',{type:'text/javascript',body:readFileSync(new URL('public/changes.mjs',import.meta.url))});
 assets.set('/frame',{type:'text/html',body:frame});
 for(const name of ['gowun','round']){
   const path='/fonts/'+name+'.woff2';
@@ -44,7 +49,16 @@ export function server({service,origin,db,railway=false}){
         res.writeHead(200,{'Content-Type':file.type+'; charset=utf-8'});return res.end(file.body);
       }
       const t=(req.headers.cookie||'').split(/;\s*/).find(x=>x.startsWith(cookie+'='))?.slice(cookie.length+1);
-      if(req.method==='GET'&&req.url==='/api/book')return reply(200,await book(db,t));
+      if(req.method==='GET'&&req.url==='/api/book'){
+        const data=await book(db,t);
+        res.setHeader('Vary','Accept-Encoding');
+        if(data.body&&req.headers['accept-encoding']?.split(',').some(x=>x.trim()==='gzip')){
+          const compressed=await compress(JSON.stringify(data));
+          res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Content-Encoding':'gzip'});
+          return res.end(compressed);
+        }
+        return reply(200,data);
+      }
       if(req.method==='GET'&&req.url==='/api/session'){
         const {username,nickname}=await service.session(t);
         return reply(200,{username,nickname});
@@ -54,7 +68,7 @@ export function server({service,origin,db,railway=false}){
       if(req.url==='/api/book'){
         await service.session(t);
         await service.throttle('book',t,120);
-        return reply(200,await book(db,t,await bodyOf(req,8*1024*1024)));
+        return reply(200,await book(db,t,await bodyOf(req,limit)));
       }
       const data=await bodyOf(req);
       await service.throttle('ip',clientAddress(req,railway),80);

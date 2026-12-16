@@ -1,22 +1,21 @@
+import {prepare} from './changes.mjs';
 const $=id=>document.getElementById(id);
 const form=document.querySelector('form');
 window.addEventListener('hashchange',()=>{if(location.hash)location.reload()});
 const params=new URLSearchParams(location.hash.slice(1));
-const accountPage=location.search==='?account';
 history.replaceState(null,'','/');
 const link=['invite','reset'].find(k=>params.has(k));
 let token=link?params.get(link):'',mode;
 params.forEach((_,key)=>params.delete(key));
 const screens={
- login:['로그인','초대받은 분은 초대 링크에서 가입해 주세요.','username password','로그인'],
- signup:['회원가입','비밀번호를 잊으면 관리자의 본인 확인이 필요해요.','nickname username password again','초대 수락 및 가입'],
- account:['계정 관리','','',''],
+ login:['로그인','처음이라면 받은 초대 링크로 가입하세요.','username password','로그인'],
+ signup:['회원가입','비밀번호를 잊으면 관리자의 본인 확인이 필요해요.','nickname username password again','가입하고 시작하기'],
  reset:['새 비밀번호 설정','저장하면 모든 기기에서 다시 로그인해야 해요.','password again','비밀번호 변경'],
  recover:['비밀번호 재설정 안내','초대한 관리자에게 평소 연락하던 방법으로 아이디를 알려 주세요. 본인 확인 후 받은 링크는 15분 안에 한 번만 쓸 수 있어요. 비밀번호는 누구에게도 알려 주지 마세요.','','']
 };
 function display(next,message=''){
  mode=next;
- $('demo').hidden=mode!=='login';$('open').hidden=mode!=='account';
+ $('demo').hidden=mode!=='login';$('open').hidden=true;
  form.reset();
  const [title,detail,fields,action]=screens[mode];
  $('title').textContent=title;$('detail').textContent=detail;
@@ -27,30 +26,19 @@ function display(next,message=''){
  $('passLabel').textContent=mode==='reset'?'새 비밀번호':'비밀번호';
  $('password').autocomplete=$('again').disabled?'current-password':'new-password';
  $('revealField').hidden=$('password').disabled;
- form.hidden=mode==='account'||mode==='recover';
+ form.hidden=mode==='recover';
  $('submit').textContent=action;$('result').textContent=message;
  $('recover').hidden=mode!=='login';
- $('back').hidden=mode==='login'||mode==='account';
- $('logout').hidden=mode!=='account';
+ $('back').hidden=mode==='login';
 }
 async function request(path,body){
  const response=await fetch('/api/'+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});
  if(!response.ok)throw response.status;
  return response.json();
 }
-async function current(){
- const info=await request('session');
- display('account');
- $('title').textContent=info.nickname+' 님';
- $('detail').textContent='아이디 · '+info.username;
-}
 $('back').onclick=()=>{token='';display('login')};
 $('recover').onclick=()=>display('recover');
 $('reveal').onchange=()=>{$('password').type=$('again').type=$('reveal').checked?'text':'password'};
-$('logout').onclick=async()=>{
- try{await request('logout',{});display('login','로그아웃했어요.')}
- catch{$('result').textContent='로그아웃을 완료하지 못했어요. 다시 시도하세요.'}
-};
 form.onsubmit=async event=>{
  event.preventDefault();
  if(!$('again').disabled&&$('again').value!==$('password').value){
@@ -64,8 +52,14 @@ form.onsubmit=async event=>{
  try{
   await request(mode,data);
   token='';
-  if(mode==='login')await openBook(false)
-  else if(mode==='signup')display('login','가입했어요. 아이디와 비밀번호로 로그인하세요.');
+  if(mode==='signup'||mode==='login'){
+   form.reset();
+   if(mode==='signup'){
+    try{await request('login',{username:data.username,password:data.password})}
+    catch{display('login','가입했어요. 아이디와 비밀번호로 로그인하세요.');return}
+   }
+   await openBook(false);
+  }
   else display('login','새 비밀번호로 로그인하세요.');
  }catch(status){
   $('result').textContent=status===429?'잠시 후 다시 시도하세요.':status===401?'아이디와 비밀번호를 확인하세요.':status===400?'정보가 올바르지 않거나 링크가 만료됐어요.':'처리 결과를 확인하지 못했어요. 잠시 후 다시 시도하세요.';
@@ -74,7 +68,10 @@ form.onsubmit=async event=>{
 display(link==='invite'?'signup':link||'login');
 let frame,base,draft,pending,saving=false,blocked=false,practice=false;
 const dirty=()=>!!(pending||draft||saving);
-const status=text=>$('state').textContent=text;
+const status=text=>{
+ $('state').textContent=$('summary').textContent=text;
+ $('quick-backup').hidden=true;
+};
 const contents=()=>frame.contentWindow;
 function mount(body){
  frame?.remove();
@@ -123,11 +120,12 @@ async function openBook(demo,initial=false){
   blocked=false;
   $('retry').hidden=true;
   $('owner').textContent=demo?'체험':base.username;
-  $('exit').textContent=demo?'체험 종료':'계정 관리';
+  $('exit').textContent=demo?'체험 종료':'데이터 관리';
+  $('exit').setAttribute('aria-haspopup',demo?'false':'dialog');
   for(const id of ['download','restore'])$(id).hidden=$(id).disabled=demo;
   document.querySelector('main').hidden=true;
   $('workspace').hidden=false;
-  status(demo?'예시 데이터예요. 변경 내용은 저장되지 않아요.':base.body?'최신 기록을 불러왔어요.':'첫 입력부터 계정에 자동 저장돼요.');
+  status(demo?'체험 중 · 저장 안 됨':base.body?'최신 기록을 불러왔어요.':'입력하면 자동 저장돼요.');
   if(!demo)history.replaceState(null,'','/?book');
   mount(base.body);
  }catch(code){
@@ -147,13 +145,16 @@ async function flush(){
  try{
   while(pending||draft){
    if(!pending){
-    pending=JSON.stringify({binding:base.binding,expected:base.revision,request:crypto.randomUUID(),body:draft});
+    const snapshot=structuredClone(draft);
+    pending={snapshot,wire:JSON.stringify(prepare(base,snapshot,crypto.randomUUID()))};
     draft=null;
    }
-   const res=await fetch('/api/book',{method:'POST',headers:{'Content-Type':'application/json'},body:pending});
+   const res=await fetch('/api/book',{method:'POST',headers:{'Content-Type':'application/json'},body:pending.wire});
    if(!res.ok)throw res.status;
    const saved=await res.json();
    base.revision=saved.revision;
+   base.body=pending.snapshot;
+   base.monthWrites=true;
    pending=null;
   }
   status('계정에 저장했어요.');
@@ -163,15 +164,34 @@ async function flush(){
   $('retry').hidden=blocked;
   status(({400:'입력 형식을 확인하세요.',401:'로그인이 변경되거나 만료됐어요.',409:'다른 기기에서 먼저 저장했어요.',413:'저장 가능한 크기를 넘었어요.',429:'잠시 후 다시 시도하세요.'})[code]||'연결을 확인하고 다시 시도하세요.');
   $('state').append(blocked?' 저장하지 못했어요. JSON 백업 후 새로고침하세요.':' 창을 닫으면 변경 내용이 사라질 수 있어요.');
+  $('summary').textContent=$('state').textContent;
+  $('quick-backup').hidden=false;
  }finally{saving=false}
 }
 $('retry').onclick=flush;
 $('demo').onclick=()=>openBook(true);
 $('open').onclick=()=>openBook(false);
+const menu=$('manage');
 $('exit').onclick=()=>{
- if(dirty()&&!confirm('저장하지 못한 변경 내용이 사라져요. JSON 백업 없이 나갈까요?'))return;
- draft=pending=null;
- location.replace(practice?'/':'/?account');
+ if(practice){location.replace('/');return}
+ $('notice').textContent='';
+ menu.showModal();
+};
+$('close').onclick=()=>menu.close();
+$('logout').onclick=async()=>{
+ if(saving){$('notice').textContent='저장이 끝난 뒤 다시 시도하세요.';return}
+ if(dirty()&&!confirm('저장하지 못한 변경 내용이 사라져요. 백업 없이 로그아웃할까요?'))return;
+ menu.inert=true;
+ menu.oncancel=e=>e.preventDefault();
+ try{
+  await request('logout',{});
+  draft=pending=null;
+  location.replace('/');
+ }catch{
+  menu.inert=false;
+  menu.oncancel=null;
+  $('notice').textContent='로그아웃하지 못했어요. 연결을 확인하고 다시 시도하세요.';
+ }
 };
 window.addEventListener('beforeunload',e=>{if(dirty()){e.preventDefault();e.returnValue=true}});
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
@@ -183,12 +203,13 @@ function download(payload){
  link.click();
  setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
-$('download').onclick=()=>download(contents().exportLedger());
+$('quick-backup').onclick=$('download').onclick=()=>download(contents().exportLedger());
 $('restore').onclick=()=>$('file').click();
 $('file').onchange=async()=>{
  const file=$('file').files[0];
  $('file').value='';
  if(!file||dirty()||practice)return;
+ menu.close();
  const revision=base.revision;
  try{
   if(file.size>8*1024*1024)throw Error();
@@ -206,6 +227,8 @@ $('file').onchange=async()=>{
    const requestId=crypto.randomUUID();
    const saved=await request('book',{expected:revision,binding:base.binding,request:requestId,body:data});
    base.revision=saved.revision;
+   base.body=structuredClone(data);
+   base.monthWrites=true;
    mount(data);
    status('계정에 복원했어요.');
    $('restore').disabled=false;
@@ -222,14 +245,7 @@ $('file').onchange=async()=>{
 };
 
 if(!link){
- form.inert=true;
- $('demo').disabled=true;
- try{
-  if(accountPage){
-   await current();
-   history.replaceState(null,'','/?account');
-  }else await openBook(false,true);
- }catch(code){
-  if(code!==401)$('result').textContent='계정 정보를 확인하지 못했어요. 잠시 후 다시 시도하세요.';
- }finally{form.inert=false;$('demo').disabled=false}
+ document.querySelector('main').inert=true;
+ try{await openBook(false,true)}
+ finally{document.querySelector('main').inert=false}
 }

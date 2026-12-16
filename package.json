@@ -13,7 +13,8 @@
     "test:auth": "node --test tests/auth.test.mjs",
     "test:auth-ui": "python tests/auth_ui.py",
     "test:book": "node --test tests/book.test.mjs && python tests/book_ui.py",
-    "test:runtime": "node --test tests/runtime.test.mjs"
+    "test:runtime": "node --test tests/runtime.test.mjs",
+    "measure:book": "node scripts/measure-book.mjs"
   },
   "dependencies": {
     "pg": "8.23.1"

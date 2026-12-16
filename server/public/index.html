@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>계정 관리 · 월간 가계부</title>
+<title>월간 가계부</title>
 <link rel="stylesheet" href="/style.css">
 <script src="/client.js" type="module"></script>
 </head>
 <body>
 <main>
-<small>월간 가계부　/　계정 관리</small>
+<small>월간 가계부</small>
 <h1 id="title">로그인</h1>
 <p id="detail"></p>
 <button id="demo" hidden>예시 가계부 체험하기</button>
@@ -23,14 +23,26 @@
 <button id="submit">로그인</button>
 </form>
 <output aria-live="polite" id="result"></output>
-<nav><button id="back">로그인으로 돌아가기</button><button id="recover">비밀번호를 잊었나요?</button><button id="logout">로그아웃</button></nav>
+<nav><button id="back">로그인으로 돌아가기</button><button id="recover">비밀번호를 잊었나요?</button></nav>
 </main>
 <section hidden id="workspace">
-<header><strong id="owner"></strong><span role="status" id="state"></span>
-<button id="retry" hidden>저장 재시도</button>
-<select id="points" aria-label="변경 전 임시 백업 다운로드" hidden></select><button id="download">JSON 백업</button><button id="restore">복원</button>
+<header>
+<span role="status" id="state"></span>
+<button id="retry" hidden>다시 저장</button>
+<button id="quick-backup" hidden>JSON 백업</button>
+<button id="exit" aria-haspopup="dialog">데이터 관리</button>
+</header>
+<dialog id="manage" aria-labelledby="manage-title">
+<div class="heading"><h2 id="manage-title">데이터 관리</h2><button id="close" autofocus>닫기</button></div>
+<p><strong id="owner"></strong> · <span id="summary"></span></p>
+<button id="download">백업 파일 내려받기</button>
+<button id="restore">백업 파일 불러오기</button>
 <input type="file" id="file" accept=".json" hidden>
-<button id="exit">계정 관리</button></header>
+<select id="points" aria-label="변경 전 임시 백업 다운로드" hidden></select>
+<small>모든 달의 기록이 JSON 파일에 담겨요. 암호화되지 않으니 안전한 곳에 보관하세요.</small>
+<button id="logout">로그아웃</button>
+<output id="notice" role="status"></output>
+</dialog>
 </section>
 </body>
 </html>
