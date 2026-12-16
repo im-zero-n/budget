@@ -6,8 +6,7 @@ create table ledger_private.members (
   uid uuid primary key references auth.users(id) on delete cascade,
   username text not null unique check (username ~ '^[a-z0-9_]{3,24}$'),
   nickname text not null check (char_length(btrim(nickname)) between 1 and 12),
-  active boolean not null default true,
-  recovery_verified_at timestamptz
+  active boolean not null default true
 );
 create table ledger_private.invites (
   token_hash bytea primary key check(octet_length(token_hash)=32),

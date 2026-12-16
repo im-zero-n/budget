@@ -48,8 +48,8 @@ function mode(next,profile=null){
  clearErrors();showSecrets(false);
  signup=next==='signup';reset=next==='reset';resetFor=reset?profile:null;
  $('username').readOnly=reset;
- $('nickname').hidden=$('invite').hidden=$('optional').hidden=!signup;
- $('email').disabled=!signup;$('nick').required=signup;
+ $('nickname').hidden=$('invite').hidden=!signup;
+ $('nick').required=signup;
  $('repeat').hidden=!(signup||reset);$('confirm').required=signup||reset;
  $('demo').hidden=signup||reset;
  $('split').textContent=signup?'회원가입':reset?'새 비밀번호 설정':'로그인';
@@ -57,7 +57,7 @@ function mode(next,profile=null){
  $('submit').textContent=signup?'가입하고 시작하기':reset?'새 비밀번호 저장':'로그인';
  $('switch').textContent=signup||reset?'로그인으로 돌아가기':'회원가입';
  $('reset').hidden=signup||reset;$('hint').textContent='';
- for(const id of ['nick','email','pass','confirm'])$(id).value='';
+ for(const id of ['nick','pass','confirm'])$(id).value='';
  $('welcome').scrollTop=0;
  if(signup)$('nick').focus({preventScroll:true});
  if(reset)$('pass').focus({preventScroll:true});
@@ -83,9 +83,8 @@ $('reset').onclick=()=>{
   return;
  }
  const actions={};
- if(profile.emailVerified)actions['모의 복구 메일 열기']=()=>mode('reset',profile);
  actions['관리자에게 초기화 요청']=()=>dialog('본인 확인 · 모의 절차','실제로 요청을 전송하지 않아요. 운영자가 본인 확인 후 한 번만 쓸 수 있는 링크를 보낸 상황을 체험해요.',{'모의 재설정 링크 열기':()=>mode('reset',profile),...close});
- dialog('비밀번호 찾기',profile.emailVerified?'등록한 복구 이메일이나 관리자 확인으로 재설정할 수 있어요. 실제 메일은 발송되지 않아요.':'복구 이메일이 등록되지 않았어요. 관리자에게 초기화를 요청하세요.',{...actions,...close});
+ dialog('비밀번호 찾기','초대한 관리자에게 본인 확인 후 재설정 링크를 요청하세요.',{...actions,...close});
 };
 $('demo').onclick=()=>login('demo');
 async function verifier(pass,salt){
@@ -94,20 +93,13 @@ async function verifier(pass,salt){
  const hash=await crypto.subtle.deriveBits({name:'PBKDF2',iterations:600000,hash:'SHA-256',salt:bytes(salt)},base,256);
  return btoa(String.fromCharCode(...new Uint8Array(hash)));
 }
-function verifyEmail(profile,done){
- dialog('복구 이메일 확인','실제 메일은 보내지 않아요. 확인을 마쳐야 복구에 이용할 수 있어요. 이 시안에는 주소 대신 확인 여부만 남아요.',{
-  '모의 이메일 확인':()=>{profile.emailVerified=true;if(!persist())profile.emailVerified=false;done()},
-  '나중에':done
- });
-}
 $('auth').onsubmit=async e=>{
  e.preventDefault();
  const hint=$('hint'),pass=$('pass').value,nick=$('nick').value.trim(),id=idText();
- const profile=findProfile(),withMail=signup&&$('email').value.trim()!=='';
+ const profile=findProfile();
  if(!/^[a-z0-9_]{3,24}$/.test(id))return warn('username','아이디는 영문, 숫자, 밑줄로 3~24자를 입력하세요.');
  if(signup&&!nick)return warn('nick','표시할 이름을 입력하세요.');
  if(signup&&profile)return warn('username','이미 사용 중인 아이디예요.');
- if(withMail&&!/^[^@\s]+@example\.test$/i.test($('email').value.trim()))return warn('email','시제품에서는 name@example.test처럼 연습용 주소를 입력하세요.');
  if((signup||reset)&&pass!==$('confirm').value)return warn('confirm','비밀번호가 서로 달라요.');
  if(!signup&&(!profile||(reset&&profile!==resetFor)))return warn('username','아이디와 비밀번호를 확인하세요.');
  $('welcome').inert=true;
@@ -115,11 +107,10 @@ $('auth').onsubmit=async e=>{
   const salt=signup||reset?crypto.randomUUID():profile.salt;
   const hash=await verifier(pass,salt);
   if(signup){
-   const p={uid:crypto.randomUUID(),id,name:nick,salt,hash,emailVerified:false};
+   const p={uid:crypto.randomUUID(),id,name:nick,salt,hash};
    store.profiles.push(p);
    if(!persist()){store.profiles.pop();return hint.textContent='저장 공간이 부족해요.'}
    mode('login');
-   if(withMail)return verifyEmail(p,()=>login(p.uid));
    login(p.uid);
   }else if(reset){
    const old={...profile};Object.assign(profile,{salt,hash});
@@ -247,13 +238,6 @@ function manage(){
  actions['가계부 불러오기 (.json)']=()=>{if(canRestore())$('file').click();else dialog('복원 보류','먼저 연결과 저장 상태를 확인하세요.',close)};
  actions['현재 장부 사본 보관']=()=>{if(keepCopy('직접 보관'))historyMenu()};
  actions['이전 기록으로 복원']=historyMenu;
- if(user!=='demo'){
-  const profile=store.profiles.find(p=>p.uid===user);
-  actions[profile.emailVerified?'복구 이메일 관리':'복구 이메일 등록 (선택)']=()=>{
-   if(profile.emailVerified)return dialog('복구 이메일 관리','등록을 해제하면 관리자 확인으로 비밀번호를 재설정할 수 있어요.',{'연습용 이메일 해제':()=>{profile.emailVerified=false;if(!persist())profile.emailVerified=true;manage()},...close});
-   dialog('복구 이메일 등록','연습용 주소 '+profile.id+'@example.test로 확인 절차를 체험할 수 있어요.',{'확인하기':()=>verifyEmail(profile,manage),...close});
-  };
- }
  dialog('데이터 관리',summary(client.data)+'\nJSON에는 모든 달의 내역이 평문으로 들어가요. 로그인 정보는 제외돼요. 이 시안에는 예제 파일만 사용하세요.',{...actions,...close});
 }
 $('manage').onclick=()=>{if(frame?.contentWindow.exportLedger)manage()};

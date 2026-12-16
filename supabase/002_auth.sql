@@ -3,7 +3,6 @@ begin;
 create table ledger_private.identities (
   uid uuid primary key references ledger_private.members(uid) on delete cascade,
   auth_alias text unique not null,
-  verified_address text,
   epoch bigint not null default 0,
   resetting boolean not null default false,
   reset_started_at timestamptz
@@ -16,13 +15,10 @@ create table ledger_private.sessions (
 );
 create index sessions_owner on ledger_private.sessions(uid);
 create table ledger_private.actions (
-  digest bytea primary key check(octet_length(digest)=32),
+  digest bytea unique not null check(octet_length(digest)=32),
   uid uuid not null references ledger_private.identities(uid) on delete cascade,
-  purpose text not null check (purpose in ('verify','reset')),
-  address text,
   expires_at timestamptz not null,
-  check ((purpose='verify')=(address is not null)),
-  unique(uid,purpose)
+  primary key(uid)
 );
 create table ledger_private.throttles (
   bucket bytea primary key,
@@ -46,7 +42,6 @@ for each row when (old.active and not new.active) execute function ledger_privat
 create role budget_auth_api nologin noinherit;
 grant usage on schema ledger_private to budget_auth_api;
 grant select on ledger_private.members,ledger_private.invites to budget_auth_api;
-grant update(recovery_verified_at) on ledger_private.members to budget_auth_api;
 grant insert on ledger_private.invites to budget_auth_api;
 grant select,insert,update,delete on ledger_private.identities,ledger_private.sessions,
   ledger_private.actions,ledger_private.throttles to budget_auth_api;

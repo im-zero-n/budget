@@ -1,7 +1,6 @@
 """Run from repo root. All network is restricted to the ephemeral loopback server."""
 import shutil
 import subprocess
-import time
 import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -11,12 +10,6 @@ def command(value):
     print(value,flush=True,file=proc.stdin)
     return proc.stdout.readline().strip()
 
-def mail():
-    for _ in range(50):
-        value=command('mail')
-        if value!='pending':return value
-        time.sleep(.05)
-    raise RuntimeError('No mock email')
 
 try:
     origin=proc.stdout.readline().strip()
@@ -55,13 +48,9 @@ try:
             p.click('#submit')
             expect('서로 달라요')
             p.fill('#again','trial-example-12')
-            if width!=320:p.fill('#email',name+'@example.test')
+            assert p.locator('input[type=email]').count()==0
             p.click('#submit')
             expect('가입했어요')
-            if width!=320:
-                visit(mail())
-                p.click('#submit')
-                expect('확인했어요')
             capture('login')
             login('trial-example-12')
             p.reload()
@@ -69,14 +58,11 @@ try:
             p.locator('#logout').wait_for()
             p.click('#logout')
             expect('로그아웃')
-            if width==320:
-                visit(command('admin '+name))
-            else:
-                p.click('#recover')
-                p.fill('#username',name)
-                p.click('#submit')
-                expect('등록된 주소')
-                visit(mail())
+            p.click('#recover')
+            p.locator('#detail').filter(has_text='본인 확인').wait_for()
+            assert not p.locator('form').is_visible()
+            p.click('#back')
+            visit(command('admin '+name))
             capture('reset')
             p.fill('#password','trial-example-14')
             p.fill('#again','trial-example-14')

@@ -1,4 +1,4 @@
-import {randomBytes,createCipheriv,createDecipheriv,createHash,createHmac} from 'node:crypto';
+import {randomBytes,createHash,createHmac} from 'node:crypto';
 
 export class Rejected extends Error {
   constructor(status=400){super('request rejected');this.status=status}
@@ -11,28 +11,12 @@ const validId=id=>/^[a-z0-9_]{3,24}$/.test(id);
 const validSecret=t=>typeof t==='string'&&/^[\w-]{43}$/.test(t);
 const validPassword=p=>typeof p==='string'&&p.length>=8&&p.length<=80&&p.trim().length>=8;
 const first=async(db,sql,params)=>(await db.query(sql,params)).rows[0];
-const cols='m.uid,m.username,m.nickname,i.auth_alias,i.epoch,i.verified_address,i.resetting';
+const cols='m.uid,m.username,m.nickname,i.auth_alias,i.epoch,i.resetting';
 const lookup=`select ${cols} from ledger_private.members m join ledger_private.identities i using(uid)
  where m.username=$1 and m.active`;
 
-function addressCipher(key){
+export function accounts({db,provider,key,origin,aliasDomain}){
   check(Buffer.isBuffer(key)&&key.length===32);
-  return {
-    seal(uid,address){
-      const iv=randomBytes(12), box=createCipheriv('aes-256-gcm',key,iv);
-      box.setAAD(Buffer.from(uid));
-      return Buffer.concat([iv,box.update(address,'utf8'),box.final(),box.getAuthTag()]).toString('base64url');
-    },
-    open(uid,data){
-      const buf=Buffer.from(data,'base64url');
-      const box=createDecipheriv('aes-256-gcm',key,buf.subarray(0,12));
-      box.setAAD(Buffer.from(uid));box.setAuthTag(buf.subarray(-16));
-      return Buffer.concat([box.update(buf.subarray(12,-16)),box.final()]).toString('utf8');
-    }
-  };
-}
-export function accounts({db,provider,mail,key,origin,aliasDomain}){
-  const cipher=addressCipher(key);
   const link=(purpose,t)=>origin+'/#'+purpose+'='+t;
   async function throttle(category,subject,max){
     const bucket=createHmac('sha256',key).update(category+'|'+subject).digest();
@@ -48,44 +32,31 @@ export function accounts({db,provider,mail,key,origin,aliasDomain}){
     await db.query("insert into ledger_private.invites(token_hash,expires_at) values($1,now()+interval '24 hours')",[hash(t)]);
     return link('invite',t);
   }
-  async function action(uid,purpose,address=null,epoch=null,expectedAddress=null){
+  async function action(uid,epoch){
     const t=token();
     await db.transaction(async tx=>{
-      // Serialize with deactivation, email confirmation and resets. Re-check any
-      // identity that was authenticated outside this transaction.
-      const row=await first(tx,`select i.epoch,i.verified_address,i.resetting,
+      // Serialize with deactivation and resets.
+      const row=await first(tx,`select i.epoch,i.resetting,
         (i.reset_started_at>now()-interval '2 minutes') as busy
         from ledger_private.members m join ledger_private.identities i using(uid)
-        where m.uid=$1 and m.active for update of m,i`,[uid]);
-      check(row&&(!row.resetting||(purpose==='reset'&&!row.busy)));
-      if(epoch!==null)check(String(row.epoch)===String(epoch));
-      if(expectedAddress!==null)check(row.verified_address===expectedAddress);
-      await tx.query(`insert into ledger_private.actions(uid,purpose,digest,address,expires_at)
-        values($1,$2,$3,$4,clock_timestamp()+interval '15 minutes')
-        on conflict(uid,purpose) do update set digest=excluded.digest,
-        address=excluded.address,expires_at=excluded.expires_at`,[uid,purpose,hash(t),address]);
+        where m.uid=$1 and m.active for update of i`,[uid]);
+      check(row&&(!row.resetting||!row.busy)&&String(row.epoch)===String(epoch));
+      await tx.query(`insert into ledger_private.actions(uid,digest,expires_at)
+        values($1,$2,clock_timestamp()+interval '15 minutes')
+        on conflict(uid) do update set digest=excluded.digest,
+        expires_at=excluded.expires_at`,[uid,hash(t)]);
     });
-    return link(purpose,t);
+    return link('reset',t);
   }
   async function issueReset(id){
     const profile=await first(db,lookup,[username(id)]);
     check(profile);
-    return action(profile.uid,'reset',null,profile.epoch);
-  }
-  async function sendVerification(uid,address,epoch){
-    await throttle('verify',uid,4);
-    const url=await action(uid,'verify',cipher.seal(uid,address),epoch);
-    await mail(address,url,'verify');
-  }
-  function cleanEmail(input){
-    const email=typeof input==='string'?input.trim():'';
-    check(email.length<=254&&/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email));
-    return email;
+    return action(profile.uid,profile.epoch);
   }
   async function signup(body){
     const id=username(body.username), name=typeof body.nickname==='string'?body.nickname.trim():'';
     check(validId(id)&&name.length>0&&name.length<=12&&validPassword(body.password)&&validSecret(body.invite));
-    const email=body.email?cleanEmail(body.email):null;
+    check(!Object.hasOwn(body,'email'));
     const digest=hash(body.invite);
     check(await first(db,`select 1 from ledger_private.invites where token_hash=$1
       and used_at is null and expires_at>now()`,[digest]));
@@ -105,11 +76,7 @@ export function accounts({db,provider,mail,key,origin,aliasDomain}){
       }
       throw error;
     }
-    if(email){
-      try{await sendVerification(uid,email,'0');return {verification:'sent'}}
-      catch{return {verification:'retry'}}
-    }
-    return {verification:'skipped'};
+    return {ok:true};
   }
   async function login(body){
     const id=username(body.username);
@@ -130,7 +97,7 @@ export function accounts({db,provider,mail,key,origin,aliasDomain}){
   }
   async function session(t){
     check(validSecret(t),401);
-    const m=await first(db,`select m.uid,m.username,m.nickname,i.verified_address is not null as verified
+    const m=await first(db,`select m.uid,m.username,m.nickname
       from ledger_private.sessions s join ledger_private.members m using(uid)
       join ledger_private.identities i using(uid) where s.digest=$1 and s.epoch=i.epoch
       and s.expires_at>now() and m.active and not i.resetting`,[hash(t)]);
@@ -139,37 +106,20 @@ export function accounts({db,provider,mail,key,origin,aliasDomain}){
   async function logout(t){
     if(validSecret(t))await db.query('delete from ledger_private.sessions where digest=$1',[hash(t)]);
   }
-  async function recover(raw){
-    const id=username(raw);
-    if(!validId(id))return;
-    await throttle('recover',id,3);
-    const m=await first(db,lookup,[id]);
-    if(!m?.verified_address)return;
-    const email=cipher.open(m.uid,m.verified_address);
-    await mail(email,await action(m.uid,'reset',null,m.epoch,m.verified_address),'reset');
-  }
-  async function consume(tx,t,purpose){
+  async function consume(tx,t){
     check(validSecret(t));
-    const row=await first(tx,`select m.uid from ledger_private.members m join ledger_private.actions a using(uid)
-      where a.digest=$1 and a.purpose=$2 and m.active for update of m`,[hash(t),purpose]);
+    const row=await first(tx,`select m.uid from ledger_private.members m join ledger_private.actions a using(uid) join ledger_private.identities i using(uid)
+      where a.digest=$1 and m.active for update of i`,[hash(t)]);
     check(row);
     const ticket=await first(tx,`delete from ledger_private.actions where digest=$1 and uid=$2
-      and purpose=$3 and expires_at>clock_timestamp() returning uid,address`,[hash(t),row.uid,purpose]);
+      and expires_at>clock_timestamp() returning uid`,[hash(t),row.uid]);
     check(ticket);return ticket;
-  }
-  async function verify(t){
-    await db.transaction(async tx=>{
-      const {uid,address}=await consume(tx,t,'verify');
-      await tx.query('update ledger_private.identities set verified_address=$2 where uid=$1',[uid,address]);
-      await tx.query('update ledger_private.members set recovery_verified_at=now() where uid=$1',[uid]);
-      await tx.query("delete from ledger_private.actions where uid=$1 and purpose='reset'",[uid]);
-    });
   }
   async function reset(t,password){
     check(validPassword(password));
     // Consume before calling the external provider. Failed resets require a fresh link.
     const {uid,epoch}=await db.transaction(async tx=>{
-      const ticket=await consume(tx,t,'reset');
+      const ticket=await consume(tx,t);
       await tx.query('delete from ledger_private.sessions where uid=$1',[ticket.uid]);
       await tx.query('delete from ledger_private.actions where uid=$1',[ticket.uid]);
       return first(tx,`update ledger_private.identities set epoch=epoch+1,resetting=true,reset_started_at=clock_timestamp()
@@ -184,14 +134,5 @@ export function accounts({db,provider,mail,key,origin,aliasDomain}){
       await db.query('delete from ledger_private.'+table+' where expires_at<=now()');
     }
   }
-  return {invite,issueReset,signup,login,session,logout,recover,verify,reset,throttle,pruneExpired,
-    async email(t,addr,password){
-      const m=await session(t);
-      await throttle('login',m.username,10);
-      const row=await first(db,lookup,[m.username]);
-      check(validPassword(password)&&await provider.authenticate(row.auth_alias,password)===m.uid,401);
-      await session(t);
-      await sendVerification(m.uid,cleanEmail(addr),row.epoch);
-    }
-  };
+  return {invite,issueReset,signup,login,session,logout,reset,throttle,pruneExpired};
 }

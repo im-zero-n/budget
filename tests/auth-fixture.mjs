@@ -8,7 +8,7 @@ import {server} from '../server/http.mjs';
 
 // No external network. Simulated identities exist only for the lifetime of this test.
 export async function fixture(){
- const db=new PGlite(),users=new Map(),outbox=[],fail={};
+ const db=new PGlite(),users=new Map(),fail={};
  await db.exec(`create role anon;create role authenticated;create role service_role;
  create schema auth;create table auth.users(id uuid primary key);
  create function auth.uid() returns uuid language sql stable as $$select current_setting('request.jwt.claim.sub',true)::uuid$$;`);
@@ -48,8 +48,7 @@ export async function fixture(){
   })},
   query(sql,params){return this.transaction(tx=>tx.query(sql,params))}
  };
- const settings={db:restricted,provider,origin:'http://127.0.0.1',key:randomBytes(32),aliasDomain:'alias.example.test',
-  mail:async(email,url,purpose)=>{outbox.push({email,url,purpose})}};
+ const settings={db:restricted,provider,origin:'http://127.0.0.1',key:randomBytes(32),aliasDomain:'ledger.invalid'};
  const app=server(settings);
  await new Promise(resolve=>app.listen(0,'127.0.0.1',resolve));
  settings.origin+=':'+app.address().port;
@@ -59,7 +58,7 @@ export async function fixture(){
  const http=server(settings);
  const port=Number(new URL(settings.origin).port);
  await new Promise(resolve=>http.listen(port,'127.0.0.1',resolve));
- return {...settings,db,users,fail,outbox,close:async()=>{
+ return {...settings,db,users,fail,close:async()=>{
    await new Promise(resolve=>http.close(resolve));await db.close();
  }};
 }

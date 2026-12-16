@@ -9,7 +9,7 @@ function required(name){
 export function connect(databaseUrl){
   const url=new URL(databaseUrl);
   if(url.search || !['postgres:', 'postgresql:'].includes(url.protocol))throw Error('Use a PostgreSQL URL without query parameters');
-  const pool=new pg.Pool({connectionString:databaseUrl,ssl:{rejectUnauthorized:true},max:5,
+  const pool=new pg.Pool({connectionString:databaseUrl,ssl:{rejectUnauthorized:true},max:3,idleTimeoutMillis:10000,
     connectionTimeoutMillis:5000,statement_timeout:10000});
   pool.on('error',()=>console.error('Database connection lost'));
   return {
@@ -54,20 +54,12 @@ export function supabase({url,secret,publishable,request=fetch}){
 }
 
 export function config(){
-  const origin=required('APP_ORIGIN'),aliasDomain=required('AUTH_ALIAS_DOMAIN');
+  const origin=process.env.APP_ORIGIN||(process.env.RAILWAY_PUBLIC_DOMAIN?'https://'+process.env.RAILWAY_PUBLIC_DOMAIN:required('APP_ORIGIN'));
+  const aliasDomain=process.env.AUTH_ALIAS_DOMAIN||'ledger.invalid';
   if(!/^https:\/\/[a-z0-9.-]+(:\d+)?$/.test(origin)||!/^([a-z0-9-]+\.)+[a-z]{2,}$/.test(aliasDomain))throw Error('Invalid origin or alias domain');
-  const key=Buffer.from(required('RECOVERY_KEY_B64'),'base64');
+  const key=Buffer.from(required('THROTTLE_KEY_B64'),'base64');
   const provider=supabase({url:required('SUPABASE_URL'),secret:required('SUPABASE_SECRET_KEY'),
     publishable:required('SUPABASE_PUBLISHABLE_KEY')});
-  async function mail(email,url,purpose){
-    const subject=purpose==='verify'?'월간 가계부 복구 이메일 확인':'월간 가계부 비밀번호 재설정';
-    const res=await fetch('https://api.resend.com/emails',{method:'POST',redirect:'error',
-      headers:{Authorization:'Bearer '+required('RESEND_API_KEY'),'Content-Type':'application/json'},
-      body:JSON.stringify({from:required('MAIL_FROM'),to:[email],subject,
-        text:subject+'\n15분 이내에 아래 링크를 한 번만 사용할 수 있어요. 직접 요청하지 않았다면 무시하세요.\n'+url}),
-      signal:AbortSignal.timeout(8000)});
-    if(!res.ok)throw Error('Delivery failed');
-  }
   const db=connect(required('DATABASE_URL'));
-  return {service:accounts({db,key,origin,provider,mail,aliasDomain}),origin,db};
+  return {service:accounts({db,key,origin,provider,aliasDomain}),origin,db};
 }

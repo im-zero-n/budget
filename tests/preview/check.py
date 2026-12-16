@@ -17,16 +17,12 @@ with sync_playwright() as pw:
   return f
  def add(n):
   f=check(n);f.fill('#exp-note','장부 구분 확인');f.fill('#exp-amount','4300');f.locator('#expense-form [type=submit]').click();check(n+1)
- def signup(uid,mail=''):
+ def signup(uid):
   c('#switch');fill('#nick','테스트');fill('#username',uid);fill('#pass','trial-812');fill('#confirm','trial-812')
-  if mail:fill('#email',mail)
   c('#submit')
- def reset(uid,mail=False):
+ def reset(uid):
   fill('#username',uid);c('#reset')
-  if mail:btn('모의 복구 메일')
-  else:
-   assert '모의 복구 메일' not in p.inner_text('#popup')
-   btn('관리자');btn('모의 재설정')
+  btn('관리자');btn('모의 재설정')
   for i in ['#pass','#confirm']:fill(i,'changed-82')
   c('#submit');p.wait_for_function('document.querySelector("#submit").textContent==="로그인"')
   fill('#pass','changed-82');c('#submit')
@@ -46,12 +42,12 @@ with sync_playwright() as pw:
  assert 'test1' not in data and 'changed-82' not in data
  c('#exit')
  p.set_viewport_size(dict(width=390,height=844))
- signup('test2','me@example.test');btn('모의 이메일 확인');check(0);c('#exit');reset('test2',True);check(0)
+ signup('test2');check(0);c('#exit');reset('test2');check(0)
  c('#manage')
  with p.expect_file_chooser() as fc:btn('불러오기')
  fc.value.set_files('sample.json');btn('보관 후 복원');check(8)
  c('#exit');fill('#username','test1');fill('#pass','changed-82');check_before=p.locator('#submit');check_before.click();check(1)
- c('#manage');btn('복구 이메일 등록');btn('확인하기');btn('모의 이메일 확인');btn('닫기');c('#exit')
- reset('test1',True);check(1)
+ c('#exit')
+ reset('test1');check(1)
  assert not errs
  print('PASS')

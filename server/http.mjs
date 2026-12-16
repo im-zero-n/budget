@@ -1,3 +1,4 @@
+import {clientAddress} from './runtime.mjs';
 import {book} from './book.mjs';
 import {frame,policy} from './frame.mjs';
 import {createServer} from 'node:http';
@@ -26,7 +27,7 @@ async function bodyOf(req,limit=8192){
   if(!data||Array.isArray(data)||typeof data!=='object')throw new Rejected();
   return data;
 }
-export function server({service,origin,db}){
+export function server({service,origin,db,railway=false}){
   return createServer({requestTimeout:15000,headersTimeout:10000},async(req,res)=>{
     res.setHeader('Cache-Control','no-store');
     res.setHeader('X-Content-Type-Options','nosniff');
@@ -36,7 +37,8 @@ export function server({service,origin,db}){
       res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data));
     };
     try{
-      const file=assets.get(req.url==='/?book'?'/':req.url);
+      if(req.method==='GET'&&req.url==='/health')return reply(200,{ok:true});
+      const file=assets.get(['/?book','/?account'].includes(req.url)?'/':req.url);
       if(file&&req.method==='GET'){
         if(req.url==='/frame')res.setHeader('Content-Security-Policy',policy+";frame-ancestors 'self'");
         res.writeHead(200,{'Content-Type':file.type+'; charset=utf-8'});return res.end(file.body);
@@ -44,8 +46,8 @@ export function server({service,origin,db}){
       const t=(req.headers.cookie||'').split(/;\s*/).find(x=>x.startsWith(cookie+'='))?.slice(cookie.length+1);
       if(req.method==='GET'&&req.url==='/api/book')return reply(200,await book(db,t));
       if(req.method==='GET'&&req.url==='/api/session'){
-        const {username,nickname,verified}=await service.session(t);
-        return reply(200,{username,nickname,verified});
+        const {username,nickname}=await service.session(t);
+        return reply(200,{username,nickname});
       }
       if(req.method!=='POST'||req.headers.origin!==origin||
         req.headers['content-type']?.split(';')[0]!=='application/json')throw new Rejected(403);
@@ -55,7 +57,7 @@ export function server({service,origin,db}){
         return reply(200,await book(db,t,await bodyOf(req,8*1024*1024)));
       }
       const data=await bodyOf(req);
-      await service.throttle('ip',req.socket.remoteAddress,80);
+      await service.throttle('ip',clientAddress(req,railway),80);
       switch(req.url){
         case '/api/signup':return reply(201,await service.signup(data));
         case '/api/login':{
@@ -66,15 +68,9 @@ export function server({service,origin,db}){
         case '/api/logout':
           await service.logout(t);
           res.setHeader('Set-Cookie',sessionCookie('',0));break;
-        case '/api/recover':
-          // No indication whether this username has a verified recovery address.
-          service.recover(data.username).catch(()=>{});
-          return reply(202,{ok:true});
-        case '/api/verify':await service.verify(data.token);break;
         case '/api/reset':
           await service.reset(data.token,data.password);
           await service.logout(t);res.setHeader('Set-Cookie',sessionCookie('',0));break;
-        case '/api/email':await service.email(t,data.email,data.password);break;
         default:throw new Rejected(404);
       }
       reply(200,{ok:true});

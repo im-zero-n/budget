@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {fixture} from './auth-fixture.mjs';
 const extract=url=>url.split('=').at(-1);
 test('local Auth REST adapter, DB and cookie API',async t=>{
- const {db,service,origin,outbox,users,fail,close}=await fixture();
+ const {db,service,origin,users,fail,close}=await fixture();
  t.after(close);
  async function api(path,body,cookie='',status=200,from=origin){
   const response=await fetch(origin+'/api/'+path,{method:body?'POST':'GET',
@@ -17,11 +17,12 @@ test('local Auth REST adapter, DB and cookie API',async t=>{
    await tx.exec('select * from public.ledger_documents');
  }),/permission denied/);
  const login={username:'Test_A',password:'trial-only-991'};
- const fields={...login,nickname:'연습',email:'recovery@example.test'};
+ const fields={...login,nickname:'연습'};
  const signup={...fields,invite:extract(await service.invite())};
  await api('signup',signup,'',403,'https://wrong.invalid');
  await api('signup',{...signup,invite:'bad'},'',400);
  assert.equal(users.size,0);
+ await api('signup',{...signup,email:'unused@example.test'},'',400);
  await api('signup',signup,'',201);
  await api('signup',{...signup,username:'another'},'',400);
  const invite2=extract(await service.invite());
@@ -29,27 +30,18 @@ test('local Auth REST adapter, DB and cookie API',async t=>{
  assert.equal(users.size,1);
  await api('signup',{...login,username:'test_b',nickname:'둘',invite:invite2},'',201);
  assert.equal(users.size,2);
- assert.equal(outbox.length,1);
- const verify=extract(outbox[0].url);
- const ticket=(await db.query('select * from ledger_private.actions')).rows[0];
- assert.ok(!JSON.stringify(ticket).includes(fields.email));
- assert.notEqual(ticket.digest.toString(),verify);
- await service.recover('test_a');assert.equal(outbox.length,1);
- await api('verify',{token:verify});
- await api('verify',{token:verify},'',400);
+ assert.equal((await db.query('select * from ledger_private.actions')).rows.length,0);
  await api('login',{...login,password:'no-login'},'',401);
  const first=await api('login',login);
  assert.match(first.cookie,/Secure; HttpOnly; SameSite=Strict/);
  const cookie=first.cookie.split(';')[0];
  const second=(await api('login',login)).cookie.split(';')[0];
  const profile=(await api('session',undefined,cookie)).body;
- assert.deepEqual(profile,{username:'test_a',nickname:'연습',verified:true});
- await api('email',{email:'other@example.test',password:'incorrect'},cookie,401);
- await api('recover',{username:'test_a'},'',202);
- for(let i=0;i<40&&outbox.length===1;i++)await new Promise(r=>setTimeout(r,10));
- assert.equal(outbox.length,2);assert.equal(outbox[1].email,fields.email);
- const reset={token:extract(outbox[1].url),password:'trial-reset-123'};
- await api('verify',reset,'',400);
+ assert.deepEqual(profile,{username:'test_a',nickname:'연습'});
+ for(const path of ['email','recover','verify'])await api(path,{},cookie,404);
+ const old=extract(await service.issueReset('test_a'));
+ const reset={token:extract(await service.issueReset('test_a')),password:'trial-reset-123'};
+ await api('reset',{...reset,token:old},'',400);
  await api('reset',reset);
  await api('reset',reset,'',400);
  for(const c of [cookie,second])await api('session',undefined,c,401);
@@ -84,7 +76,6 @@ test('local Auth REST adapter, DB and cookie API',async t=>{
  await service.pruneExpired();
  assert.equal((await db.query("select * from ledger_private.sessions")).rows.length,0);
  await api('invite',{},'',404);
- await api('recover',{username:'missing'},'',202);
  for(let i=0;i<3;i++)await service.throttle('test','unit',3);
  await assert.rejects(service.throttle('test','unit',3),e=>e.status===429);
 });
