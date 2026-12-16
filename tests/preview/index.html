@@ -1,0 +1,38 @@
+<!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>월간 가계부 · 로그인 체험</title>
+<style>
+@font-face{font-family:ledger;src:url(fonts/gowun.woff2)}*{box-sizing:border-box}body{margin:0;background:#f8f6f5;color:#44394c;font:15px/1.55 ledger,system-ui,sans-serif;word-break:keep-all;height:100dvh;display:flex;flex-direction:column}main,dialog{background:white;border:1px solid #e6dfe9;border-radius:18px;padding:24px;width:min(440px,94vw);margin:auto;box-shadow:0 12px 36px #4e21660a;color:inherit}dialog::backdrop{background:#36244955}h1{font-size:26px;margin:8px 0}small,a{color:#715393}button{cursor:pointer;background:#f7f4fa;border:1px solid #e2d7ee;color:#5b4474;border-radius:9px;padding:7px 11px;font:inherit}button:hover,button.active{background:#685183;color:white}main button,dialog button{display:block;width:100%;margin:8px 0;padding:10px}header{background:white;border-bottom:1px solid #eae3ea;padding:8px 12px}nav{margin:auto;max-width:1140px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px}b{margin-right:auto}output{font-size:13px;display:block;text-align:center;margin-top:4px;color:#326946}.warn{color:#993f28;background:#fff4ec;border-radius:10px;padding:10px;font-size:14px}iframe{border:0;width:100%;flex:1;min-height:0;margin:auto}p{white-space:pre-line}footer{font-size:13px;text-align:center;padding:14px}button:disabled{opacity:.5} @media(max-width:600px){header{padding:6px}nav{gap:4px}nav button{padding:5px 7px}b{width:100%}main{padding:17px}}
+body{height:100dvh}main,dialog{max-height:94dvh;overflow:auto}dialog{padding:20px}dialog::backdrop{backdrop-filter:blur(3px)}h3{margin:0;font-size:20px}button{min-height:34px}#popup p{font-size:14px;margin:10px 0}#popup button{font-size:14px;padding:8px}input{font:inherit;width:100%;border:1px solid #beafd2;border-radius:8px;padding:9px}code{display:block;font:600 15px/1.8 monospace;letter-spacing:.05em;background:#f2eef9;padding:12px;border-radius:10px;overflow-wrap:anywhere;user-select:all}#err{color:#9e302e;font-size:14px}#status.alert{color:#a83f1a}#status{font-weight:600}#bar nav{justify-content:center}#popup button.primary{background:#64487e;color:white}label{font-size:14px}small{display:block}button:focus-visible{outline:3px solid #755596}button:disabled{cursor:wait}
+@media(max-width:640px){#bar{padding:6px 8px}#bar nav{gap:5px;font-size:12px}#bar nav button{min-height:32px;padding:4px 6px}#bar b{width:auto;margin:0 auto 0 0}#status{font-size:12px}}
+main{padding:24px;max-width:398px}main button{font-size:14px;padding:9px}h1{margin:4px 0 0}main p{margin:4px 0 14px;font-size:14px}label{display:block;margin:8px 0;color:#574563}input{background:#faf9fb;font-size:16px;line-height:1.35;margin-top:3px}#hint{color:#aa3a23;font-size:14px}#split{display:flex;align-items:center;gap:10px;color:#786989;font-size:12px}#split:before,#split:after{content:"";flex:1;border-top:1px solid #e9e2ed}#switch,#reset{width:auto;background:none;color:#624482;border:0;padding:4px;margin:0}#switch{text-decoration:underline}.row{display:flex;justify-content:space-between}footer{padding:10px 0 0}#bar nav b{overflow-wrap:anywhere}#popup p{white-space:pre-line;overflow-wrap:anywhere}button{touch-action:manipulation}#bar nav button{font-size:13px}#popup button{margin:6px 0}#popup{max-height:86dvh}main small{color:#766685;font-size:13px}button[hidden],label[hidden]{display:none}
+[hidden]{display:none!important}#demo{background:#f4effb;border-color:#d7c6e9;font-weight:600;padding:12px 14px;text-align:left;display:flex;align-items:center;justify-content:space-between;font-size:16px}#demo:hover{background:#e9ddf6;color:#4f336d}#demo small{font-size:13px;font-weight:400;margin-top:3px}#demo i{font-style:normal;font-size:22px}#split{margin:16px 0 10px}#note{margin-top:8px}#reset{font-size:13px}#auth button,#demo{min-height:42px}#hint:empty{display:none}#username{text-transform:none}#notice{margin:8px 0}main{padding:22px;scrollbar-width:thin}#switch{font-weight:bold}#invite{color:#35694d;font-size:13px;margin:6px 0}#welcome h1{margin-bottom:14px}#exit{white-space:nowrap}
+@media(max-width:480px),(max-height:660px){main{padding:15px}#split{margin:10px 0 6px}#welcome h1{font-size:23px;margin-bottom:8px}#demo{font-size:15px;padding:9px 12px}main small{font-size:12px}input{padding:8px}}
+#welcome{padding:22px 24px}#welcome h1{margin:3px 0 12px}#welcome small{line-height:1.5}
+#auth .secret{position:relative;display:block}#auth .secret input{padding-right:64px}
+#auth .secret button{position:absolute;right:5px;top:7px;margin:0;width:auto;min-height:32px;padding:4px 9px;border:none;font-size:13px}
+#auth input:focus{outline:2px solid #9072ae;outline-offset:1px}
+#auth input[aria-invalid=true]{border-color:#b23c4e}
+#split{font-size:14px;color:#635273}#invite{background:#edf7f1;padding:8px 10px;border-radius:8px}
+#optional{margin-bottom:12px}#optional small{margin-top:5px}#note{border-top:1px solid #eee7f4;padding-top:9px}
+#hint{text-align:left;font-size:13px;margin:5px 0}#switch,#reset{font-size:14px}
+@media(max-width:480px){#welcome{padding:16px}#welcome #demo{font-size:15px}#welcome small{font-size:12px}#welcome h1{font-size:22px}}
+</style>
+<main id=welcome>
+<small>연습용 가계부　·　가상 계정</small><h1>월간 가계부</h1>
+<button id=demo type=button><span>예시 데이터 체험하기<small>가입 없이 3개월치 장부를 둘러보세요.</small></span><i aria-hidden=true>›</i></button>
+<div id=split>로그인</div>
+<form id=auth autocomplete=off>
+<div id=invite hidden>초대 확인 완료 · 이메일 없이도 가입할 수 있어요.</div>
+<label hidden id=nickname>이름 또는 닉네임<input id=nick maxlength=12 placeholder="장부에 표시할 이름"></label>
+<label>아이디<input id=username required autocomplete=off autocapitalize=none spellcheck=false maxlength=24 placeholder="영문, 숫자, 밑줄 3~24자"></label>
+<div><label for=pass id=pass-title style="margin-bottom:0">비밀번호</label><span class=secret><input id=pass type=password autocomplete=new-password minlength=8 maxlength=80 required placeholder="연습용 비밀번호 8자 이상"><button id=reveal type=button aria-label="비밀번호 표시" aria-pressed=false>보기</button></span></div>
+<label hidden id=repeat>비밀번호 확인<input id=confirm type=password autocomplete=new-password autocomplete=new-password maxlength=80 placeholder="한 번 더 입력하세요"></label>
+<label hidden id=optional>복구 이메일 · 선택<input id=email type=email maxlength=100 autocomplete=off placeholder="예시  name@example.test"><small>이메일이 없으면 관리자 확인으로 재설정해요. 시제품은 @example.test 주소만 받아요.</small></label>
+<output id=hint role=status></output>
+<button id=submit class=active>로그인</button></form>
+<div class=row><button id=switch>회원가입</button><button id=reset>비밀번호 찾기</button></div>
+<small id=note>이 탭에서만 쓰는 연습 계정이에요. 실제 비밀번호나 개인정보는 입력하지 마세요.</small>
+<footer><a href="plan.html">PHASE 8 개발 계획</a>　·　<a href="sample.json" download>예제 JSON 받기</a></footer></main>
+<input type=file hidden id=file accept=".json,application/json">
+<header hidden id=bar><nav><b id=name></b><button id=pc>PC</button><button id=mobile>모바일</button><button id=refresh>다시 읽기</button><button id=network></button><button id=manage>데이터 관리</button><button id=exit>로그아웃</button></nav><output id=status aria-live=polite></output></header>
+<dialog id=popup><h3></h3><p></p><section></section><output id=err></output><div></div></dialog>
+<script type="module" src="mock.js"></script></html>

@@ -1,0 +1,13 @@
+{
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.3",
+    "postcss": "8.5.35",
+    "tailwindcss": "3.4.17"
+  },
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build.cjs",
+    "check": "node scripts/build.cjs --check && node --test tests/storage.test.cjs",
+    "test:db": "node tests/policies.mjs"
+  }
+}

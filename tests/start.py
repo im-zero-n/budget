@@ -19,11 +19,7 @@ with sync_playwright() as pw:
         lambda r: (
             r.fulfill(path=root / "index.html")
             if r.request.url == site
-            else (
-                r.fulfill(path=Path(os.environ["TAILWIND_JS"]).resolve())
-                if r.request.url == "https://cdn.tailwindcss.com/"
-                else r.abort()
-            )
+            else r.abort()
         ),
     )
     p.goto(site)

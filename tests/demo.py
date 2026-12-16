@@ -1,6 +1,6 @@
 """Exercise the sandbox with a connected synthetic ledger."""
 
-import os, shutil
+import shutil
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -19,8 +19,6 @@ with sync_playwright() as pw:
     def route(r):
         if r.request.url == site:
             r.fulfill(path=ROOT / "index.html")
-        elif r.request.url == "https://cdn.tailwindcss.com/":
-            r.fulfill(path=Path(os.environ["TAILWIND_JS"]).resolve())
         else:
             requests.append(r.request.url)
             r.abort()
