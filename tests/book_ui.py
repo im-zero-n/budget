@@ -34,6 +34,9 @@ try:
         def ready(p):
             p.frame_locator('iframe').locator('#exp-note').wait_for()
             assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            assert p.locator('#file').is_hidden()
+            assert p.locator('iframe').bounding_box()['width']==p.viewport_size['width']
+            assert p.locator('header').bounding_box()['height']<120
         def count(p):
             return p.frames[-1].evaluate('getCurrentMonth().transactions.length')
         def add(p,text):
@@ -53,6 +56,8 @@ try:
         mobile=page(390)
         other=page(320)
         other.goto(origin)
+        other.locator('#demo').wait_for()
+        assert other.locator('form label:visible input').evaluate_all('els=>els.map(e=>e.id)')==['username','password','reveal']
         other.click('#demo')
         ready(other)
         assert count(other)==8
