@@ -78,7 +78,13 @@ nav button.on {
 nav small {
   font-size: 12px;
 }
+/* See docs/typography.md. The book has its own viewport inside the frame. */
 #stage {
+  --entry-title: 25px;
+  --dialog-title: 20px;
+  --guide-title: 22px;
+  --loading-text: 20px;
+  --support-text: 13px;
   background: #faf8f7;
   position: relative;
   flex: 1;
@@ -89,6 +95,14 @@ nav small {
   display: flex;
   flex-direction: column;
   container-type: inline-size;
+}
+@container (width < 768px) {
+  #stage > :is(main, dialog) {
+    --entry-title: 20px;
+    --dialog-title: 17px;
+    --guide-title: 17px;
+    --loading-text: 15px;
+  }
 }
 #stage.phone {
   max-width: 390px;
@@ -124,10 +138,10 @@ h2 {
   letter-spacing: -0.6px;
 }
 h1 {
-  font-size: 25px;
+  font-size: var(--entry-title);
 }
 h2 {
-  font-size: 20px;
+  font-size: var(--dialog-title);
 }
 p,
 small {
@@ -349,9 +363,6 @@ button:disabled {
     font-size: 12px;
     padding: 6px 12px;
   }
-  h1 {
-    font-size: 23px;
-  }
   .tile {
     padding: 11px 9px;
     gap: 9px;
@@ -504,7 +515,7 @@ dialog .tile small {
 }
 .manual h2 {
   margin: 5px 0 17px;
-  font-size: 22px;
+  font-size: var(--guide-title);
   letter-spacing: -0.6px;
 }
 .manual ol {
@@ -606,7 +617,7 @@ dialog .row button {
   font-size: 13px;
 }
 :is(.manual.narrow, .manual.compact) h2 {
-  font-size: 19px;
+  font-size: min(19px, var(--guide-title));
   margin-bottom: 10px;
 }
 :is(.manual.narrow, .manual.compact) li {
@@ -876,6 +887,12 @@ summary {
 }
 #stage:has(#entry:not([hidden]) #againField:not([hidden])) .keep input {
   height: 16px;
+}
+#progress {
+  font-size: var(--loading-text);
+}
+#delay {
+  font-size: var(--support-text);
 }
 #waiting {
   border: 0;

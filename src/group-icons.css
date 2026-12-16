@@ -57,6 +57,11 @@ header h1 {
   font-size: 18px;
   overflow-wrap: anywhere;
 }
+@media (max-width: 767px) {
+  #icon-picker h2 {
+    font-size: 17px;
+  }
+}
 #icon-picker p {
   color: #796c83;
   font-size: 13px !important;

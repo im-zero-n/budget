@@ -23,6 +23,27 @@ try:
         def fits():
             assert p.evaluate('document.documentElement.scrollWidth<=innerWidth && stage.scrollWidth<=stage.clientWidth')
         visible('#submit')
+        for width in (320,390,767,768,1024,1280):
+            p.set_viewport_size({'width':width,'height':820})
+            sizes=p.evaluate("""async () => {
+                const size = e => parseFloat(getComputedStyle(e).fontSize);
+                const dialog = document.getElementById('waiting');
+                const label = document.getElementById('progress');
+                label.textContent = '예시 가계부를 준비하고 있어요.';
+                dialog.showModal();
+                await document.fonts.ready;
+                const oneLine = label.offsetHeight <= parseFloat(getComputedStyle(label).lineHeight) + 1;
+                const result = ['#title','#account h2','#ask h2','#progress','#delay'].map(
+                    selector => size(document.querySelector(selector))
+                );
+                dialog.close();
+                label.textContent = '';
+                return [...result, oneLine];
+            }""")
+            expected=[20,17,17,15,13,True] if width<768 else [25,20,20,20,13,True]
+            assert sizes==expected,(width,sizes)
+        print('PASS entry, dialog and loading typography',flush=True)
+        p.set_viewport_size({'width':390,'height':820})
         assert not p.is_checked('#keep') and not p.is_visible('#demo')
         p.check('#keep')
         visible('#duration')
@@ -43,6 +64,9 @@ try:
             p.set_viewport_size({'width':width,'height':820})
             fits()
             p.click('#manual')
+            heading=p.locator('#guide h2:visible')
+            heading.wait_for()
+            assert heading.evaluate('e=>getComputedStyle(e).fontSize')==('17px' if width<768 else '22px')
             positions=set()
             for i in range(12):
                 p.select_option('#guide select',str(i))
@@ -77,6 +101,20 @@ try:
         for w in (320,360,390,430,640,767,768,900,1024,1440):
             p.set_viewport_size({'width':w,'height':820})
             fits()
+            # Ledger roles in docs/typography.md. Measure the rendered frame, including its overrides.
+            actual=f.evaluate("""() => [
+                'header h1', '#month-select', '#btn-toggle-new-month', '#category-table-body td',
+                '.bars article', '#exp-amount', '.keys button', '#tx-table-body td:nth-child(4)',
+                '#compare-category-select', '#plan-expected-income-formatted', '#organizer-title',
+                '#icon-picker h2', '#edit-title'
+            ].map(s=>parseFloat(getComputedStyle(document.querySelector(s)).fontSize))""")
+            if w < 768:
+                expected=[18 if w<640 else 20,14,12,12,12,14,16,15,14,16 if w<640 else 18,17,17,16]
+            elif w < 1024:
+                expected=[20,12,12,12,13,12,16,13,12,18,17,18,16]
+            else:
+                expected=[23,14,14,15,15,15,17,15,14,20,18,18,18]
+            assert actual==expected,(w,actual)
             assert f.evaluate("""() => {
               const badges=[...document.querySelectorAll('#tx-table-body td:nth-child(2) span.rounded-md')];
               return badges.some(b=>b.querySelector('svg')) && badges.some(b=>!b.querySelector('svg')) &&
