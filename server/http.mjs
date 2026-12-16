@@ -1,3 +1,4 @@
+import {clientAddress} from './runtime.mjs';
 import {book} from './book.mjs';
 import {frame,policy} from './frame.mjs';
 import {createServer} from 'node:http';
@@ -26,7 +27,7 @@ async function bodyOf(req,limit=8192){
   if(!data||Array.isArray(data)||typeof data!=='object')throw new Rejected();
   return data;
 }
-export function server({service,origin,db}){
+export function server({service,origin,db,railway=false}){
   return createServer({requestTimeout:15000,headersTimeout:10000},async(req,res)=>{
     res.setHeader('Cache-Control','no-store');
     res.setHeader('X-Content-Type-Options','nosniff');
@@ -36,7 +37,8 @@ export function server({service,origin,db}){
       res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data));
     };
     try{
-      const file=assets.get(req.url==='/?book'?'/':req.url);
+      if(req.method==='GET'&&req.url==='/health')return reply(200,{ok:true});
+      const file=assets.get(['/?book','/?account'].includes(req.url)?'/':req.url);
       if(file&&req.method==='GET'){
         if(req.url==='/frame')res.setHeader('Content-Security-Policy',policy+";frame-ancestors 'self'");
         res.writeHead(200,{'Content-Type':file.type+'; charset=utf-8'});return res.end(file.body);
@@ -55,7 +57,7 @@ export function server({service,origin,db}){
         return reply(200,await book(db,t,await bodyOf(req,8*1024*1024)));
       }
       const data=await bodyOf(req);
-      await service.throttle('ip',req.socket.remoteAddress,80);
+      await service.throttle('ip',clientAddress(req,railway),80);
       switch(req.url){
         case '/api/signup':return reply(201,await service.signup(data));
         case '/api/login':{

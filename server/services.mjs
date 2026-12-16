@@ -9,7 +9,7 @@ function required(name){
 export function connect(databaseUrl){
   const url=new URL(databaseUrl);
   if(url.search || !['postgres:', 'postgresql:'].includes(url.protocol))throw Error('Use a PostgreSQL URL without query parameters');
-  const pool=new pg.Pool({connectionString:databaseUrl,ssl:{rejectUnauthorized:true},max:5,
+  const pool=new pg.Pool({connectionString:databaseUrl,ssl:{rejectUnauthorized:true},max:3,idleTimeoutMillis:10000,
     connectionTimeoutMillis:5000,statement_timeout:10000});
   pool.on('error',()=>console.error('Database connection lost'));
   return {
@@ -54,7 +54,8 @@ export function supabase({url,secret,publishable,request=fetch}){
 }
 
 export function config(){
-  const origin=required('APP_ORIGIN'),aliasDomain=process.env.AUTH_ALIAS_DOMAIN||'ledger.invalid';
+  const origin=process.env.APP_ORIGIN||(process.env.RAILWAY_PUBLIC_DOMAIN?'https://'+process.env.RAILWAY_PUBLIC_DOMAIN:required('APP_ORIGIN'));
+  const aliasDomain=process.env.AUTH_ALIAS_DOMAIN||'ledger.invalid';
   if(!/^https:\/\/[a-z0-9.-]+(:\d+)?$/.test(origin)||!/^([a-z0-9-]+\.)+[a-z]{2,}$/.test(aliasDomain))throw Error('Invalid origin or alias domain');
   const key=Buffer.from(required('THROTTLE_KEY_B64'),'base64');
   const provider=supabase({url:required('SUPABASE_URL'),secret:required('SUPABASE_SECRET_KEY'),

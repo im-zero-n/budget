@@ -2,7 +2,7 @@ const $=id=>document.getElementById(id);
 const form=document.querySelector('form');
 window.addEventListener('hashchange',()=>{if(location.hash)location.reload()});
 const params=new URLSearchParams(location.hash.slice(1));
-const resume=location.search==='?book';
+const accountPage=location.search==='?account';
 history.replaceState(null,'','/');
 const link=['invite','reset'].find(k=>params.has(k));
 let token=link?params.get(link):'',mode;
@@ -64,7 +64,7 @@ form.onsubmit=async event=>{
  try{
   await request(mode,data);
   token='';
-  if(mode==='login'){await current();await openBook(false)}
+  if(mode==='login')await openBook(false)
   else if(mode==='signup')display('login','가입했어요. 아이디와 비밀번호로 로그인하세요.');
   else display('login','새 비밀번호로 로그인하세요.');
  }catch(status){
@@ -115,7 +115,7 @@ function mount(body){
  frame.src='/frame';
  $('workspace').append(frame);
 }
-async function openBook(demo){
+async function openBook(demo,initial=false){
  $('open').disabled=$('demo').disabled=true;
  try{
   practice=demo;
@@ -130,8 +130,12 @@ async function openBook(demo){
   status(demo?'예시 데이터예요. 변경 내용은 저장되지 않아요.':base.body?'최신 기록을 불러왔어요.':'첫 입력부터 계정에 자동 저장돼요.');
   if(!demo)history.replaceState(null,'','/?book');
   mount(base.body);
- }catch{
-  $('result').textContent='가계부를 불러오지 못했어요. 로그인과 연결을 확인하세요.';
+ }catch(code){
+  if(code===401)display('login',initial?'':'로그인이 만료됐어요. 다시 로그인하세요.');
+  else{
+   display('login','가계부를 불러오지 못했어요. 연결을 확인하고 다시 시도하세요.');
+   $('open').hidden=false;
+  }
  }finally{$('open').disabled=$('demo').disabled=false}
 }
 async function flush(){
@@ -167,7 +171,7 @@ $('open').onclick=()=>openBook(false);
 $('exit').onclick=()=>{
  if(dirty()&&!confirm('저장하지 못한 변경 내용이 사라져요. JSON 백업 없이 나갈까요?'))return;
  draft=pending=null;
- location.replace('/');
+ location.replace(practice?'/':'/?account');
 };
 window.addEventListener('beforeunload',e=>{if(dirty()){e.preventDefault();e.returnValue=true}});
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
@@ -221,7 +225,11 @@ if(!link){
  form.inert=true;
  $('demo').disabled=true;
  try{
-  await current();
-  if(resume)await openBook(false);
- }catch{}finally{form.inert=false;$('demo').disabled=false}
+  if(accountPage){
+   await current();
+   history.replaceState(null,'','/?account');
+  }else await openBook(false,true);
+ }catch(code){
+  if(code!==401)$('result').textContent='계정 정보를 확인하지 못했어요. 잠시 후 다시 시도하세요.';
+ }finally{form.inert=false;$('demo').disabled=false}
 }

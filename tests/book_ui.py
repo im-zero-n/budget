@@ -77,6 +77,9 @@ try:
         status(mobile,'계정에 저장')
         reopen(pc)
         assert count(pc)==2
+        pc.goto(origin)
+        ready(pc)
+        assert count(pc)==2
         print('PASS two devices and stale version',flush=True)
         with pc.expect_download() as event:pc.click('#download')
         backup=event.value.path().read_bytes()
