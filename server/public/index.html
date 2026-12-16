@@ -12,6 +12,8 @@
 <small>월간 가계부　/　계정 관리</small>
 <h1 id="title">로그인</h1>
 <p id="detail"></p>
+<button id="demo" hidden>예시 가계부 체험하기</button>
+<button id="open" hidden>내 가계부 열기</button>
 <form>
 <label id="nicknameField">이름 또는 닉네임<input id="nickname" autocomplete="nickname" required maxlength="12"></label>
 <label id="usernameField">아이디<input id="username" autocomplete="username" required pattern="[A-Za-z0-9_]{3,24}" maxlength="24" autocapitalize="none" placeholder="영문, 숫자, 밑줄 3~24자"></label>
@@ -24,5 +26,12 @@
 </form>
 <nav><button id="back">로그인으로 돌아가기</button><button id="recover">비밀번호 찾기</button><button id="logout">로그아웃</button></nav>
 </main>
+<section hidden id="workspace">
+<header><strong id="owner"></strong><span role="status" id="state"></span>
+<button id="retry" hidden>저장 재시도</button>
+<select id="points" aria-label="변경 전 임시 백업 다운로드" hidden></select><button id="download">JSON 백업</button><button id="restore">복원</button>
+<input type="file" id="file" accept=".json" hidden>
+<button id="exit">계정 관리</button></header>
+</section>
 </body>
 </html>

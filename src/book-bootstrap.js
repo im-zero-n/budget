@@ -1,6 +1,3 @@
-    const initial=lab.start(createSampleState(),createCleanInitialState());
-    appState=initial;
-    txDateSortOrder=initial.txDateSortOrder;
     window.exportLedger=buildBackupPayload;
     window.normalizeBackup=p=>{
       if(p.backupVersion!==undefined&&p.backupVersion!==1)throw Error('지원하지 않는 버전');
@@ -29,5 +26,9 @@
       if(ids.some(x=>!/^[a-zA-Z0-9_.:-]{1,150}$/.test(x.id)))throw Error('ID');
       return next;
     };
+    const initial=lab.start(createSampleState(),createCleanInitialState());
+    appState=initial;
+    txDateSortOrder=initial.txDateSortOrder;
     selectedCompareMonths=appState.selectedCompareMonths;
     recalculateAll();
+    window.bookReady=true;

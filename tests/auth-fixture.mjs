@@ -12,7 +12,7 @@ export async function fixture(){
  await db.exec(`create role anon;create role authenticated;create role service_role;
  create schema auth;create table auth.users(id uuid primary key);
  create function auth.uid() returns uuid language sql stable as $$select current_setting('request.jwt.claim.sub',true)::uuid$$;`);
- for(const file of ['001_ledger','002_auth'])await db.exec(readFileSync('supabase/'+file+'.sql','utf8'));
+ for(const file of ['001_ledger','002_auth','003_account_ledger'])await db.exec(readFileSync('supabase/'+file+'.sql','utf8'));
  const request=async (url,init)=>{
   const path=url.split('/auth/v1/')[1];
   const body=init.body?JSON.parse(init.body):{};
