@@ -801,6 +801,12 @@ dialog .row button {
 [hidden] {
   display: none !important;
 }
+@container (min-width: 768px) {
+  /* Match the ledger’s centered 72rem wrapper and its inner padding. */
+  #workspace > header {
+    padding-inline: max(1.5rem, 50% - 34.5rem);
+  }
+}
 #workspace {
   display: flex;
   flex: 1;
