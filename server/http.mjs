@@ -44,8 +44,8 @@ export function server({service,origin,db}){
       const t=(req.headers.cookie||'').split(/;\s*/).find(x=>x.startsWith(cookie+'='))?.slice(cookie.length+1);
       if(req.method==='GET'&&req.url==='/api/book')return reply(200,await book(db,t));
       if(req.method==='GET'&&req.url==='/api/session'){
-        const {username,nickname,verified}=await service.session(t);
-        return reply(200,{username,nickname,verified});
+        const {username,nickname}=await service.session(t);
+        return reply(200,{username,nickname});
       }
       if(req.method!=='POST'||req.headers.origin!==origin||
         req.headers['content-type']?.split(';')[0]!=='application/json')throw new Rejected(403);
@@ -66,15 +66,9 @@ export function server({service,origin,db}){
         case '/api/logout':
           await service.logout(t);
           res.setHeader('Set-Cookie',sessionCookie('',0));break;
-        case '/api/recover':
-          // No indication whether this username has a verified recovery address.
-          service.recover(data.username).catch(()=>{});
-          return reply(202,{ok:true});
-        case '/api/verify':await service.verify(data.token);break;
         case '/api/reset':
           await service.reset(data.token,data.password);
           await service.logout(t);res.setHeader('Set-Cookie',sessionCookie('',0));break;
-        case '/api/email':await service.email(t,data.email,data.password);break;
         default:throw new Rejected(404);
       }
       reply(200,{ok:true});

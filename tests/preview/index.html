@@ -12,7 +12,7 @@ main{padding:24px;max-width:398px}main button{font-size:14px;padding:9px}h1{marg
 #auth input:focus{outline:2px solid #9072ae;outline-offset:1px}
 #auth input[aria-invalid=true]{border-color:#b23c4e}
 #split{font-size:14px;color:#635273}#invite{background:#edf7f1;padding:8px 10px;border-radius:8px}
-#optional{margin-bottom:12px}#optional small{margin-top:5px}#note{border-top:1px solid #eee7f4;padding-top:9px}
+#note{border-top:1px solid #eee7f4;padding-top:9px}
 #hint{text-align:left;font-size:13px;margin:5px 0}#switch,#reset{font-size:14px}
 @media(max-width:480px){#welcome{padding:16px}#welcome #demo{font-size:15px}#welcome small{font-size:12px}#welcome h1{font-size:22px}}
 </style>
@@ -21,12 +21,11 @@ main{padding:24px;max-width:398px}main button{font-size:14px;padding:9px}h1{marg
 <button id=demo type=button><span>예시 데이터 체험하기<small>가입 없이 3개월치 장부를 둘러보세요.</small></span><i aria-hidden=true>›</i></button>
 <div id=split>로그인</div>
 <form id=auth autocomplete=off>
-<div id=invite hidden>초대 확인 완료 · 이메일 없이도 가입할 수 있어요.</div>
+<div id=invite hidden>초대 확인 완료 · 아이디와 비밀번호로 가입하세요.</div>
 <label hidden id=nickname>이름 또는 닉네임<input id=nick maxlength=12 placeholder="장부에 표시할 이름"></label>
 <label>아이디<input id=username required autocomplete=off autocapitalize=none spellcheck=false maxlength=24 placeholder="영문, 숫자, 밑줄 3~24자"></label>
 <div><label for=pass id=pass-title style="margin-bottom:0">비밀번호</label><span class=secret><input id=pass type=password autocomplete=new-password minlength=8 maxlength=80 required placeholder="연습용 비밀번호 8자 이상"><button id=reveal type=button aria-label="비밀번호 표시" aria-pressed=false>보기</button></span></div>
 <label hidden id=repeat>비밀번호 확인<input id=confirm type=password autocomplete=new-password autocomplete=new-password maxlength=80 placeholder="한 번 더 입력하세요"></label>
-<label hidden id=optional>복구 이메일 · 선택<input id=email type=email maxlength=100 autocomplete=off placeholder="예시  name@example.test"><small>이메일이 없으면 관리자 확인으로 재설정해요. 시제품은 @example.test 주소만 받아요.</small></label>
 <output id=hint role=status></output>
 <button id=submit class=active>로그인</button></form>
 <div class=row><button id=switch>회원가입</button><button id=reset>비밀번호 찾기</button></div>
