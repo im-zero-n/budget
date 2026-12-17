@@ -36,11 +36,14 @@ try:
                 const result = ['#title','#account h2','#ask h2','#progress','#delay'].map(
                     selector => size(document.querySelector(selector))
                 );
+                const style = getComputedStyle(label);
+                result.push(style.fontWeight, style.webkitTextStrokeWidth);
                 dialog.close();
                 label.textContent = '';
                 return [...result, oneLine];
             }""")
-            expected=[20,17,17,15,13,True] if width<768 else [25,20,20,20,13,True]
+            expected=[20,17,17,15,13] if width<768 else [25,20,20,17,13]
+            expected.extend(['400','0.1px',True])
             assert sizes==expected,(width,sizes)
         print('PASS entry, dialog and loading typography',flush=True)
         p.set_viewport_size({'width':390,'height':820})
