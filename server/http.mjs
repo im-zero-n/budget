@@ -17,6 +17,16 @@ const assets = new Map(
     },
   ]),
 );
+for (const [name, type] of Object.entries({
+  'favicon.ico': 'image/x-icon',
+  'favicon.svg': 'image/svg+xml',
+  'apple-touch-icon.png': 'image/png',
+  'icon-192.png': 'image/png',
+  'icon-512.png': 'image/png',
+  'site.webmanifest': 'application/manifest+json',
+})) {
+  assets.set('/' + name, { type, body: readFileSync(new URL('public/' + name, import.meta.url)) });
+}
 assets.set('/changes.mjs', {
   type: 'text/javascript',
   body: readFileSync(new URL('public/changes.mjs', import.meta.url)),
@@ -85,7 +95,7 @@ export function server({ service, origin, db, railway = false }) {
     res.setHeader('Referrer-Policy', 'no-referrer');
     res.setHeader(
       'Content-Security-Policy',
-      "default-src 'none';script-src 'self';style-src 'self';font-src 'self';img-src 'self';connect-src 'self';frame-src 'self';form-action 'self';frame-ancestors 'none';base-uri 'none'",
+      "default-src 'none';script-src 'self';style-src 'self';font-src 'self';img-src 'self';manifest-src 'self';connect-src 'self';frame-src 'self';form-action 'self';frame-ancestors 'none';base-uri 'none'",
     );
     const reply = (status, data) => {
       res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });

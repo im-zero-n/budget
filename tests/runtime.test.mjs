@@ -24,3 +24,29 @@ test('Railway liveness requires no secret or DB round trip',async t=>{
  assert.equal(res.status,200);
  assert.deepEqual(await res.json(),{ok:true});
 });
+test('public entry advertises the same title and icons before login', async t => {
+  const app = server({});
+  await new Promise(ok => app.listen(0, '127.0.0.1', ok));
+  t.after(() => app.close());
+  const get = path => fetch('http://127.0.0.1:' + app.address().port + path);
+  const entry = await get('/');
+  assert.match(entry.headers.get('content-security-policy'), /manifest-src 'self'/);
+  const html = await entry.text();
+  assert.match(html, /<title>월간 가계부<\/title>/);
+  for (const path of ['/favicon.ico','/favicon.svg','/apple-touch-icon.png','/site.webmanifest']) {
+    assert.ok(html.includes('href="' + path + '"'));
+  }
+  const manifest = await (await get('/site.webmanifest')).json();
+  assert.equal(manifest.short_name, '월간 가계부');
+  for (const [path, type] of [['/favicon.ico','image/x-icon'], ['/favicon.svg','image/svg+xml']]) {
+    const response = await get(path);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('content-type'), type);
+  }
+  for (const {src, sizes} of [...manifest.icons,{src:'/apple-touch-icon.png',sizes:'180x180'}]) {
+    const response = await get(src);
+    assert.equal(response.headers.get('content-type'), 'image/png');
+    const bytes = Buffer.from(await response.arrayBuffer());
+    assert.equal(bytes.readUInt32BE(16) + 'x' + bytes.readUInt32BE(20), sizes);
+  }
+});
