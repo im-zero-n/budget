@@ -33,7 +33,7 @@ test('public entry advertises the same title and icons before login', async t =>
   assert.match(entry.headers.get('content-security-policy'), /manifest-src 'self'/);
   const html = await entry.text();
   assert.match(html, /<title>월간 가계부<\/title>/);
-  for (const path of ['/favicon.ico','/favicon.svg','/apple-touch-icon.png','/site.webmanifest']) {
+  for (const path of ['/favicon.ico','/favicon.svg','/favicon-32.png','/favicon-48.png','/apple-touch-icon-180x180.png','/site.webmanifest']) {
     assert.ok(html.includes('href="' + path + '"'));
   }
   const manifest = await (await get('/site.webmanifest')).json();
@@ -43,7 +43,10 @@ test('public entry advertises the same title and icons before login', async t =>
     assert.equal(response.status, 200);
     assert.equal(response.headers.get('content-type'), type);
   }
-  for (const {src, sizes} of [...manifest.icons,{src:'/apple-touch-icon.png',sizes:'180x180'}]) {
+  for (const {src, sizes} of [...manifest.icons,
+    {src:'/favicon-32.png',sizes:'32x32'}, {src:'/favicon-48.png',sizes:'48x48'},
+    {src:'/apple-touch-icon.png',sizes:'180x180'}, {src:'/apple-touch-icon-180x180.png',sizes:'180x180'}
+  ]) {
     const response = await get(src);
     assert.equal(response.headers.get('content-type'), 'image/png');
     const bytes = Buffer.from(await response.arrayBuffer());

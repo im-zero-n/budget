@@ -21,6 +21,8 @@ for (const [name, type] of Object.entries({
   'share-ledger.jpg': 'image/jpeg',
   'favicon.ico': 'image/x-icon',
   'favicon.svg': 'image/svg+xml',
+  'favicon-32.png': 'image/png',
+  'favicon-48.png': 'image/png',
   'apple-touch-icon.png': 'image/png',
   'icon-192.png': 'image/png',
   'icon-512.png': 'image/png',
@@ -28,6 +30,7 @@ for (const [name, type] of Object.entries({
 })) {
   assets.set('/' + name, { type, body: readFileSync(new URL('public/' + name, import.meta.url)) });
 }
+assets.set('/apple-touch-icon-180x180.png', assets.get('/apple-touch-icon.png'));
 assets.set('/changes.mjs', {
   type: 'text/javascript',
   body: readFileSync(new URL('public/changes.mjs', import.meta.url)),
