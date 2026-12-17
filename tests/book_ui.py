@@ -71,7 +71,7 @@ try:
         pc.click('#sendHome')
         assert pc.evaluate('shared')=={
             'title':'월간 가계부',
-            'text':'오늘 쓴 돈부터 가볍게 적어 볼까요? 나만의 월간 가계부를 시작해 보세요.',
+            'text':'이번 달, 어디에 얼마나 썼을까요?',
             'url':origin+'/'
         }
         pc.evaluate('delete navigator.share')
