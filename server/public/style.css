@@ -1038,3 +1038,36 @@ input:focus-visible {
   display: block;
   min-width: 0;
 }
+
+#openShare, .shareActions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+#openShare span {
+  margin: 0;
+  color: inherit;
+}
+@container (width < 768px) {
+  #openShare span { display: none; }
+  #openShare { min-width: 32px; min-height: 32px; }
+}
+#shareHome {
+  max-width: 340px;
+  padding: 16px 20px 20px;
+}
+#shareHome .row { margin-bottom: 4px; }
+#closeShare { font: 21px/1 sans-serif; }
+#sharePrivacy { margin: 0 0 16px; }
+.shareActions { display: flex; gap: 8px; }
+.shareActions button {
+  flex: 1;
+  padding: 8px 4px;
+  min-height: 40px;
+  font-size: 14px;
+  background: #f7f5f8;
+}
+#sendHome { background: #f1e9fb; }
+.shareActions button:hover { background: #e8dafa; }
+#shareStatus:empty { display: none; }

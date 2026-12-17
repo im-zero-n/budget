@@ -50,3 +50,20 @@ test('public entry advertises the same title and icons before login', async t =>
     assert.equal(bytes.readUInt32BE(16) + 'x' + bytes.readUInt32BE(20), sizes);
   }
 });
+test('sharing exposes only the public homepage and a static preview without login', async t => {
+  const origin = 'https://budget.example';
+  const app = server({origin});
+  await new Promise(ok => app.listen(0,'127.0.0.1',ok));
+  t.after(()=>app.close());
+  const base = 'http://127.0.0.1:' + app.address().port;
+  for (const path of ['/', '/?book', '/?account']) {
+    const html = await (await fetch(base + path)).text();
+    assert.ok(html.includes('property="og:url" content="' + origin + '/"'));
+    assert.ok(html.includes('property="og:image" content="' + origin + '/share-ledger.jpg"'));
+    assert.match(html,/property="og:description" content="이번 달/);
+    assert.ok(!html.includes('{{PUBLIC_ORIGIN}}'));
+  }
+  const image = await fetch(base + '/share-ledger.jpg');
+  assert.equal(image.headers.get('content-type'),'image/jpeg');
+  assert.deepEqual(Buffer.from(await image.arrayBuffer()),readFileSync('server/public/share-ledger.jpg'));
+});

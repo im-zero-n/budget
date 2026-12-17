@@ -55,6 +55,37 @@ try:
         mobile=page(390)
         other=page(320)
         signup(pc,'tester_83')
+        pc.evaluate("""() => {
+          history.replaceState(null, '', '/?book#private');
+          Object.defineProperty(navigator,'clipboard',{value:{writeText:async link=>window.copied=link}});
+          Object.defineProperty(navigator,'share',{configurable:true,value:async data=>window.shared=data});
+          Object.defineProperty(navigator,'canShare',{value:()=>true});
+        }""")
+        for width in (320,390,768,1440):
+            pc.set_viewport_size({'width':width,'height':840})
+            pc.click('#openShare')
+            assert pc.is_visible('#sendHome')
+            assert pc.evaluate('shareHome.scrollWidth<=shareHome.clientWidth && copyHome.offsetTop===sendHome.offsetTop && document.documentElement.scrollWidth<=innerWidth')
+            pc.keyboard.press('Escape')
+        pc.click('#openShare')
+        pc.click('#sendHome')
+        assert pc.evaluate('shared')=={
+            'title':'월간 가계부',
+            'text':'오늘 쓴 돈부터 가볍게 적어 볼까요? 나만의 월간 가계부를 시작해 보세요.',
+            'url':origin+'/'
+        }
+        pc.evaluate('delete navigator.share')
+        pc.click('#openShare')
+        assert pc.is_hidden('#sendHome')
+        pc.click('#copyHome')
+        assert pc.evaluate('copied')==origin+'/'
+        pc.evaluate("()=>{navigator.clipboard.writeText=async()=>{throw Error('denied')}}")
+        pc.click('#openShare')
+        pc.click('#copyHome')
+        assert pc.input_value('#manualLink')==origin+'/'
+        pc.click('#closeShare')
+        pc.evaluate("history.replaceState(null,'','/')")
+        print('PASS sharing only homepage, unsupported share, manual copy',flush=True)
         f=pc.frames[-1]
         assert f.inner_text('h1')=='연습의 가계부'
         f.click('#organize')

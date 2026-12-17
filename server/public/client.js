@@ -321,6 +321,44 @@ $('read').onclick = () => {
   $('learn').close();
   guide();
 };
+// Only share the public homepage, never the current path, query, hash or account.
+const homeLink = new URL('/', location.origin).href;
+const shareDialog = $('shareHome');
+const shareData = {
+  title: '월간 가계부',
+  text: '오늘 쓴 돈부터 가볍게 적어 볼까요? 나만의 월간 가계부를 시작해 보세요.',
+  url: homeLink,
+};
+$('openShare').onclick = () => {
+  text('shareStatus', '');
+  $('manualLink').hidden = true;
+  $('sendHome').hidden = typeof navigator.share !== 'function' ||
+    (typeof navigator.canShare === 'function' && !navigator.canShare(shareData));
+  shareDialog.showModal();
+};
+$('closeShare').onclick = () => shareDialog.close();
+$('copyHome').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(homeLink);
+    shareDialog.close();
+    window.toast('링크를 복사했어요.');
+  } catch {
+    const input = $('manualLink');
+    text('shareStatus', '아래 주소를 직접 복사해 주세요.');
+    input.value = homeLink;
+    input.hidden = false;
+    input.focus();
+    input.select();
+  }
+};
+$('sendHome').onclick = async () => {
+  try {
+    await navigator.share(shareData);
+    shareDialog.close();
+  } catch (error) {
+    if (error.name !== 'AbortError') text('shareStatus', '공유 메뉴를 열지 못했어요. 링크를 복사해 주세요.');
+  }
+};
 $('help').onclick = () => {
   if (practice) return guide();
   text('helpResult', '');

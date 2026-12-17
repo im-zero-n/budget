@@ -18,6 +18,7 @@ const assets = new Map(
   ]),
 );
 for (const [name, type] of Object.entries({
+  'share-ledger.jpg': 'image/jpeg',
   'favicon.ico': 'image/x-icon',
   'favicon.svg': 'image/svg+xml',
   'apple-touch-icon.png': 'image/png',
@@ -89,6 +90,11 @@ async function bodyOf(req, limit = 8192) {
   return data;
 }
 export function server({ service, origin, db, railway = false }) {
+  // Resolve preview URLs once from server configuration, never from request headers.
+  const publicOrigin = new URL(origin || 'http://localhost').origin;
+  const entry = assets.get('/');
+  const bodyHtml = entry.body.toString().replaceAll('{{PUBLIC_ORIGIN}}', publicOrigin);
+  const homepage = { type: entry.type, body: bodyHtml, gzip: gzipSync(bodyHtml) };
   return createServer({ requestTimeout: 15000, headersTimeout: 10000 }, async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -103,12 +109,13 @@ export function server({ service, origin, db, railway = false }) {
     };
     try {
       if (req.method === 'GET' && req.url === '/health') return reply(200, { ok: true });
-      const file = assets.get(['/?book', '/?account'].includes(req.url) ? '/' : req.url);
-      if (file && req.method === 'GET') {
+      const file = ['/', '/?book', '/?account'].includes(req.url) ? homepage : assets.get(req.url);
+      if (file && (req.method === 'GET' || req.method === 'HEAD')) {
         if (req.url === '/frame')
           res.setHeader('Content-Security-Policy', policy + ";frame-ancestors 'self'");
         if (!file.gzip) {
-          res.writeHead(200, { 'Content-Type': file.type, 'Cache-Control': 'private, max-age=86400' });
+          const scope = req.url === '/share-ledger.jpg' ? 'public' : 'private';
+          res.writeHead(200, { 'Content-Type': file.type, 'Cache-Control': scope + ', max-age=86400' });
           return res.end(file.body);
         }
         const zipped = acceptsGzip(req);
