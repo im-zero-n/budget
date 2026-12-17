@@ -30,6 +30,8 @@ for (const [name, type] of Object.entries({
 })) {
   assets.set('/' + name, { type, body: readFileSync(new URL('public/' + name, import.meta.url)) });
 }
+// One explicit tab icon. Keep old URLs available for saved bookmarks.
+assets.set('/ledger-tab.png', assets.get('/favicon-48.png'));
 assets.set('/apple-touch-icon-180x180.png', assets.get('/apple-touch-icon.png'));
 assets.set('/changes.mjs', {
   type: 'text/javascript',
@@ -96,8 +98,13 @@ export function server({ service, origin, db, railway = false }) {
   // Resolve preview URLs once from server configuration, never from request headers.
   const publicOrigin = new URL(origin || 'http://localhost').origin;
   const entry = assets.get('/');
-  const bodyHtml = entry.body.toString().replaceAll('{{PUBLIC_ORIGIN}}', publicOrigin);
-  const homepage = { type: entry.type, body: bodyHtml, gzip: gzipSync(bodyHtml) };
+  const template = entry.body.toString().replaceAll('{{PUBLIC_ORIGIN}}', publicOrigin);
+  function renderEntry(path) {
+    const body = template.replace('{{PAGE_PATH}}', path);
+    return { type: entry.type, body, gzip: gzipSync(body) };
+  }
+  const homepage = renderEntry('/');
+  const sharedEntry = renderEntry('/share');
   return createServer({ requestTimeout: 15000, headersTimeout: 10000 }, async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -112,7 +119,10 @@ export function server({ service, origin, db, railway = false }) {
     };
     try {
       if (req.method === 'GET' && req.url === '/health') return reply(200, { ok: true });
-      const file = ['/', '/?book', '/?account'].includes(req.url) ? homepage : assets.get(req.url);
+      // No redirect. Link crawlers must see the share URL and description before JS runs.
+      const path = req.url.split('?', 1)[0];
+      const file = path === '/share' || path === '/share/' ? sharedEntry
+        : ['/', '/?book', '/?account'].includes(req.url) ? homepage : assets.get(req.url);
       if (file && (req.method === 'GET' || req.method === 'HEAD')) {
         if (req.url === '/frame')
           res.setHeader('Content-Security-Policy', policy + ";frame-ancestors 'self'");

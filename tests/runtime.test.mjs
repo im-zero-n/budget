@@ -33,7 +33,7 @@ test('public entry advertises the same title and icons before login', async t =>
   assert.match(entry.headers.get('content-security-policy'), /manifest-src 'self'/);
   const html = await entry.text();
   assert.match(html, /<title>월간 가계부<\/title>/);
-  for (const path of ['/favicon.ico','/favicon.svg','/favicon-32.png','/favicon-48.png','/apple-touch-icon-180x180.png','/site.webmanifest']) {
+  for (const path of ['/ledger-tab.png','/apple-touch-icon-180x180.png','/site.webmanifest']) {
     assert.ok(html.includes('href="' + path + '"'));
   }
   const manifest = await (await get('/site.webmanifest')).json();
@@ -44,6 +44,7 @@ test('public entry advertises the same title and icons before login', async t =>
     assert.equal(response.headers.get('content-type'), type);
   }
   for (const {src, sizes} of [...manifest.icons,
+    {src:'/ledger-tab.png',sizes:'48x48'},
     {src:'/favicon-32.png',sizes:'32x32'}, {src:'/favicon-48.png',sizes:'48x48'},
     {src:'/apple-touch-icon.png',sizes:'180x180'}, {src:'/apple-touch-icon-180x180.png',sizes:'180x180'}
   ]) {
@@ -59,11 +60,16 @@ test('sharing exposes only the public homepage and a static preview without logi
   await new Promise(ok => app.listen(0,'127.0.0.1',ok));
   t.after(()=>app.close());
   const base = 'http://127.0.0.1:' + app.address().port;
-  for (const path of ['/', '/?book', '/?account']) {
-    const html = await (await fetch(base + path)).text();
-    assert.ok(html.includes('property="og:url" content="' + origin + '/"'));
+  for (const path of ['/', '/?book', '/?account', '/share', '/share/', '/share?from=example']) {
+    const response = await fetch(base + path, {redirect:'error'});
+    assert.equal(response.status, 200);
+    const html = await response.text();
+    const canonical = path.startsWith('/share') ? '/share' : '/';
+    assert.ok(html.includes('property="og:url" content="' + origin + canonical + '"'));
+    assert.ok(!html.includes('from=example'));
+    assert.ok(html.includes('href="/ledger-tab.png"'));
     assert.ok(html.includes('property="og:image" content="' + origin + '/share-ledger.jpg"'));
-    assert.match(html,/property="og:description" content="이번 달/);
+    assert.ok(html.includes('property="og:description" content="이번 달, 어디에 얼마나 썼을까요?"'));
     assert.ok(!html.includes('{{PUBLIC_ORIGIN}}'));
   }
   const image = await fetch(base + '/share-ledger.jpg');

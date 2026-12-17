@@ -16,7 +16,7 @@ try:
             p.on('pageerror',lambda e:errors.append(str(e)))
             return p
         def signup(p,user):
-            p.goto(origin)
+            p.goto(origin + "/share")
             p.click('#signup')
             p.fill('#nickname','연습')
             p.fill('#username',user)
@@ -72,20 +72,20 @@ try:
         assert pc.evaluate('shared')=={
             'title':'월간 가계부',
             'text':'이번 달, 어디에 얼마나 썼을까요?',
-            'url':origin+'/'
+            'url':origin+'/share'
         }
         pc.evaluate('delete navigator.share')
         pc.click('#openShare')
         assert pc.is_hidden('#sendHome')
         pc.click('#copyHome')
-        assert pc.evaluate('copied')==origin+'/'
+        assert pc.evaluate('copied')==origin+'/share'
         pc.evaluate("()=>{navigator.clipboard.writeText=async()=>{throw Error('denied')}}")
         pc.click('#openShare')
         pc.click('#copyHome')
-        assert pc.input_value('#manualLink')==origin+'/'
+        assert pc.input_value('#manualLink')==origin+'/share'
         pc.click('#closeShare')
         pc.evaluate("history.replaceState(null,'','/')")
-        print('PASS sharing only homepage, unsupported share, manual copy',flush=True)
+        print('PASS sharing only /share, unsupported share, manual copy',flush=True)
         f=pc.frames[-1]
         assert f.inner_text('h1')=='연습의 가계부'
         f.click('#organize')

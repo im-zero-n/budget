@@ -321,8 +321,8 @@ $('read').onclick = () => {
   $('learn').close();
   guide();
 };
-// Only share the public homepage, never the current path, query, hash or account.
-const homeLink = new URL('/', location.origin).href;
+// Only share the public entry link, never the current path, query, hash or account.
+const homeLink = new URL('/share', location.origin).href;
 const shareDialog = $('shareHome');
 const shareData = {
   title: '월간 가계부',
