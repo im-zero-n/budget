@@ -506,14 +506,7 @@ $('hideAccount').onclick = () => account.close();
 account.onclose = clearSecrets;
 const panel = $('serviceAdmin');
 let registration;
-function forgetMembers() {
-  $('members').hidden = true;
-  $('memberRows').replaceChildren();
-  $('showMembers').setAttribute('aria-expanded', 'false');
-  text('showMembers', '회원 목록 보기');
-}
 function clearAdmin() {
-  forgetMembers();
   registration = undefined;
   $('stats').hidden = true;
   text('adminResult', '');
@@ -536,17 +529,6 @@ function loadAdmin(action = 'summary', change) {
       text('gateToggle', paused ? '가입 재개' : '가입 중지');
       $('gateToggle').disabled = !paused && total >= capacity;
       text('policy', '비활성 계정 ' + (total-enabled) + '개도 한도에 포함돼요. 가입을 중지해도 기존 회원은 로그인할 수 있어요.');
-      if (info.members) {
-        for (const member of info.members) {
-          const tr = $('memberRows').insertRow();
-          tr.insertCell().textContent = member.nickname;
-          tr.insertCell().textContent = member.joined ?? '—';
-          tr.insertCell().textContent = member.active ? '이용 가능' : '비활성';
-        }
-        $('members').hidden = false;
-        $('showMembers').setAttribute('aria-expanded', 'true');
-        text('showMembers', '회원 목록 접기');
-      }
       $('stats').hidden = false;
       if (change) text('adminResult', paused ? '신규 가입을 중지했어요.' : '가입 중지를 해제했어요.');
     },
@@ -567,7 +549,6 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden && panel.open) panel.close();
 });
 $('refreshAdmin').onclick = () => loadAdmin();
-$('showMembers').onclick = () => $('members').hidden ? loadAdmin('members') : forgetMembers();
 $('gateToggle').onclick = () => {
   if (!registration) return;
   const { paused, revision } = registration;

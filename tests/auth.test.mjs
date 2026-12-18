@@ -108,7 +108,7 @@ test('local Auth REST adapter, DB and cookie API', async (t) => {
   await assert.rejects(service.throttle('test', 'unit', 3), (e) => e.status === 429);
 });
 
-test('admin access, list minimization, pause and stale edits', async t => {
+test('admin access, aggregate-only responses, pause and stale edits', async t => {
   const { db, origin, service, close } = await fixture();
   t.after(close);
   const fields = username => ({ username, nickname: '가상 회원', password: 'fixture-only', again: 'fixture-only' });
@@ -130,7 +130,7 @@ test('admin access, list minimization, pause and stale edits', async t => {
   assert.equal(admin,true);
   const other = await book(b);
   assert.equal(other.admin,false);
-  for (const action of ['summary','registration','members']) {
+  for (const action of ['summary','registration']) {
     await post('',action,{},401);
     await post(b,action,{binding:other.binding,admin:true},403);
     await post(a,action,{binding:other.binding},401);
@@ -138,11 +138,12 @@ test('admin access, list minimization, pause and stale edits', async t => {
   }
   const stats = await post(a,'summary',{binding});
   assert.deepEqual(stats,{total:2,enabled:2,recent:2,capacity:20,paused:false,revision:0});
-  const list = await post(a,'members',{binding});
-  assert.deepEqual(Object.keys(list.members[0]).sort(),['active','joined','nickname']);
+  for(const token of [a,b,'']) assert.deepEqual(await post(token,'members',{binding},404),{ok:false});
+  assert.deepEqual(await post(a,'summary',{binding,username:'other',includeMembers:true}),stats);
+
   await post(a,'registration',{binding,paused:'true',revision:0},400);
   const pause = {binding,paused:true,revision:0};
-  assert.equal((await post(a,'registration',pause)).paused,true);
+  assert.deepEqual(await post(a,'registration',pause),{...stats,paused:true,revision:1});
   await post(a,'registration',pause,409);
   await assert.rejects(service.signup(fields('third')), e=>e.status===423);
   await service.login(fields('other'));
@@ -153,6 +154,6 @@ test('admin access, list minimization, pause and stale edits', async t => {
   assert.equal(fresh.total,3);
   assert.equal(fresh.enabled,2);
   await db.exec('update ledger_private.registration set owner_uid=null');
-  await post(a,'members',{binding},403);
+  await post(a,'summary',{binding},403);
   await assert.rejects(db.exec('set role budget_auth_api; update ledger_private.registration set owner_uid=null'),/permission denied/);
 });
