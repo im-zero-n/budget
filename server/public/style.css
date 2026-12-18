@@ -1095,7 +1095,7 @@ input:focus-visible {
   font-size: var(--dialog-title);
   color: #593d78;
 }
-#serviceAdmin p {
+#serviceAdmin p, #members {
   font-size: var(--support-text);
 }
 #serviceAdmin #refreshAdmin {
@@ -1103,6 +1103,23 @@ input:focus-visible {
   width: 100%;
 }
 #adminResult:empty { display: none; }
+#members {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 10px;
+}
+#members :is(td,th) {
+  text-align: left;
+  padding: 7px 3px;
+  border-bottom: 1px solid #eee8ee;
+  white-space: nowrap;
+}
+#members :first-child:is(td,th) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  unicode-bidi: isolate;
+}
+#members :last-child:is(td,th) { text-align: right; }
 
 #guest {
   width: 100%;
