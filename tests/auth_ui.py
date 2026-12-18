@@ -155,6 +155,7 @@ try:
         ready()
         print('PASS two practice prompts, editing deferral and isolated re-entry',flush=True)
         p.click('#profile')
+        assert not p.is_visible('#openAdmin')
         p.fill('#name','여름')
         p.click('#rename button')
         visible('#accountResult')

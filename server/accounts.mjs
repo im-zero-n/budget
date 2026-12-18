@@ -44,9 +44,10 @@ export function accounts({ db, provider, key, aliasDomain, capacity = 20 }) {
     check(validId(id));
     const row = await first(
       client,
-      'select count(*) as total,count(*) filter(where username=$1) as taken from ledger_private.members',
+      'select count(*) as total,count(*) filter(where username=$1) as taken, (select paused from ledger_private.registration) as paused from ledger_private.members',
       [id],
     );
+    check(row.paused === false, 423);
     check(Number(row.total) < capacity, 403);
     return { available: Number(row.taken) === 0 };
   }
@@ -113,7 +114,8 @@ export function accounts({ db, provider, key, aliasDomain, capacity = 20 }) {
     check(validSecret(t), 401);
     const m = await first(
       db,
-      `select m.uid,m.username,m.nickname,i.welcomed,i.backup_at,i.joined_at,s.expires_at
+      `select m.uid,m.username,m.nickname,i.welcomed,i.backup_at,i.joined_at,s.expires_at,
+      exists(select 1 from ledger_private.registration where owner_uid=m.uid) as admin
       from ledger_private.sessions s join ledger_private.members m using(uid)
       join ledger_private.identities i using(uid) where s.digest=$1 and s.epoch=i.epoch
       and s.expires_at>now() and m.active and not i.resetting`,
@@ -178,10 +180,47 @@ export function accounts({ db, provider, key, aliasDomain, capacity = 20 }) {
       return { ok: true };
     });
   }
+  async function admin(t, action, data) {
+    const user = await session(t);
+    check(user.admin, 403);
+    check(data.binding === createHash('sha256').update('book:').update(hash(t)).digest('hex'), 401);
+    return db.transaction(async tx => {
+      if (action === 'registration') {
+        check(typeof data.paused === 'boolean' && Number.isSafeInteger(data.revision));
+        // The final signup quota check takes this same lock.
+        await tx.query('select pg_advisory_xact_lock(930012)');
+      }
+      const config = await first(tx, `select r.paused,r.revision
+        from ledger_private.registration r join ledger_private.members m on m.uid=r.owner_uid
+        join ledger_private.identities i on i.uid=m.uid join ledger_private.sessions s on s.uid=m.uid
+        where m.uid=$1 and s.digest=$2 and s.epoch=i.epoch and s.expires_at>clock_timestamp()
+        and m.active and not i.resetting for update of r`, [user.uid, hash(t)]);
+      check(config, 403);
+      if (action === 'registration') {
+        check(config.revision === data.revision, 409);
+        await tx.query('update ledger_private.registration set paused=$1,revision=revision+1 where owner_uid=$2',
+          [data.paused, user.uid]);
+        config.paused = data.paused;
+        config.revision++;
+      }
+      const stats = await first(tx, `select count(*)::int as total,
+        count(*) filter(where m.active)::int as enabled,
+        count(*) filter(where i.joined_at >= date_trunc('month',now(),'Asia/Seoul'))::int as recent
+        from ledger_private.members m left join ledger_private.identities i using(uid)`);
+      const result = { ...config, ...stats, capacity };
+      if (action === 'members') {
+        result.members = (await tx.query(`select m.nickname,m.active,
+          to_char(i.joined_at at time zone 'Asia/Seoul','YYYY.MM.DD') as joined
+          from ledger_private.members m left join ledger_private.identities i using(uid)
+          order by i.joined_at desc nulls last,m.uid`)).rows;
+      }
+      return result;
+    });
+  }
   async function pruneExpired() {
     for (const table of ['sessions', 'throttles']) {
       await db.query('delete from ledger_private.' + table + ' where expires_at<=now()');
     }
   }
-  return { available, signup, login, session, logout, edit, throttle, pruneExpired };
+  return { admin, available, signup, login, session, logout, edit, throttle, pruneExpired };
 }

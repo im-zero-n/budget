@@ -1071,3 +1071,52 @@ input:focus-visible {
 #sendHome { background: #f1e9fb; }
 .shareActions button:hover { background: #e8dafa; }
 #shareStatus:empty { display: none; }
+#openAdmin {
+  margin-bottom: 12px;
+}
+#serviceAdmin {
+  width: min(440px, 100% - 28px);
+  padding: clamp(14px, 4vw, 24px);
+}
+#serviceAdmin .statsGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.statsGrid div {
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: #f7f3fa;
+  color: #675775;
+  font-size: var(--support-text);
+}
+.statsGrid b {
+  display: block;
+  font-size: var(--dialog-title);
+  color: #593d78;
+}
+#serviceAdmin p, #members {
+  font-size: var(--support-text);
+}
+#serviceAdmin #refreshAdmin {
+  margin-top: 12px;
+  width: 100%;
+}
+#adminResult:empty { display: none; }
+#members {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 10px;
+}
+#members :is(td,th) {
+  text-align: left;
+  padding: 7px 3px;
+  border-bottom: 1px solid #eee8ee;
+  white-space: nowrap;
+}
+#members :first-child:is(td,th) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  unicode-bidi: isolate;
+}
+#members :last-child:is(td,th) { text-align: right; }
