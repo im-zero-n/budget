@@ -3,6 +3,15 @@ import {createInterface} from 'node:readline';
 import {fixture} from './auth-fixture.mjs';
 const f=await fixture();
 try{
+  if (process.argv.includes('--admin')) {
+    for (const username of ['fixture_admin', 'fixture_other']) {
+      await f.service.signup({username, nickname: username==='fixture_admin'?'연습':'abcdefghijkl',
+        password:'test-password',again:'test-password'});
+    }
+    await f.db.exec(`update ledger_private.registration set owner_uid=(
+      select uid from ledger_private.members where username='fixture_admin');
+      update ledger_private.identities set welcomed=true;`);
+  }
   console.log(f.origin);
   for await(const line of createInterface({input:process.stdin})){
     if(line==='stop')break;

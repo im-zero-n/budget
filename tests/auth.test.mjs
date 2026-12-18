@@ -107,3 +107,52 @@ test('local Auth REST adapter, DB and cookie API', async (t) => {
   for (let i = 0; i < 3; i++) await service.throttle('test', 'unit', 3);
   await assert.rejects(service.throttle('test', 'unit', 3), (e) => e.status === 429);
 });
+
+test('admin access, list minimization, pause and stale edits', async t => {
+  const { db, origin, service, close } = await fixture();
+  t.after(close);
+  const fields = username => ({ username, nickname: '가상 회원', password: 'fixture-only', again: 'fixture-only' });
+  for (const id of ['owner','other']) await service.signup(fields(id));
+  const a = await service.login(fields('owner')), b = await service.login(fields('other'));
+  const cookie = token => '__Host-ledger=' + token;
+  const book = async token => (await fetch(origin+'/api/book',{headers:{Cookie:cookie(token)}})).json();
+  const post = async (token,action,data,status=200,source=origin) => {
+    const r = await fetch(origin+'/api/admin/'+action,{method:'POST',headers:{
+      Cookie:cookie(token), Origin:source, 'Content-Type':'application/json'
+    },body:JSON.stringify(data)});
+    assert.equal(r.status,status,action);
+    assert.equal(r.headers.get('cache-control'),'no-store');
+    return r.json();
+  };
+  assert.equal((await book(a)).admin,false);
+  await db.exec("update ledger_private.registration set owner_uid=(select uid from ledger_private.members where username='owner')");
+  const {binding,admin} = await book(a);
+  assert.equal(admin,true);
+  const other = await book(b);
+  assert.equal(other.admin,false);
+  for (const action of ['summary','registration','members']) {
+    await post('',action,{},401);
+    await post(b,action,{binding:other.binding,admin:true},403);
+    await post(a,action,{binding:other.binding},401);
+    await post(a,action,{binding},403,'https://invalid.example');
+  }
+  const stats = await post(a,'summary',{binding});
+  assert.deepEqual(stats,{total:2,enabled:2,recent:2,capacity:20,paused:false,revision:0});
+  const list = await post(a,'members',{binding});
+  assert.deepEqual(Object.keys(list.members[0]).sort(),['active','joined','nickname']);
+  await post(a,'registration',{binding,paused:'true',revision:0},400);
+  const pause = {binding,paused:true,revision:0};
+  assert.equal((await post(a,'registration',pause)).paused,true);
+  await post(a,'registration',pause,409);
+  await assert.rejects(service.signup(fields('third')), e=>e.status===423);
+  await service.login(fields('other'));
+  await post(a,'registration',{binding,paused:false,revision:1});
+  await service.signup(fields('third'));
+  await db.exec("update ledger_private.members set active=false where username='third'");
+  const fresh = await post(a,'summary',{binding});
+  assert.equal(fresh.total,3);
+  assert.equal(fresh.enabled,2);
+  await db.exec('update ledger_private.registration set owner_uid=null');
+  await post(a,'members',{binding},403);
+  await assert.rejects(db.exec('set role budget_auth_api; update ledger_private.registration set owner_uid=null'),/permission denied/);
+});

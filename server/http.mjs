@@ -143,8 +143,8 @@ export function server({ service, origin, db, railway = false }) {
         ?.slice(cookie.length + 1);
       if (req.method === 'GET' && req.url === '/api/book') {
         const data = await book(db, t);
-        const { nickname, welcomed, backup_at, joined_at, expires_at } = await service.session(t);
-        Object.assign(data, { nickname, welcomed, backup_at, joined_at, expires_at });
+        const { nickname, welcomed, backup_at, joined_at, expires_at, admin } = await service.session(t);
+        Object.assign(data, { nickname, welcomed, backup_at, joined_at, expires_at, admin });
         res.setHeader('Vary', 'Accept-Encoding');
         if (data.body && acceptsGzip(req)) {
           const compressed = await compress(JSON.stringify(data));
@@ -174,6 +174,10 @@ export function server({ service, origin, db, railway = false }) {
       const data = await bodyOf(req);
       await service.throttle('ip', clientAddress(req, railway), 80);
       switch (req.url) {
+        case '/api/admin/summary':
+        case '/api/admin/members':
+        case '/api/admin/registration':
+          return reply(200, await service.admin(t, req.url.split('/').pop(), data));
         case '/api/available':
           return reply(200, await service.available(data.username));
         case '/api/signup':

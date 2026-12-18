@@ -39,6 +39,7 @@ function message(code) {
       401: '로그인이 변경되거나 만료됐어요. 다시 로그인해 주세요.',
       403: '지금은 가입 인원이 다 찼어요. 기존 계정으로 로그인해 주세요.',
       409: '이미 사용 중인 아이디예요.',
+      423: '신규 가입을 잠시 쉬고 있어요. 기존 계정으로 로그인해 주세요.',
       429: '요청이 많아요. 잠시 후 다시 시도해 주세요.',
     }[code] || '결과를 확인하지 못했어요. 연결을 확인한 뒤 다시 시도해 주세요.'
   );
@@ -482,10 +483,81 @@ $('profile').onclick = () => {
   $('loginId').value = base.username;
   $('name').value = base.nickname;
   text('accountResult', '');
+  $('openAdmin').hidden = base.admin !== true || practice;
   account.showModal();
 };
 $('hideAccount').onclick = () => account.close();
 account.onclose = clearSecrets;
+const panel = $('serviceAdmin');
+let registration;
+function forgetMembers() {
+  $('members').hidden = true;
+  $('memberRows').replaceChildren();
+  $('showMembers').setAttribute('aria-expanded', 'false');
+  text('showMembers', '회원 목록 보기');
+}
+function clearAdmin() {
+  forgetMembers();
+  registration = undefined;
+  $('stats').hidden = true;
+  text('adminResult', '');
+}
+function loadAdmin(action = 'summary', change) {
+  if (busy) return;
+  clearAdmin();
+  task(
+    change ? '가입 설정을 저장하고 있어요.' : '회원 현황을 확인하고 있어요.',
+    async () => {
+      const info = await bound('admin/' + action, change);
+      if (!panel.open || document.hidden) return;
+      const { total, enabled, capacity, recent, paused, revision } = info;
+      registration = { paused, revision };
+      text('registered', total + ' / ' + capacity);
+      text('places', Math.max(0, capacity - total) + '개');
+      text('enabledCount', enabled + '개');
+      text('monthCount', recent + '개');
+      text('gateStatus', paused ? '신규 가입 중지 중' : total >= capacity ? '가입 한도 도달' : '신규 가입 가능');
+      text('gateToggle', paused ? '가입 재개' : '가입 중지');
+      $('gateToggle').disabled = !paused && total >= capacity;
+      text('policy', '비활성 계정 ' + (total-enabled) + '개도 한도에 포함돼요. 가입을 중지해도 기존 회원은 로그인할 수 있어요.');
+      if (info.members) {
+        for (const member of info.members) {
+          const tr = $('memberRows').insertRow();
+          tr.insertCell().textContent = member.nickname;
+          tr.insertCell().textContent = member.joined ?? '—';
+          tr.insertCell().textContent = member.active ? '이용 가능' : '비활성';
+        }
+        $('members').hidden = false;
+        $('showMembers').setAttribute('aria-expanded', 'true');
+        text('showMembers', '회원 목록 접기');
+      }
+      $('stats').hidden = false;
+      if (change) text('adminResult', paused ? '신규 가입을 중지했어요.' : '가입 중지를 해제했어요.');
+    },
+    code => {
+      text('adminResult', code === 409 ? '다른 기기에서 설정이 바뀌었어요. 새로고침해 주세요.'
+        : code === 403 ? '관리자 권한이 필요해요.' : message(code));
+    },
+  );
+}
+$('openAdmin').onclick = () => {
+  account.close();
+  panel.showModal();
+  loadAdmin();
+};
+$('hideAdmin').onclick = () => panel.close();
+panel.onclose = clearAdmin;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && panel.open) panel.close();
+});
+$('refreshAdmin').onclick = () => loadAdmin();
+$('showMembers').onclick = () => $('members').hidden ? loadAdmin('members') : forgetMembers();
+$('gateToggle').onclick = () => {
+  if (!registration) return;
+  const { paused, revision } = registration;
+  if (confirm(paused ? '한도 내에서 신규 가입을 다시 받을까요?' : '신규 가입을 잠시 중지할까요?'))
+    loadAdmin('registration', { paused: !paused, revision });
+};
 const accountError = (code) =>
   text('accountResult', code === 403 ? '현재 비밀번호를 확인해 주세요.' : message(code));
 $('rename').onsubmit = (e) => {
@@ -576,7 +648,8 @@ async function flush() {
         401: '로그인이 변경되거나 만료됐어요.',
         409: '다른 기기에서 먼저 저장했어요.',
         413: '저장 가능한 크기를 넘었어요.',
-        429: '잠시 후 다시 시도해 주세요.',
+        423: '신규 가입을 잠시 쉬고 있어요. 기존 계정으로 로그인해 주세요.',
+      429: '잠시 후 다시 시도해 주세요.',
       }[code] || '연결을 확인하고 다시 시도해 주세요.',
     );
     $('state').append(
