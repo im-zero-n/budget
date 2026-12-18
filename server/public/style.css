@@ -1120,3 +1120,15 @@ input:focus-visible {
   unicode-bidi: isolate;
 }
 #members :last-child:is(td,th) { text-align: right; }
+
+#guest {
+  width: 100%;
+  min-height: 40px;
+  margin-top: 10px;
+  background: #f5f0fa;
+  color: #654480;
+  font-size: 14px;
+}
+#guest:hover, #guestSignup {
+  background: #ede3f7;
+}

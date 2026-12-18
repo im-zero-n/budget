@@ -48,6 +48,34 @@ try:
         print('PASS entry, dialog and loading typography',flush=True)
         p.set_viewport_size({'width':390,'height':820})
         assert not p.is_checked('#keep') and not p.is_visible('#demo')
+        calls=[]
+        def track(r):
+            if '/api/' in r.url: calls.append(r.url)
+        p.on('request',track)
+        for w,button in [(320,'#guestSignup'),(1280,'#guestLogin')]:
+            p.set_viewport_size({'width':w,'height':820})
+            p.click('#guest')
+            ready()
+            fits()
+            assert not p.is_visible('#exit') and not p.is_visible('#profile')
+            assert '저장되지 않아요' in p.inner_text('#state')
+            f=p.frames[-1]
+            assert f.evaluate('getCurrentMonth().transactions.length')==8
+            f.fill('#exp-note','체험 기록')
+            f.fill('#exp-amount','4300')
+            f.locator('#expense-form [type=submit]').click()
+            assert f.evaluate('getCurrentMonth().transactions.length')==9
+            p.clock.fast_forward(250000)
+            p.click(button)
+            assert not p.locator('iframe').count()
+            if button=='#guestSignup':
+                visible('#nickname')
+                p.click('#back')
+            visible('#guest')
+        assert not calls,calls
+        p.remove_listener('request',track)
+        print('PASS guest demo, no API calls, fresh sample and both exits',flush=True)
+        p.set_viewport_size({'width':390,'height':820})
         p.check('#keep')
         visible('#duration')
         p.click('#recover')

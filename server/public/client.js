@@ -120,7 +120,7 @@ function display(next, msg = '') {
   $('lost').hidden = mode !== 'lost';
   form.hidden = !login && !signup;
   $('againField').hidden = $('again').disabled = $('nickname').disabled = !signup;
-  $('keepField').hidden = $('links').hidden = !login;
+  $('guest').hidden = $('keepField').hidden = $('links').hidden = !login;
   $('back').hidden = login;
   $('open').hidden = $('duration').hidden = true;
   $('password').autocomplete = signup ? 'new-password' : 'current-password';
@@ -280,11 +280,25 @@ function updateBackup() {
   $('reminder').hidden =
     practice || !base.body || Date.now() - Date.parse(date || base.joined_at) < 30 * 86400000;
 }
-async function workspace(demo) {
+$('guest').onclick = () => {
+  form.reset();
+  task('예시 가계부를 준비하고 있어요.', () => workspace(true, true));
+};
+function leaveGuest(next) {
+  frame.remove();
+  frame = window.lab = null;
+  practice = false;
+  display(next);
+}
+$('guestLogin').onclick = () => leaveGuest('login');
+$('guestSignup').onclick = () => leaveGuest('signup');
+async function workspace(demo, guest = false) {
   practice = demo;
   blocked = false;
   $('retry').hidden = true;
-  text('owner', base.nickname);
+  $('guestLogin').hidden = $('guestSignup').hidden = !guest;
+  $('exit').hidden = $('openShare').hidden = guest;
+  text('owner', guest ? '' : base.nickname);
   text('exit', demo ? '내 가계부 시작하기' : '데이터 관리');
   $('profile').hidden = demo;
   $('exit').disabled = false;
@@ -298,8 +312,10 @@ async function workspace(demo) {
         ? '최신 기록을 불러왔어요.'
         : '입력하면 자동 저장돼요.',
   );
-  updateBackup();
-  await mount(base.body);
+  if (guest) $('reminder').hidden = true;
+  else updateBackup();
+  await mount(demo ? null : base.body);
+  if (guest) return;
   runClock();
 }
 async function openBook(initial = false) {
