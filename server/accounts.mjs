@@ -181,7 +181,7 @@ export function accounts({ db, provider, key, aliasDomain, capacity = 20 }) {
     });
   }
   async function admin(t, action, data) {
-    check(['summary', 'registration'].includes(action), 404);
+    check(['summary', 'registration', 'members'].includes(action), 404);
     const user = await session(t);
     check(user.admin, 403);
     check(data.binding === createHash('sha256').update('book:').update(hash(t)).digest('hex'), 401);
@@ -208,7 +208,19 @@ export function accounts({ db, provider, key, aliasDomain, capacity = 20 }) {
         count(*) filter(where m.active)::int as enabled,
         count(*) filter(where i.joined_at >= date_trunc('month',now(),'Asia/Seoul'))::int as recent
         from ledger_private.members m left join ledger_private.identities i using(uid)`);
-      return { ...config, ...stats, capacity };
+      const result = {
+        paused: config.paused, revision: config.revision, capacity,
+        total: stats.total, enabled: stats.enabled, recent: stats.recent,
+      };
+      if (action === 'members') {
+        const { rows } = await tx.query(`select m.nickname,m.active,
+          to_char(i.joined_at at time zone 'Asia/Seoul','YYYY.MM.DD') as joined
+          from ledger_private.members m left join ledger_private.identities i using(uid)
+          order by i.joined_at desc nulls last,m.uid`);
+        // Keep the response allowlist independent of future query changes.
+        result.members = rows.map(({ nickname, joined, active }) => ({ nickname, joined, active }));
+      }
+      return result;
     });
   }
   async function pruneExpired() {

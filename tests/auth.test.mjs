@@ -108,7 +108,7 @@ test('local Auth REST adapter, DB and cookie API', async (t) => {
   await assert.rejects(service.throttle('test', 'unit', 3), (e) => e.status === 429);
 });
 
-test('admin access, aggregate-only responses, pause and stale edits', async t => {
+test('admin access, restricted roster, pause and stale edits', async t => {
   const { db, origin, service, close } = await fixture();
   t.after(close);
   const fields = username => ({ username, nickname: '가상 회원', password: 'fixture-only', again: 'fixture-only' });
@@ -130,7 +130,7 @@ test('admin access, aggregate-only responses, pause and stale edits', async t =>
   assert.equal(admin,true);
   const other = await book(b);
   assert.equal(other.admin,false);
-  for (const action of ['summary','registration']) {
+  for (const action of ['summary','registration','members']) {
     await post('',action,{},401);
     await post(b,action,{binding:other.binding,admin:true},403);
     await post(a,action,{binding:other.binding},401);
@@ -138,7 +138,15 @@ test('admin access, aggregate-only responses, pause and stale edits', async t =>
   }
   const stats = await post(a,'summary',{binding});
   assert.deepEqual(stats,{total:2,enabled:2,recent:2,capacity:20,paused:false,revision:0});
-  for(const token of [a,b,'']) assert.deepEqual(await post(token,'members',{binding},404),{ok:false});
+  const { members, ...summary } = await post(a,'members',{binding,fields:['username','body','uid']});
+  assert.deepEqual(summary, stats);
+  assert.equal(members.length, 2);
+  for (const row of members) {
+    assert.deepEqual(Object.keys(row).sort(), ['active','joined','nickname']);
+    assert.equal(row.nickname, '가상 회원');
+    assert.equal(row.active, true);
+    assert.match(row.joined, /^\d{4}\.\d{2}\.\d{2}$/);
+  }
   assert.deepEqual(await post(a,'summary',{binding,username:'other',includeMembers:true}),stats);
 
   await post(a,'registration',{binding,paused:'true',revision:0},400);
@@ -155,5 +163,6 @@ test('admin access, aggregate-only responses, pause and stale edits', async t =>
   assert.equal(fresh.enabled,2);
   await db.exec('update ledger_private.registration set owner_uid=null');
   await post(a,'summary',{binding},403);
+  await post(a,'members',{binding},403);
   await assert.rejects(db.exec('set role budget_auth_api; update ledger_private.registration set owner_uid=null'),/permission denied/);
 });
