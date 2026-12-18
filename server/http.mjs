@@ -175,7 +175,6 @@ export function server({ service, origin, db, railway = false }) {
       await service.throttle('ip', clientAddress(req, railway), 80);
       switch (req.url) {
         case '/api/admin/summary':
-        case '/api/admin/members':
         case '/api/admin/registration':
           return reply(200, await service.admin(t, req.url.split('/').pop(), data));
         case '/api/available':

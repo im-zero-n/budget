@@ -26,6 +26,8 @@ test('account session binding, retry, concurrent writes and revocation',async t=
  await api('',null,401);
  const {binding}=await api(a);
  const first={expected:0,request:randomUUID(),binding,body};
+ await db.exec("update ledger_private.registration set owner_uid=(select uid from ledger_private.members where username='book_two')");
+ assert.equal((await api(b)).admin,true);
  await api(b,first,401);
  await api(a,{...first,body:{}},400);
  assert.equal((await api(a,first)).revision,1);

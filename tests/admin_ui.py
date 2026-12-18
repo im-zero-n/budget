@@ -22,9 +22,7 @@ try:
         page.click('#openAdmin')
         expect(page.locator('#registered')).to_have_text('2 / 20')
         expect(page.locator('#places')).to_have_text('18개')
-        assert not page.locator('#memberRows tr').count()
-        page.click('#showMembers')
-        expect(page.locator('#memberRows tr')).to_have_count(2)
+        expect(page.locator("#showMembers, #members, #memberRows")).to_have_count(0)
         for width in [320, 390, 768, 1280]:
             page.set_viewport_size({'width':width,'height':710})
             assert page.locator('#serviceAdmin').evaluate('e=>e.scrollWidth<=e.clientWidth')
@@ -35,9 +33,8 @@ try:
             page.click('#gateToggle')
             expect(page.locator('#gateToggle')).to_have_text(title)
         page.click('#hideAdmin')
-        expect(page.locator('#memberRows tr')).to_have_count(0)
         assert not errors, errors
-        print('PASS admin panel, roster, 4 viewports, pause/resume')
+        print('PASS admin panel, no roster, 4 viewports, pause/resume')
         browser.close()
 finally:
     print('stop',file=proc.stdin,flush=True)

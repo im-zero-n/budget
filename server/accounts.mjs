@@ -181,6 +181,7 @@ export function accounts({ db, provider, key, aliasDomain, capacity = 20 }) {
     });
   }
   async function admin(t, action, data) {
+    check(['summary', 'registration'].includes(action), 404);
     const user = await session(t);
     check(user.admin, 403);
     check(data.binding === createHash('sha256').update('book:').update(hash(t)).digest('hex'), 401);
@@ -207,14 +208,7 @@ export function accounts({ db, provider, key, aliasDomain, capacity = 20 }) {
         count(*) filter(where m.active)::int as enabled,
         count(*) filter(where i.joined_at >= date_trunc('month',now(),'Asia/Seoul'))::int as recent
         from ledger_private.members m left join ledger_private.identities i using(uid)`);
-      const result = { ...config, ...stats, capacity };
-      if (action === 'members') {
-        result.members = (await tx.query(`select m.nickname,m.active,
-          to_char(i.joined_at at time zone 'Asia/Seoul','YYYY.MM.DD') as joined
-          from ledger_private.members m left join ledger_private.identities i using(uid)
-          order by i.joined_at desc nulls last,m.uid`)).rows;
-      }
-      return result;
+      return { ...config, ...stats, capacity };
     });
   }
   async function pruneExpired() {
