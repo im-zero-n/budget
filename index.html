@@ -4806,7 +4806,35 @@ function doPost(e) { return request_(e || {}); }`;
         else scheduleSheetAutoPush();
       }
     });
+    // Keep the model current even when a mobile keyboard skips change.
+    let amountTimer = null;
+    function flushAmount() {
+      if (amountTimer !== null) saveState();
+    }
+    function queueAmountSave() {
+      clearTimeout(amountTimer);
+      amountTimer = setTimeout(flushAmount, 350);
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) flushAmount();
+    });
+    window.addEventListener('pagehide', flushAmount);
+    function bindAmount(el, update) {
+      function read() {
+        if (!el.isConnected || !el.validity.valid) return;
+        const n = moneyNumber(el.value);
+        if (Number.isSafeInteger(n) && n >= 0 && update(n)) queueAmountSave();
+      }
+      // Clearing the field while retyping must not send a temporary zero.
+      on(el, 'input', () => { if (el.value !== '') read(); });
+      on(el, 'change', () => { read(); flushAmount(); });
+      on(el, 'blur', () => { read(); flushAmount(); });
+    }
     function saveState(options = {}) {
+      if (!options.localOnly) {
+        clearTimeout(amountTimer);
+        amountTimer = null;
+      }
       if (isolated()) return;
       try {
         if(!options.localOnly)appState.updatedAt = new Date(Math.max(Date.now(),(Date.parse(appState.updatedAt)||0)+1)).toISOString();
@@ -5395,7 +5423,7 @@ function doPost(e) { return request_(e || {}); }`;
       alignSavings();
     }
 
-    function renderCategoryTable(monthData, metrics) {
+    function renderCategoryTable(monthData, metrics, editedInput = null) {
       const tbody = $('category-table-body');
       const wrapper = $('category-table-wrapper');
       const chartWrapper = $('category-chart-wrapper');
@@ -5479,8 +5507,10 @@ function doPost(e) { return request_(e || {}); }`;
         collapsedEl.innerHTML = `${introHtml}${cardsHtml}`;
       }
 
-      tbody.innerHTML = '';
+      // Keep the live input and its neighbours mounted during keyboard/touch navigation.
+      if (!editedInput) tbody.innerHTML = '';
       rowsData.forEach(({ item, budget, spent, remaining, remPct, status }) => {
+        if (editedInput && item.rowId !== editedInput.dataset.budgetRowId) return;
         const tr = document.createElement('tr');
         tr.className = `hover:bg-slate-50/80 transition ${status.rowClass}`;
         tr.innerHTML = `
@@ -5496,26 +5526,31 @@ function doPost(e) { return request_(e || {}); }`;
           </td>
         `;
         ['예산','지출','잔액','남은 비율'].forEach((name,i)=>tr.cells[i+1].dataset.caption=name);
-        tbody.appendChild(tr);
+        if (editedInput) {
+          const live = editedInput.closest('tr');
+          live.className = tr.className;
+          for (let i = 5; i >= 3; i--) live.cells[i].replaceWith(tr.cells[i]);
+        } else tbody.appendChild(tr);
       });
 
-      tbody.querySelectorAll('[data-budget-row-id]').forEach((inputEl) => {
+      if (!editedInput) tbody.querySelectorAll('[data-budget-row-id]').forEach((inputEl) => {
         on(inputEl,'keydown',e=>{
           if(e.key!=='Tab'||e.altKey||e.metaKey||e.ctrlKey||e.isComposing)return;
           const inputs=()=>[...tbody.querySelectorAll('[data-budget-row-id]')];
           const next=inputs().indexOf(inputEl)+(e.shiftKey?-1:1);
           if(!inputs()[next])return;
           e.preventDefault();
-          inputEl.blur(); // change rebuilds the table synchronously
+          inputEl.blur();
           inputs()[next]?.focus();
         });
-        on(inputEl, 'change', (e) => {
-          const rowId = e.currentTarget.getAttribute('data-budget-row-id');
+        bindAmount(inputEl, newVal => {
+          const rowId = inputEl.dataset.budgetRowId;
           if (!rowId) return;
           const targetItem = getBudgetDisplayItems().find((d) => d.rowId === rowId);
           if (!targetItem) return;
-          const newVal = Math.max(0, moneyNumber(e.currentTarget.value) || 0);
           const curMonth = getCurrentMonth();
+          const current = targetItem.memberCatIds.reduce((sum, id) => sum + Number(curMonth.budgetsById[id] || 0), 0);
+          if (newVal === current) return false;
 
           if (targetItem.isGroup && targetItem.memberCatIds.length > 0) {
             targetItem.memberCatIds.forEach((cId, idx) => {
@@ -5525,8 +5560,8 @@ function doPost(e) { return request_(e || {}); }`;
             curMonth.budgetsById[targetItem.primaryCatId] = newVal;
           }
 
-          saveState();
-          recalculateAll();
+          refreshBudgetNumbers(curMonth, inputEl);
+          return true;
         });
       });
 
@@ -5858,20 +5893,24 @@ function doPost(e) { return request_(e || {}); }`;
       if (isBudgetPlanEditing) {
         tbody.querySelectorAll('[data-fp-row]').forEach((el) => {
           const field = el.getAttribute('data-fp-field');
-          on(el, field === 'label' ? 'input' : 'change', (e) => {
-            const rIdx = Number(e.currentTarget.getAttribute('data-fp-row'));
-            const iIdx = Number(e.currentTarget.getAttribute('data-fp-item'));
-            const target = appState.fixedPlan.breakdownRows[rIdx]?.items?.[iIdx];
-            if (!target) return;
-            if (field === 'label') {
-              target.label = e.currentTarget.value;
+          const row = rows[Number(el.dataset.fpRow)];
+          const item = row.items[Number(el.dataset.fpItem)];
+          if (field === 'label') {
+            on(el, 'input', () => {
+              item.label = el.value;
               saveState();
-            } else {
-              target.amount = Math.max(0, moneyNumber(e.currentTarget.value) || 0);
-              saveState();
-              renderFixedPlanSection();
-            }
-          });
+            });
+          } else {
+            bindAmount(el, value => {
+              if (item.amount === value) return false;
+              item.amount = value;
+              const subtotal = formatKRW(computeRowSubtotal(row));
+              el.closest('tr').querySelectorAll('.plan-mobile-total,.plan-desktop-total')
+                .forEach(cell => { cell.textContent = subtotal; });
+              updateFixedPlanSummaryOnly();
+              return true;
+            });
+          }
         });
         tbody.querySelectorAll('[data-fp-add]').forEach((btn) => {
           on(btn, 'click', (e) => {
@@ -5960,6 +5999,12 @@ function doPost(e) { return request_(e || {}); }`;
       const jump=$('previous-ledger');
       jump.hidden=!previousMonth||previousMonth===lastViewed||!Object.hasOwn(appState.months,previousMonth);
       if(!jump.hidden)jump.textContent=formatMonthLabel(lastViewed)+'을 열었어요 · '+formatMonthLabel(previousMonth)+' 장부 보기';
+      refreshBudgetNumbers(m);
+      renderTransactionsTable(m);
+      renderMonthlyComparison(sortedKeys);
+      renderFixedPlanSection();
+    }
+    function refreshBudgetNumbers(m, editedInput = null) {
       const metrics = computeMetrics(m);
 
       setText('kpi-total-budget', formatKRW(metrics.totalBudget));
@@ -5989,6 +6034,11 @@ function doPost(e) { return request_(e || {}); }`;
         dailyEl.className = `text-lg sm:text-xl font-bold tabular-nums mt-1 ${metrics.dailyAvg < 0 ? 'text-[#b91c1c]' : 'text-slate-900'}`;
       }
 
+      if (editedInput) {
+        renderCategoryTable(m, metrics, editedInput);
+        renderMonthlyComparison(Object.keys(appState.months).sort());
+        return;
+      }
       const expDate = $('exp-date');
       if (expDate && !expDate.value) {
         expDate.value = defaultExpenseDate();
@@ -5998,9 +6048,6 @@ function doPost(e) { return request_(e || {}); }`;
       showExpenseTarget();
 
       renderCategoryTable(m, metrics);
-      renderTransactionsTable(m);
-      renderMonthlyComparison(sortedKeys);
-      renderFixedPlanSection();
     }
 
     on('previous-ledger','click',()=>{
@@ -7126,6 +7173,11 @@ function doPost(e) { return request_(e || {}); }`;
       syncFixedPlanPanelVisibility();
     });
     on('btn-edit-budget-plan', 'click', () => {
+      if (isBudgetPlanEditing) {
+        const invalid = document.querySelector('#plan-expected-income:invalid, [data-fp-field="amount"]:invalid');
+        if (invalid) { invalid.reportValidity(); return; }
+        flushAmount();
+      }
       isBudgetPlanEditing = !isBudgetPlanEditing;
       if (isBudgetPlanEditing) {
         appState.uiState.fixedPlanExpanded = true;
