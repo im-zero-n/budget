@@ -90,20 +90,38 @@ try:
         assert f.inner_text('h1')=='연습의 가계부'
         f.click('#organize')
         f.click('#organizer .icon-edit')
-        assert f.locator('#icon-picker .choices button').count()==36
+        assert f.locator('#icon-picker .choices button').count()==48
         assert not f.inner_text('#icon-picker .choices').strip()
+        assert not f.locator('#icon-picker button[aria-label="행성"]').count()
+        # Retired designs must survive import and remain selectable for their owners.
+        assert f.evaluate("""() => {
+            const original = appState.categories;
+            const backup = structuredClone(exportLedger());
+            try {
+                for (const key of Object.keys(groupArt)) {
+                    backup.categories[0].groupIcon = key;
+                    appState.categories = normalizeBackup(backup).categories;
+                    if (appState.categories[0].groupIcon !== key || !pickerIcons('none').includes(key)) {
+                        throw Error('Icon lost on restore: ' + key);
+                    }
+                }
+                return true;
+            } finally {
+                appState.categories = original;
+            }
+        }""")
         f.click('#icon-picker button[aria-label="고양이"]')
         f.click('#organizer form button')
         status(pc,'계정에 저장')
         f.click('#btn-add-category')
         f.fill('#category-inline-input','[여행] 숙소')
         f.click('#inline-icon')
-        f.click('#icon-picker button[aria-label="쇼핑"]')
+        f.click('#icon-picker button[aria-label="숙박"]')
         f.click('#btn-confirm-category')
         status(pc,'계정에 저장')
         def icons(page):
             cats=page.frames[-1].evaluate('exportLedger().categories')
-            assert cats[-1]['groupIcon']=='bag' and cats[-1]['label']=='[여행] 숙소'
+            assert cats[-1]['groupIcon']=='bed' and cats[-1]['label']=='[여행] 숙소'
             assert [c.get('groupIcon') for c in cats if c['label'].startswith('[구독]')]==['cat','cat']
         login(mobile,'tester_83')
         icons(mobile)
