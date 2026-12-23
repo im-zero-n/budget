@@ -90,7 +90,7 @@ try:
         assert f.inner_text('h1')=='연습의 가계부'
         f.click('#organize')
         f.click('#organizer .icon-edit')
-        assert f.locator('#icon-picker .choices button').count()==48
+        assert f.locator('#icon-picker .choices button').count()==66
         assert not f.inner_text('#icon-picker .choices').strip()
         assert not f.locator('#icon-picker button[aria-label="행성"]').count()
         # Retired designs must survive import and remain selectable for their owners.
@@ -100,8 +100,10 @@ try:
             try {
                 for (const key of Object.keys(groupArt)) {
                     backup.categories[0].groupIcon = key;
+                    backup.categories[1].itemIcon = key;
                     appState.categories = normalizeBackup(backup).categories;
-                    if (appState.categories[0].groupIcon !== key || !pickerIcons('none').includes(key)) {
+                    if (appState.categories[0].groupIcon !== key || appState.categories[1].itemIcon !== key ||
+                        !pickerIcons('none').includes(key)) {
                         throw Error('Icon lost on restore: ' + key);
                     }
                 }
@@ -110,7 +112,27 @@ try:
                 appState.categories = original;
             }
         }""")
+        f.click('#icon-picker button[aria-label="강아지"]')
+        def item_icon(id, name):
+            f.click(f'#organizer [data-item="{id}"]')
+            assert f.inner_text('#icon-picker .none')=='대분류 아이콘 사용'
+            f.click(f'#icon-picker button[aria-label="{name}"]' if name else '#icon-picker .none')
+        # An explicit choice equal to the parent must stay pinned when the parent changes.
+        item_icon('cat_sub_yt','강아지')
+        f.click('#organizer .group-line .icon-edit')
         f.click('#icon-picker button[aria-label="고양이"]')
+        item_icon('cat_sub_jp','피자')
+        item_icon('cat_sub_jp',None)
+        item_icon('cat_lv_fd','피자')
+        assert f.evaluate('''() => {
+          const group = '[구독]';
+          const row = getBudgetDisplayItems().find(i => i.group === group);
+          return budgetSticker(row) === sticker('cat') &&
+            groupSticker(group, 'cat_sub_yt') === sticker('dog') &&
+            groupSticker(group, 'cat_sub_jp') === sticker('cat') &&
+            !appState.categories.find(c=>c.id==='cat_sub_jp').itemIcon &&
+            !validItemIcon('none') && !validItemIcon('__proto__');
+        }''')
         f.click('#organizer form button')
         status(pc,'계정에 저장')
         f.click('#btn-add-category')
@@ -121,13 +143,21 @@ try:
         status(pc,'계정에 저장')
         def icons(page):
             cats=page.frames[-1].evaluate('exportLedger().categories')
-            assert cats[-1]['groupIcon']=='bed' and cats[-1]['label']=='[여행] 숙소'
+            assert cats[-1]['itemIcon']=='bed' and cats[-1]['label']=='[여행] 숙소'
+            assert [c.get('itemIcon') for c in cats if c['label'].startswith('[구독]')]==['dog',None]
             assert [c.get('groupIcon') for c in cats if c['label'].startswith('[구독]')]==['cat','cat']
         login(mobile,'tester_83')
         icons(mobile)
         print('PASS custom group and synced icons',flush=True)
         assert count(pc)==count(mobile)==0
+        f.select_option('#exp-category','cat_sub_yt')
         add(pc,'PC 장보기')
+        for selector in ['#category-table-body tr', '#category-chart-wrapper article']:
+            row=f.locator(selector).filter(has_text='식비')
+            assert row.locator('.group-art').count()==1
+            assert row.locator('.group-art path').get_attribute('d')==f.evaluate('groupArt.pizza[2]')
+        assert f.locator('#tx-table-body .group-art').count()==1
+        assert f.locator('#tx-table-body .group-art path').get_attribute('d')==f.evaluate('groupArt.dog[2]')
         status(pc,'계정에 저장')
         add(mobile,'모바일 교통비')
         status(mobile,'다른 기기')

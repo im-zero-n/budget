@@ -120,7 +120,7 @@ replace("showToast('지출을 추가했습니다.', 'success');", null, "parent.
 replace(
   '<dialog class="ledger-tool" id="organizer"',
   null,
-  '<dialog id="icon-picker" aria-labelledby="icon-title">\n  <h2 id="icon-title"></h2><p>같은 그룹의 모든 항목에 함께 표시돼요.</p>\n  <div class="choices"></div>\n  <div class="actions"><button type="button" class="none">아이콘 없음</button><button type="button" class="cancel">취소</button></div>\n</dialog>\n<dialog class="ledger-tool" id="organizer"',
+  '<dialog id="icon-picker" aria-labelledby="icon-title">\n  <h2 id="icon-title"></h2><p></p>\n  <div class="choices"></div>\n  <div class="actions"><button type="button" class="none">아이콘 없음</button><button type="button" class="cancel">취소</button></div>\n</dialog>\n<dialog class="ledger-tool" id="organizer"',
 );
 replace(
   '<button type="button" id="btn-confirm-category"',
@@ -135,12 +135,17 @@ replace(
 replace(
   'label: extractGroupAndItem(rawLbl).formatted,',
   null,
-  'label: extractGroupAndItem(rawLbl).formatted,\n            ...(validArt(c.groupIcon)?{groupIcon:c.groupIcon}:{}),',
+  'label: extractGroupAndItem(rawLbl).formatted,\n            ...(validArt(c.groupIcon)?{groupIcon:c.groupIcon}:{}),\n            ...(validItemIcon(c.itemIcon)?{itemIcon:c.itemIcon}:{}),',
+);
+replace(
+  '왼쪽 손잡이를 끌어 그룹이나 같은 그룹 안의 항목 순서를 바꿔요.',
+  null,
+  '항목 앞의 아이콘을 눌러 바꾸거나 왼쪽 손잡이를 끌어 순서를 바꿔요.',
 );
 replace(
   'title.textContent = name;\n        line.append(title);',
   null,
-  'title.textContent = name;\n        line.append(title);\n        if(!cat) organizerIcon(line,title,name);',
+  'title.textContent = name;\n        line.append(title);\n        organizerIcon(line,title,name,cat);',
 );
 replace(
   '        sel.focus();\n      }\n    }\n\n    function closeCategoryMode() {',
@@ -162,20 +167,25 @@ replace(
   null,
   'const previousGroup=groupOf(catObj);catObj.label=nextLabel;\n        commitIcon(catObj,previousGroup);',
 );
+replace('function renderGroupBadge(groupName)', null, 'function renderGroupBadge(groupName, categoryId)');
+replace('function renderSplitCategoryLabel(rawLabel)', null, 'function renderSplitCategoryLabel(rawLabel, categoryId)');
+page = page.replaceAll('renderGroupBadge(parsed.group)', 'renderGroupBadge(parsed.group, categoryId)');
+replace('renderSplitCategoryLabel(catLabel)', null, 'renderSplitCategoryLabel(catLabel, tx.categoryId)');
+replace('renderSplitCategoryLabel(item.label)', null, 'renderSplitCategoryLabel(item.label, item.isGroup ? null : item.primaryCatId)');
 replace(
   'border ${style}">${escapeHtml(text)}</span>',
   null,
-  'border ${style}">${groupSticker(text)}${escapeHtml(text)}</span>',
+  'border ${style}">${groupSticker(text,categoryId)}${escapeHtml(text)}</span>',
 );
 replace(
   "a.append(col, node('div', '', item.label), node('small', '', formatKRW(spent)));",
   null,
-  "const caption=node('div', '', item.label); caption.insertAdjacentHTML('afterbegin',groupSticker(item.group)); a.append(col,caption,node('small','',formatKRW(spent)));",
+  "const caption=node('div', '', item.label); caption.insertAdjacentHTML('afterbegin',budgetSticker(item)); a.append(col,caption,node('small','',formatKRW(spent)));",
 );
 replace(
   '${escapeHtml(a.item.label)}</span>',
   null,
-  '${groupSticker(a.item.group)}${escapeHtml(a.item.label)}</span>',
+  '${budgetSticker(a.item)}${escapeHtml(a.item.label)}</span>',
 );
 const copy = {
   'CSV 합계가 너무 큽니다': 'CSV 합계가 너무 커요. 금액을 확인해 주세요',
