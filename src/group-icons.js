@@ -137,6 +137,24 @@ const groupArt = {
   paw: ['반려동물', '#efbe94', 'M12 11c-4 0-11 12-3 10q3-1 6 0c8 2 1-10-3-10Z M6 10a2 2.5 0 1 1-4 0 2 2.5 0 1 1 4 0 M12 6a2 3 0 1 1-4 0 2 3 0 1 1 4 0 M18 6a2 3 0 1 1-4 0 2 3 0 1 1 4 0 M22 11a2 2.5 0 1 1-4 0 2 2.5 0 1 1 4 0'],
   baby: ['육아', '#ffe0aa', 'M5 10Q6 4 12 4t7 6c5-1 5 6 1 6q-8 11-16 0c-4 0-4-7 1-6Z M12 4q-5 6 1 4 M8 12v1 M16 12v1 M10 16q2 2 4 0'],
   school: ['학비·교육', '#adcbf7', 'M1 9l11-6 11 6-11 6Z M5 11v6q7 5 14 0v-6 M22 10v7'],
+  pizza: ['피자', '#ffd28a', 'M3 7Q12-1 21 7L12 22Z M5 10Q12 4 19 10 M10 11h.6 M14 13h.6 M11 16h.6'],
+  noodles: ['면 요리', '#f4b199', 'M2 11h20q-1 8-10 8T2 11Z M8 21h8 M6 11V5l15-3 M6 8l15-3 M10 8v3 M14 7v4'],
+  burger: ['햄버거', '#ffc279', 'M3 10C3 0 21 0 21 10Z M3 15h18v2q0 4-4 4H7q-4 0-4-4Z M4 10q-4 3 0 5 M20 10q4 3 0 5 M7 10l4 3 4-3 M9 7h.3 M14 6h.3'],
+  boba: ['음료', '#debdee', 'M5 7h14l-2 15H7Z M4 7h16 M13 7l2-5h4 M6 11h12 M10 15h.5 M14 17h.5 M10 19h.5'],
+  beer: ['술·모임', '#ffd26b', 'M4 8h13v13H4Z M17 10h3q4 6-3 7 M4 8Q0 3 7 4q3-5 7-1 7-1 3 5 M8 12v5 M13 12v5'],
+  store: ['편의점', '#a5decb', 'M3 10v11h18V10 M2 8l2-5h16l2 5q-2 6-7 1-3 5-6 0-5 5-7-1Z M7 21v-7h4v7 M15 14h3v3h-3Z'],
+  cycle: ['자전거', '#95dbcb', 'M10 16a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M22 16a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M6 16l4-8h6l-5 8Z M11 16L8 5 M6 5h4 M18 16L15 3h4'],
+  toll: ['통행료', '#accbf7', 'M2 4h20v5H2Z M5 9v12H2V9 M19 9v12h3V9 M12 11v3 M12 18v3 M8 4L6 9 M15 4l-2 5'],
+  box: ['택배·배송', '#f4c79a', 'M3 7l9-5 9 5v10l-9 5-9-5Z M3 7l9 5 9-5 M12 12v10 M8 5l9 5v4'],
+  shoe: ['신발', '#b4c9f5', 'M3 7q4 3 7-3l6 7q6 1 6 6v2H2Z M3 15l19 1 M10 9l2-2 M13 11l2-1'],
+  glasses: ['안경·렌즈', '#a5def4', 'M2 12h8v2a4 4 0 1 1-8 0Z M14 12h8v2a4 4 0 1 1-8 0Z M10 13h4 M2 12l2-7h3 M22 12l-2-7h-3'],
+  tooth: ['치과', '#cde7fb', 'M12 4C5-1 0 6 5 13q2 14 5 5 2-9 4 0 3 9 5-5C24 6 19-1 12 4Z M12 4l2 1 M7 7l-.5 2'],
+  dog: ['강아지', '#edba91', 'M7 5q5-3 10 0l3 9q0 7-8 7t-8-7Z M7 5Q0 4 2 15l2-1 M17 5q7-1 5 10l-2-1 M9 11v1 M15 11v1 M11 15h2l-1 1Z'],
+  bowl: ['사료·간식', '#f8b5bd', 'M5 10q0-6 4-5 4-6 7 1 4-1 4 4 M5 10h14l3 10H2Z M12 14l1-1q4 1-1 5-5-4-1-5Z'],
+  palette: ['미술·공예', '#f9c1d2', 'M12 2a10 10 0 1 0 0 20q4 0 2-4-3-4 4-4 5 0 3-6-2-6-9-6Z M7 10h1 M11 6h1 M16 8h1 M6 15h1'],
+  ticket: ['공연·영화', '#cfb3ef', 'M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4Z M15 5v2 M15 11v2 M15 17v2 M9 9v6 M6 12h6'],
+  headphones: ['음악 감상', '#bdaef2', 'M3 13V11a9 9 0 0 1 18 0v2 M3 12h5v9H5q-3 0-3-4v-3Z M21 12h-5v9h3q3 0 3-4v-3Z'],
+  tent: ['캠핑', '#a6dbb9', 'M2 20L12 5l10 15Z M7 20l5-8 5 8 M10 2l2 3 2-3 M12 12v7'],
   receipt: ['기타 지출', '#e1d0fa', 'M5 2l3 2 4-2 4 2 3-2v20l-3-2-4 2-4-2-3 2Z M9 8h6 M9 12h6 M9 16h3'],
 };
 
@@ -144,23 +162,29 @@ const groupArt = {
 // only offers retired designs that this ledger already uses.
 const expenseIcons = [
   'meal', 'cart', 'delivery', 'cup', 'bread', 'ice',
+  'pizza', 'noodles', 'burger', 'boba', 'beer', 'store',
   'home', 'power', 'water', 'phone', 'wifi', 'soap',
   'bus', 'rail', 'taxi', 'car', 'fuel', 'parking',
+  'cycle', 'toll', 'box', 'shoe', 'glasses', 'tooth',
   'coin', 'bank', 'card', 'shield', 'invest', 'wallet',
   'pill', 'hospital', 'gym', 'shirt', 'lipstick', 'bag',
   'play', 'music', 'camera', 'game', 'skate', 'book',
   'plane', 'suitcase', 'bed', 'gift', 'cake', 'heart',
+  'palette', 'ticket', 'headphones', 'tent', 'dog', 'bowl',
   'cat', 'paw', 'baby', 'school', 'apple', 'receipt',
 ];
 function pickerIcons(current) {
   const keys = new Set(expenseIcons);
-  for (const key of [current, ...appState.categories.map(c => c.groupIcon)]) {
+  for (const key of [current, ...appState.categories.flatMap(c => [c.groupIcon, c.itemIcon])]) {
     if (key !== 'none' && validArt(key)) keys.add(key);
   }
   return [...keys];
 }
+function validItemIcon(key) {
+  return typeof key === 'string' && Object.hasOwn(groupArt, key);
+}
 function validArt(key) {
-  return typeof key === 'string' && (key === 'none' || Object.hasOwn(groupArt, key));
+  return key === 'none' || validItemIcon(key);
 }
 function sticker(key) {
   if (!Object.hasOwn(groupArt, key)) return '';
@@ -187,15 +211,29 @@ function groupChoice(group) {
     'none'
   );
 }
-function groupSticker(group) {
-  return sticker(groupChoice(group));
+// Resolve at render time so inherited icons follow group edits and moves.
+function groupSticker(group, categoryId) {
+  const item = categoryId && appState.categories.find(c => c.id === categoryId);
+  return sticker(validItemIcon(item?.itemIcon) ? item.itemIcon : groupChoice(group));
+}
+function budgetSticker(item) {
+  return groupSticker(item.group, item.isGroup ? null : item.primaryCatId);
+}
+function setItemIcon(cat, key) {
+  if (validItemIcon(key)) cat.itemIcon = key;
+  else delete cat.itemIcon;
 }
 function setGroupIcon(group, key) {
   for (const c of appState.categories) if (groupOf(c) === group) c.groupIcon = key;
 }
-function pickIcon(group, current, choose) {
+function pickIcon(group, current, choose, item = false) {
   const picker = $('icon-picker');
   picker.querySelector('h2').textContent = group + ' 아이콘';
+  picker.querySelector('p').textContent = item
+    ? '이 항목에만 표시돼요.'
+    : '따로 아이콘을 고른 항목은 바뀌지 않아요.';
+  const reset = picker.querySelector('.none');
+  reset.textContent = item ? '대분류 아이콘 사용' : '아이콘 없음';
   const grid = picker.querySelector('.choices');
   grid.replaceChildren();
   function bind(b, key) {
@@ -215,56 +253,69 @@ function pickIcon(group, current, choose) {
     bind(b, key);
     grid.append(b);
   }
-  bind(picker.querySelector('.none'), 'none');
+  bind(reset, item ? '' : 'none');
   picker.querySelector('.cancel').onclick = () => picker.close();
   picker.showModal();
-  picker.querySelector('[aria-pressed=true]').focus({ preventScroll: true });
+  grid.scrollTop = 0;
+  const selected = picker.querySelector('[aria-pressed=true]');
+  selected.focus({ preventScroll: true });
+  if (selected !== reset) selected.scrollIntoView({ block: 'nearest' });
 }
-function organizerIcon(line, title, group) {
-  title.insertAdjacentHTML('afterbegin', groupSticker(group));
+function organizerIcon(line, title, name, cat) {
+  const group = cat ? groupOf(cat) : name;
+  const current = cat ? cat.itemIcon || '' : groupChoice(group);
+  const art = groupSticker(group, cat?.id);
   const edit = makeButton('아이콘', () =>
-    pickIcon(group, groupChoice(group), (key) => {
-      if (key === groupChoice(group)) return;
-      setGroupIcon(group, key);
+    pickIcon(name, current, (key) => {
+      if (key === current) return;
+      if (cat) setItemIcon(cat, key);
+      else setGroupIcon(group, key);
       saveState();
       recalculateAll();
       renderOrganizer();
       Array.from($('organizer-list').querySelectorAll('.icon-edit'))
-        .find((b) => b.dataset.group === group)
+        .find(b => cat ? b.dataset.item === cat.id : b.dataset.group === group)
         ?.focus({ preventScroll: true });
-    }),
+    }, Boolean(cat)),
   );
   edit.className = 'icon-edit';
-  edit.dataset.group = group;
-  edit.setAttribute('aria-label', group + ' 아이콘 변경');
-  line.append(edit);
+  edit.setAttribute('aria-label', (cat ? cat.label : group) + ' 아이콘 변경');
+  if (cat) {
+    edit.dataset.item = cat.id;
+    edit.innerHTML = art || '+';
+    edit.title = current ? '항목 아이콘 변경' : '대분류 아이콘 사용 중 · 변경';
+    line.insertBefore(edit, title);
+  } else {
+    title.insertAdjacentHTML('afterbegin', art);
+    edit.dataset.group = group;
+    line.append(edit);
+  }
 }
 let pendingIcon;
-function inlineGroup() {
-  return extractGroupAndItem($('category-inline-input').value).group;
-}
 function updateInlineIcon(reset = false) {
   const edit = $('inline-icon');
   edit.hidden = categoryEditMode === 'delete';
-  if (reset) pendingIcon = null;
-  const group = inlineGroup();
+  if (reset) {
+    const cat = categoryEditMode === 'rename' &&
+      appState.categories.find(c => c.id === $('category-target-select').value);
+    pendingIcon = cat?.itemIcon || '';
+  }
+  const {group, item} = extractGroupAndItem($('category-inline-input').value);
   edit.innerHTML = sticker(pendingIcon || groupChoice(group)) + '아이콘';
   edit.onclick = () =>
-    pickIcon(group, pendingIcon || groupChoice(group), (key) => {
+    pickIcon(item || '항목', pendingIcon, (key) => {
       pendingIcon = key;
       updateInlineIcon();
-    });
+    }, true);
 }
 function commitIcon(cat, previous) {
-  if (!pendingIcon && previous === groupOf(cat)) return;
+  setItemIcon(cat, pendingIcon);
   const group = groupOf(cat);
+  if (previous === group) return;
   delete cat.groupIcon;
-  if (pendingIcon) setGroupIcon(group, pendingIcon);
-  else {
-    const peer = appState.categories.find(
-      (c) => c !== cat && groupOf(c) === group && validArt(c.groupIcon),
-    );
-    if (peer) cat.groupIcon = peer.groupIcon;
-  }
+  const peer = appState.categories.find(
+    c => c !== cat && groupOf(c) === group && validArt(c.groupIcon),
+  );
+  if (peer) cat.groupIcon = peer.groupIcon;
 }
 $('category-inline-input').addEventListener('input', () => updateInlineIcon());

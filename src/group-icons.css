@@ -10,7 +10,7 @@ header h1 {
   height: 1.32em;
   margin-right: 4px;
 }
-#organizer-list .group-line .icon-edit,
+#organizer-list .tool-row .icon-edit,
 #category-inline-bar .icon-edit {
   display: inline-flex;
   align-items: center;
@@ -25,10 +25,21 @@ header h1 {
   white-space: nowrap;
   font-size: 13px !important;
 }
+#organizer-list .icon-edit[data-item] {
+  flex: 0 0 34px;
+  height: 34px;
+  min-width: 0 !important;
+  padding: 0 !important;
+}
+#organizer-list .icon-edit[data-item] .group-art {
+  margin: 0;
+}
 #category-inline-bar .icon-edit[hidden] {
   display: none;
 }
-#organizer-list .group-line > span {
+#organizer-list .tool-row > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
   display: flex;
   align-items: center;
 }
@@ -49,6 +60,10 @@ header h1 {
   border: 1px solid #ede5f1;
   box-shadow: 0 12px 44px #42254a22;
 }
+#icon-picker[open] {
+  display: flex;
+  flex-direction: column;
+}
 #icon-picker::backdrop {
   background: #30243d55;
 }
@@ -68,6 +83,8 @@ header h1 {
   margin: 4px 0 16px;
 }
 #icon-picker .choices {
+  overflow-y: auto;
+  overscroll-behavior: contain;
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 6px;
