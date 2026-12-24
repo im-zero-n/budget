@@ -50,7 +50,7 @@ header h1 {
 }
 #icon-picker {
   margin: auto;
-  width: min(368px, calc(100% - 24px));
+  width: min(480px, calc(100% - 24px));
   max-height: 90dvh;
   overflow: auto;
   padding: 20px;
@@ -83,6 +83,9 @@ header h1 {
   margin: 4px 0 16px;
 }
 #icon-picker .choices {
+  min-height: 0;
+  max-height: min(56dvh, 440px);
+  padding: 4px;
   overflow-y: auto;
   overscroll-behavior: contain;
   display: grid;
@@ -99,14 +102,15 @@ header h1 {
 }
 #icon-picker .choices button {
   display: grid;
-  justify-items: center;
-  gap: 4px;
+  place-items: center;
+  min-height: 62px;
+  padding: 4px 0;
   background: #faf8fb;
 }
 #icon-picker .group-art {
   margin: 0;
-  width: 26px;
-  height: 26px;
+  width: 40px;
+  height: 40px;
 }
 #icon-picker button:hover,
 #icon-picker button[aria-pressed='true'] {
@@ -122,21 +126,24 @@ header h1 {
 #icon-picker .actions button {
   padding: 6px 10px;
 }
-#icon-picker .choices button {
-  min-height: 42px;
-  place-items: center;
-  padding: 4px 0;
-}
-@media (max-width: 365px) {
+@media (max-width: 479px) {
   #icon-picker {
     padding: 14px;
   }
   #icon-picker .choices {
-    gap: 4px;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  #icon-picker .choices button {
+    min-height: 56px;
   }
   #icon-picker .group-art {
-    width: 23px;
-    height: 23px;
+    width: 36px;
+    height: 36px;
+  }
+}
+@media (max-width: 365px) {
+  #icon-picker .choices {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
