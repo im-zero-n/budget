@@ -171,6 +171,22 @@ try:
         pc.goto(origin)
         ready(pc)
         assert count(pc)==2
+        icons(pc)
+        icons(mobile)
+        assert mobile.frames[-1].locator('#tx-table-body .group-art path').first.count()
+        mobile.route('**/api/book-version',lambda r:r.fulfill(json={'writerVersion':'next'}))
+        mobile.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+        status(mobile,'새 버전')
+        assert mobile.locator('iframe').evaluate('el=>el.inert')
+        mobile.unroute('**/api/book-version')
+        reopen(mobile)
+        mobile.frames[-1].evaluate('document.querySelector("meta[name=ledger-writer]").content="stale"')
+        add(mobile,'구버전 입력')
+        status(mobile,'저장을 멈췄어요')
+        assert mobile.locator('#quick-backup').is_visible()
+        reopen(mobile)
+        assert count(mobile)==2
+        icons(mobile)
         print('PASS two devices and stale version',flush=True)
         # An account without a manual backup is reminded after 30 days.
         def age(route):

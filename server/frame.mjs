@@ -226,7 +226,10 @@ export const policy =
   "default-src 'none';script-src " +
   hashes.join(' ') +
   ";style-src 'unsafe-inline';font-src 'self';img-src data:;connect-src 'none';form-action 'none';base-uri 'none'";
+// Bind writes to the scripts that loaded and normalized this ledger, not to
+// the newest server response. CSS-only releases don't invalidate open tabs.
+export const writerVersion = createHash('sha256').update(hashes.join(' ')).digest('hex');
 export const frame = page.replace(
   '<head>',
-  `<head><meta http-equiv="Content-Security-Policy" content="${policy}">`,
+  `<head><meta http-equiv="Content-Security-Policy" content="${policy}"><meta name="ledger-writer" content="${writerVersion}">`,
 );

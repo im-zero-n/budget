@@ -1,3 +1,4 @@
+import {writerVersion} from '../server/frame.mjs';
 import {prepare} from '../server/public/changes.mjs';
 import {unpack} from '../server/packing.mjs';
 import {test} from 'node:test';
@@ -17,14 +18,15 @@ test('account session binding, retry, concurrent writes and revocation',async t=
  const a=await service.login(credentials('book_one'));
  const b=await service.login(credentials('book_two'));
  const mobile=await service.login(credentials('book_one'));
- async function api(token,data,status=200){
+ async function api(token,data,status=200,writer=writerVersion){
   const res=await fetch(origin+'/api/book',{method:data?'POST':'GET',
-   headers:{Origin:origin,'Content-Type':'application/json',Cookie:'__Host-ledger='+token},body:data?JSON.stringify(data):undefined});
+   headers:{Origin:origin,...(writer?{'X-Ledger-Writer':writer}:{}),'Content-Type':'application/json',Cookie:'__Host-ledger='+token},body:data?JSON.stringify(data):undefined});
   assert.equal(res.status,status);
   return res.json();
  }
  await api('',null,401);
  const {binding}=await api(a);
+ Object.assign(body.categories[0],{groupIcon:'cat',itemIcon:'dog',groupOrder:3,defaultBudget:5000});
  const first={expected:0,request:randomUUID(),binding,body};
  await db.exec("update ledger_private.registration set owner_uid=(select uid from ledger_private.members where username='book_two')");
  assert.equal((await api(b)).admin,true);
@@ -34,9 +36,21 @@ test('account session binding, retry, concurrent writes and revocation',async t=
  assert.equal((await api(a,first)).revision,1);
  assert.deepEqual((await api(mobile)).body,body);
  assert.equal((await api(b)).body,null);
+ const old=structuredClone(body);
+ delete old.categories[0].itemIcon;
+ delete old.categories[0].groupOrder;
+ old.fixedPlan.expectedIncome=0;
+ for(const partial of [false,true]){
+   const stale={...first,expected:1,request:randomUUID(),body:old,partial};
+   await api(a,stale,409,null);
+   await api(a,stale,412,'obsolete');
+ }
+ const unchanged=await api(mobile);
+ assert.equal(unchanged.revision,1);
+ assert.deepEqual(unchanged.body,body);
  const writes=[a,mobile].map(async token=>{
   const state=await api(token);
-  const res=await fetch(origin+'/api/book',{method:'POST',headers:{Origin:origin,
+  const res=await fetch(origin+'/api/book',{method:'POST',headers:{Origin:origin,'X-Ledger-Writer':writerVersion,
     'Content-Type':'application/json',Cookie:'__Host-ledger='+token},
     body:JSON.stringify({...first,binding:state.binding,expected:1,request:randomUUID()})});
   return res.status;
