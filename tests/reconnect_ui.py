@@ -1,4 +1,5 @@
 """Run only on a loopback HTTP server. Simulate a cached shell with a sleeping API."""
+import json
 import os
 import shutil
 import subprocess
@@ -78,6 +79,40 @@ try:
             assert not errors,errors
             p.close()
             print('PASS cold entry, bounded retries, manual reconnect, no POST replay',width)
+            # Hold the API and frame separately to reproduce the intermediate screen.
+            p = browser.new_page(viewport={'width':width,'height':760})
+            held = {}
+            def pause(r):
+                url = r.request.url
+                if not url.startswith(origin+'/'):
+                    return r.abort()
+                path = url[len(origin):]
+                if path in ('/api/book','/frame'):
+                    held[path] = r
+                    return
+                return r.continue_()
+            p.route('**/*',pause)
+            with p.expect_request(origin+'/api/book'):
+                p.goto(origin+'/',wait_until='commit')
+            loader = p.locator('#opening')
+            header = p.locator('#workspace > header')
+            expect(loader).to_be_visible()
+            expect(header).to_be_hidden()
+            top = loader.bounding_box()['y']
+            with open('tests/preview/sample.json',encoding='utf-8') as file:
+                sample = json.load(file)
+            with p.expect_request(origin+'/frame'):
+                held['/api/book'].fulfill(json=dict(body=sample,welcomed=True,nickname='연습',revision=1))
+            expect(p.locator('iframe')).to_be_attached()
+            expect(header).to_be_hidden()
+            assert abs(loader.bounding_box()['y'] - top) < 1
+            assert p.locator('iframe').evaluate('f=>f.clientWidth===innerWidth && f.clientHeight>0')
+            held['/frame'].continue_()
+            expect(loader).to_be_hidden()
+            expect(header).to_be_visible()
+            expect(p.frame_locator('iframe').locator('#exp-note')).to_be_visible()
+            p.close()
+            print('PASS single loading screen until ledger ready',width)
         browser.close()
 finally:
     server.terminate()
