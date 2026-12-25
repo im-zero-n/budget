@@ -1135,6 +1135,13 @@ input:focus-visible {
 }
 
 /* The first view has no network-dependent images or blocking web fonts. */
+/* Lay out the ledger at full size without moving the loader or exposing
+   its toolbar before the frame has finished loading. */
+#opening:not([hidden]) ~ #workspace {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+}
 #opening {
   margin: auto;
   padding: 24px 16px;
