@@ -76,3 +76,35 @@ test('sharing exposes only the public homepage and a static preview without logi
   assert.equal(image.headers.get('content-type'),'image/jpeg');
   assert.deepEqual(Buffer.from(await image.arrayBuffer()),readFileSync('server/public/share-ledger.jpg'));
 });
+
+test('shared entry is self-contained and identical with unrelated cookies, APIs bypass edge', async t => {
+  const {createHash} = await import('node:crypto');
+  const app = server({origin:'https://budget.example'});
+  await new Promise(ok => app.listen(0,'127.0.0.1',ok));
+  t.after(() => app.close());
+  const origin = 'http://127.0.0.1:' + app.address().port;
+  for (const path of ['/', '/share', '/share/']) {
+    const from = async cookie => {
+      const r = await fetch(origin + path, {headers:{Cookie:'__Host-ledger=' + cookie}});
+      assert.equal(r.status, 200);
+      assert.equal(r.headers.get('cache-control'), 'public, max-age=0, s-maxage=86400');
+      assert.equal(r.headers.get('set-cookie'), null);
+      const html = await r.text();
+      const csp = r.headers.get('content-security-policy');
+      assert(!html.includes(cookie) && !html.includes('{{ENTRY_'));
+      assert(!csp.includes('unsafe-inline'));
+      for (const [, source] of [html.match(/<script type="module">([\s\S]*?)<\/script>/),
+        html.match(/<style>([\s\S]*?)<\/style>/)]) {
+        assert(csp.includes("'sha256-" + createHash('sha256').update(source).digest('base64') + "'"));
+      }
+      return html;
+    };
+    assert.equal(await from('fictional-customer-a'), await from('fictional-customer-b'));
+  }
+  for (const path of ['/health','/frame','/api/book','/api/session','/api/book.css','/share?user=test','/?book','/?account']) {
+    const r = await fetch(origin + path);
+    assert.equal(r.headers.get('cache-control'), 'no-store', path);
+    await r.arrayBuffer();
+  }
+  assert.equal(JSON.parse(readFileSync('railway.json','utf8')).deploy.startCommand,'node server/start.mjs');
+});
