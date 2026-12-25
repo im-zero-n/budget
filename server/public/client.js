@@ -237,7 +237,83 @@ function updateBookTitle() {
   const heading = frame.contentDocument?.querySelector('header h1');
   if (heading) heading.textContent = title;
 }
+// Only these view options may persist on this browser. Never store a ledger snapshot.
+function deviceView(key) {
+  const storageKey = 'ledger-view-v1:' + key;
+  const read = () => {
+    try {
+      const value = JSON.parse(localStorage.getItem(storageKey));
+      return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+    } catch {
+      return {};
+    }
+  };
+  const write = (options) => {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(options));
+    } catch {
+      // Storage may be unavailable in private browsing. Keep the current view usable.
+    }
+  };
+  const pick = (state) => ({
+    collapsed: state.uiState.categoryTableCollapsed,
+    mode: state.uiState.budgetViewMode,
+    plan: state.uiState.fixedPlanExpanded,
+    sort: state.txDateSortOrder,
+    months: state.selectedCompareMonths?.filter(m => /^\d{4}-(0[1-9]|1[0-2])$/.test(m)) ?? null,
+  });
+  let previous, original;
+  return {
+    // Ordinary amount edits must not publish this device's view to other devices.
+    forAccount(payload) {
+      const uiState = { ...payload.uiState, categoryTableCollapsed: original.collapsed,
+        budgetViewMode: original.mode, fixedPlanExpanded: original.plan };
+      const months = original.months?.filter(m => Object.hasOwn(payload.months, m));
+      return { ...payload, uiState, txDateSortOrder: original.sort,
+        selectedCompareMonths: months?.length ? months : null };
+    },
+    apply(state) {
+      original = pick(state);
+      const saved = read();
+      const ui = state.uiState;
+      if (typeof saved.collapsed === 'boolean') ui.categoryTableCollapsed = saved.collapsed;
+      if (typeof saved.plan === 'boolean') ui.fixedPlanExpanded = saved.plan;
+      if (['table', 'chart'].includes(saved.mode)) ui.budgetViewMode = saved.mode;
+      if (['asc', 'desc'].includes(saved.sort)) state.txDateSortOrder = saved.sort;
+      if (saved.months === null) state.selectedCompareMonths = null;
+      if (Array.isArray(saved.months)) {
+        const valid = saved.months.filter(m => typeof m === 'string' && Object.hasOwn(state.months, m));
+        state.selectedCompareMonths = valid.length ? valid : null;
+      }
+      previous = pick(state);
+    },
+    save(state) {
+      const next = pick(state);
+      const changes = Object.keys(next).filter(k => JSON.stringify(next[k]) !== JSON.stringify(previous[k]));
+      if (!changes.length) return;
+      const saved = read();
+      for (const k of changes) saved[k] = next[k];
+      write(saved);
+      previous = next;
+    },
+    connectComparison(win) {
+      const select = win.document.getElementById('compare-category-select');
+      const id = read().comparison;
+      const row = id && win.getBudgetDisplayItems().find(r => r.memberCatIds.includes(id));
+      if (row) {
+        select.value = row.rowId;
+        select.dispatchEvent(new win.Event('change'));
+      }
+      select.addEventListener('change', () => {
+        // Group row IDs contain labels, so use an underlying category ID instead.
+        const selected = win.getBudgetDisplayItems().find(r => r.rowId === select.value);
+        write({ ...read(), comparison: selected?.primaryCatId ?? null });
+      });
+    },
+  };
+}
 function mount(body) {
+  const prefs = !practice && /^[a-f0-9]{64}$/.test(base.viewKey) ? deviceView(base.viewKey) : null;
   frame?.remove();
   const box = new Map();
   $('points').hidden = true;
@@ -251,9 +327,14 @@ function mount(body) {
       removeItem: (k) => box.delete(k),
     }),
     start(sample, empty) {
-      return practice ? sample : body ? contents().normalizeBackup(body) : empty;
+      if (practice) return sample;
+      const state = body ? contents().normalizeBackup(body) : empty;
+      prefs?.apply(state);
+      return state;
     },
-    view() {},
+    view(state) {
+      if (window.lab === context) prefs?.save(state);
+    },
     recovery(rows) {
       if (practice || window.lab !== context) return;
       const list = $('points');
@@ -271,7 +352,8 @@ function mount(body) {
     },
     put() {
       if (practice || window.lab !== context) return;
-      draft = contents().exportLedger();
+      const payload = contents().exportLedger();
+      draft = prefs ? prefs.forAccount(payload) : payload;
       if (!blocked && $('retry').hidden) flush();
     },
   });
@@ -281,6 +363,7 @@ function mount(body) {
     if (window.lab !== context) return;
     updateBookTitle();
     if (contents().bookReady && !practice && writer() === 'unknown') return requireUpdate();
+    if (contents().bookReady) prefs?.connectComparison(contents());
     if (!contents().bookReady) {
       $('reminder').hidden = true;
       frame.remove();

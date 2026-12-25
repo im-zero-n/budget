@@ -26,7 +26,10 @@ test('account session binding, retry, concurrent writes and revocation',async t=
   return res.json();
  }
  await api('',null,401);
- const {binding}=await api(a);
+ const {binding,viewKey}=await api(a);
+ assert.match(viewKey,/^[a-f0-9]{64}$/);
+ assert.equal((await api(mobile)).viewKey,viewKey);
+ assert.notEqual((await api(b)).viewKey,viewKey);
  const entry = async token => {
    const r = await fetch(origin + '/share', {headers:{Cookie:'__Host-ledger='+token}});
    assert.equal(r.status,200);

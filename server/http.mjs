@@ -169,8 +169,10 @@ export function server({ service, origin, db, railway = false }) {
         ?.slice(cookie.length + 1);
       if (req.method === 'GET' && req.url === '/api/book') {
         const data = await book(db, t);
-        const { nickname, welcomed, backup_at, joined_at, expires_at, admin } = await service.session(t);
-        Object.assign(data, { nickname, welcomed, backup_at, joined_at, expires_at, admin });
+        const { uid, nickname, welcomed, backup_at, joined_at, expires_at, admin } = await service.session(t);
+        // Stable across sessions without persisting a login name or session binding.
+        const viewKey = createHash('sha256').update('ledger-view-v1:' + uid).digest('hex');
+        Object.assign(data, { viewKey, nickname, welcomed, backup_at, joined_at, expires_at, admin });
         res.setHeader('Vary', 'Accept-Encoding');
         if (data.body && acceptsGzip(req)) {
           const compressed = await compress(JSON.stringify(data));
