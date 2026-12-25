@@ -1,5 +1,6 @@
 @font-face {
   font-family: G;
+  font-display: swap;
   src: url(/fonts/gowun.woff2);
 }
 * {
@@ -1131,4 +1132,42 @@ input:focus-visible {
 }
 #guest:hover, #guestSignup {
   background: #ede3f7;
+}
+
+/* The first view has no network-dependent images or blocking web fonts. */
+#opening {
+  margin: auto;
+  padding: 24px 16px;
+  width: min(100%, 360px);
+  animation: reveal-opening .18s .22s backwards;
+}
+#openingTitle {
+  font-size: var(--loading-text);
+  font-weight: 400;
+}
+@container (width < 768px) {
+  #openingTitle { font-size: 15px; }
+}
+#openingHint {
+  display: block;
+  margin: 6px auto 0;
+  font-size: var(--support-text);
+  color: #70617b;
+}
+#openingHint:empty { display: none; }
+#opening .art { width: 94px; height: auto; margin: 0 auto 16px; }
+#opening .primary { width: auto; padding-inline: 22px; margin: 18px auto 0; }
+.connecting {
+  width: 6px;
+  height: 6px;
+  margin: 18px auto 0;
+  background: #8461a8;
+  border-radius: 50%;
+  box-shadow: -13px 0 #baa3d5, 13px 0 #baa3d5;
+  animation: breathing 1.4s ease-in-out infinite;
+}
+@keyframes reveal-opening { from { opacity: 0; } }
+@keyframes breathing { 50% { opacity: .42; } }
+@media (prefers-reduced-motion: reduce) {
+  #opening, .connecting { animation: none; }
 }
