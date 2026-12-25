@@ -3,7 +3,7 @@ async function guide() {
   await task(
     '사용법을 열고 있어요.',
     async () => {
-      const manual = await import('./guide.js');
+      const manual = await import('/guide.js');
       manual.guide();
     },
     () => window.toast('사용법을 열지 못했어요. 다시 시도해 주세요.'),
@@ -345,13 +345,29 @@ async function workspace(demo, guest = false) {
   if (guest) return;
   runClock();
 }
+// Only retry this idempotent read. Never replay a login, edit, restore or save.
+async function readBook(initial) {
+  const delays = [1500, 3500, 7000];
+  for (let i = 0; ; i++) {
+    try {
+      return await request('book');
+    } catch (error) {
+      const temporary = [502, 503, 504].includes(error) ||
+        error instanceof TypeError || error?.name === 'TimeoutError';
+      if (!temporary || i >= delays.length || !navigator.onLine) throw error;
+      text(initial ? 'openingHint' : 'delay', '연결이 늦어져 다시 시도하고 있어요. (' + (i + 1) + '/3)');
+      await new Promise((resolve) => setTimeout(resolve, delays[i]));
+    }
+  }
+}
 async function openBook(initial = false) {
   try {
-    base = await request('book');
+    base = await readBook(initial);
     if (!base.welcomed) return display('welcome');
     if (initial && readPractice()) return await workspace(true);
     await workspace(false);
   } catch (code) {
+    if (initial && code !== 401) throw code;
     display(
       'login',
       code === 401 ? (initial ? '' : message(code)) : '가계부를 불러오지 못했어요. 연결을 확인해 주세요.',
@@ -816,4 +832,27 @@ $('file').onchange = async () => {
   }
 };
 
-await task('가계부를 확인하고 있어요.', () => openBook(true));
+const opening = $('opening');
+$('openingArt').append(document.querySelector('main .art').cloneNode(true));
+async function connectBook() {
+  $('reconnect').hidden = true;
+  opening.querySelector('.connecting').hidden = false;
+  text('openingTitle', '가계부를 준비하고 있어요.');
+  text('openingHint', '');
+  const hint = setTimeout(() => {
+    if (!$('openingHint').textContent) text('openingHint', '오랜만에 열면 조금 더 걸릴 수 있어요.');
+  }, 3500);
+  try {
+    await openBook(true);
+    opening.hidden = true;
+  } catch (error) {
+    text('openingTitle', '가계부에 연결하지 못했어요.');
+    text('openingHint', error === 429 ? message(429) : '인터넷 연결을 확인한 뒤 다시 시도해 주세요.');
+    opening.querySelector('.connecting').hidden = true;
+    $('reconnect').hidden = false;
+  } finally {
+    clearTimeout(hint);
+  }
+}
+$('reconnect').onclick = connectBook;
+await connectBook();

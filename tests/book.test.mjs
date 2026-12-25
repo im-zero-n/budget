@@ -22,10 +22,20 @@ test('account session binding, retry, concurrent writes and revocation',async t=
   const res=await fetch(origin+'/api/book',{method:data?'POST':'GET',
    headers:{Origin:origin,...(writer?{'X-Ledger-Writer':writer}:{}),'Content-Type':'application/json',Cookie:'__Host-ledger='+token},body:data?JSON.stringify(data):undefined});
   assert.equal(res.status,status);
+  assert.equal(res.headers.get("cache-control"),"no-store");
   return res.json();
  }
  await api('',null,401);
  const {binding}=await api(a);
+ const entry = async token => {
+   const r = await fetch(origin + '/share', {headers:{Cookie:'__Host-ledger='+token}});
+   assert.equal(r.status,200);
+   assert.equal(r.headers.get('set-cookie'),null);
+   const html = await r.text();
+   for (const secret of [a,b,binding,'book_one','book_two']) assert(!html.includes(secret));
+   return html;
+ };
+ assert.equal(await entry(a),await entry(b));
  Object.assign(body.categories[0],{groupIcon:'cat',itemIcon:'dog',groupOrder:3,defaultBudget:5000});
  const first={expected:0,request:randomUUID(),binding,body};
  await db.exec("update ledger_private.registration set owner_uid=(select uid from ledger_private.members where username='book_two')");

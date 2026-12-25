@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { gzip, gzipSync } from 'node:zlib';
 import { promisify } from 'node:util';
 import { limit } from './packing.mjs';
@@ -66,9 +67,26 @@ for (const name of ['gowun', 'round']) {
   assets.set(path, { type: 'font/woff2', body: readFileSync(new URL('..' + path, import.meta.url)) });
 }
 // Compress shared templates once. No session or ledger content enters the asset cache.
-for (const file of assets.values()) {
-  if (file.type.startsWith('text/')) file.gzip = gzipSync(file.body);
+for (const [path, file] of assets) {
+  if (path !== '/' && file.type.startsWith('text/')) file.gzip = gzipSync(file.body);
 }
+
+// A single cache hit must be enough to draw the waiting screen and retry a read.
+// Inline only these fixed public sources. Never interpolate request data or secrets.
+const source = (path) => assets.get(path).body.toString().replaceAll('\r\n', '\n');
+const style = source('/style.css');
+const prepareImport = "import { prepare } from './changes.mjs';";
+const client = source('/client.js');
+if (!client.startsWith(prepareImport)) throw Error('Unexpected client entry');
+const script = source('/changes.mjs') + '\n' + client.slice(prepareImport.length);
+if (/<\/script/i.test(script) || /<\/style/i.test(style)) throw Error('Invalid inline source');
+const digest = (text) => "'sha256-" + createHash('sha256').update(text).digest('base64') + "'";
+const entryPolicy = "default-src 'none';script-src 'self' " + digest(script) +
+  ";style-src 'self' " + digest(style) +
+  ";font-src 'self';img-src 'self';manifest-src 'self';connect-src 'self';frame-src 'self';" +
+  "form-action 'self';frame-ancestors 'none';base-uri 'none'";
+const entryCache = 'public, max-age=0, s-maxage=86400';
+
 const acceptsGzip = (req) => req.headers['accept-encoding']?.split(',').some((x) => x.trim() === 'gzip');
 const cookie = '__Host-ledger';
 const sessionCookie = (t, age) =>
@@ -100,7 +118,9 @@ export function server({ service, origin, db, railway = false }) {
   const entry = assets.get('/');
   const template = entry.body.toString().replaceAll('{{PUBLIC_ORIGIN}}', publicOrigin);
   function renderEntry(path) {
-    const body = template.replace('{{PAGE_PATH}}', path);
+    const body = template.replace('{{PAGE_PATH}}', path)
+      .replace('{{ENTRY_CSS}}', () => style)
+      .replace('{{ENTRY_JS}}', () => script);
     return { type: entry.type, body, gzip: gzipSync(body) };
   }
   const homepage = renderEntry('/');
@@ -125,6 +145,11 @@ export function server({ service, origin, db, railway = false }) {
       const file = path === '/share' || path === '/share/' ? sharedEntry
         : ['/', '/?book', '/?account'].includes(req.url) ? homepage : assets.get(req.url);
       if (file && (req.method === 'GET' || req.method === 'HEAD')) {
+        if (file === homepage || file === sharedEntry) {
+          res.setHeader('Content-Security-Policy', entryPolicy);
+          // Query-bearing and unrecognised URLs retain the default no-store.
+          if (['/', '/share', '/share/'].includes(req.url)) res.setHeader('Cache-Control', entryCache);
+        }
         if (req.url === '/frame')
           res.setHeader('Content-Security-Policy', policy + ";frame-ancestors 'self'");
         if (!file.gzip) {

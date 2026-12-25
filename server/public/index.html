@@ -19,11 +19,21 @@
     <link rel="icon" type="image/png" sizes="48x48" href="/ledger-tab.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-180x180.png" />
     <link rel="manifest" href="/site.webmanifest" />
-    <link rel="stylesheet" href="/style.css" />
-    <script type="module" src="/client.js"></script>
+    <style>{{ENTRY_CSS}}</style>
+    <script type="module">{{ENTRY_JS}}</script>
   </head>
   <body>
     <div id="stage">
+      <section id="opening" class="center" aria-label="가계부 연결">
+        <div id="openingArt"></div>
+        <div role="status" aria-live="polite">
+          <div id="openingTitle">가계부를 준비하고 있어요.</div>
+          <small id="openingHint"></small>
+        </div>
+        <div class="connecting" aria-hidden="true"></div>
+        <button id="reconnect" class="primary" hidden>다시 연결하기</button>
+        <noscript>가계부를 열려면 브라우저에서 자바스크립트를 켜 주세요.</noscript>
+      </section>
       <main hidden>
         <article>
           <svg class="art" width="112" height="78" viewBox="0 0 112 78" aria-hidden="true">
