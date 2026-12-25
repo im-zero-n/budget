@@ -28,6 +28,7 @@ async function request(path, body) {
   const options = body
     ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
     : {};
+  if (path === 'book' && body) options.headers['X-Ledger-Writer'] = writer();
   const response = await fetch('/api/' + path, { ...options, signal: AbortSignal.timeout(25000) });
   if (!response.ok) throw response.status;
   return response.json();
@@ -204,6 +205,31 @@ const status = (text) => {
   $('quick-backup').hidden = true;
 };
 const contents = () => frame.contentWindow;
+const writer = () => frame?.contentDocument?.querySelector('meta[name="ledger-writer"]')?.content || 'unknown';
+function requireUpdate() {
+  blocked = true;
+  frame.inert = true;
+  $('restore').disabled = true;
+  $('retry').hidden = true;
+  status(dirty()
+    ? '새 버전이 있어 저장을 멈췄어요. 변경 내용을 따로 남긴 뒤 새로고침해 주세요.'
+    : '새 버전이 있어요. 새로고침한 뒤 입력해 주세요.');
+  $('quick-backup').hidden = !dirty();
+}
+let checkedAt = 0;
+document.addEventListener('visibilitychange', async () => {
+  if (document.hidden || practice || blocked || !frame?.isConnected || frame.inert ||
+      !contents().bookReady || Date.now() - checkedAt < 60000) return;
+  checkedAt = Date.now();
+  const current = frame;
+  try {
+    const info = await request('book-version');
+    if (frame === current && current.isConnected && !practice && !blocked && !saving &&
+        !current.inert && info.writerVersion !== writer()) requireUpdate();
+  } catch {
+    // Offline or slow connection. The server still checks every write.
+  }
+});
 const bookTitle = () => (practice ? '예시 가계부' : base.nickname + '의 가계부');
 function updateBookTitle() {
   const title = bookTitle();
@@ -254,6 +280,7 @@ function mount(body) {
   frame.onload = () => {
     if (window.lab !== context) return;
     updateBookTitle();
+    if (contents().bookReady && !practice && writer() === 'unknown') return requireUpdate();
     if (!contents().bookReady) {
       $('reminder').hidden = true;
       frame.remove();
@@ -658,7 +685,7 @@ async function flush() {
       }
       const res = await fetch('/api/book', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'X-Ledger-Writer': writer() },
         body: pending.wire,
         signal: AbortSignal.timeout(25000),
       });
@@ -672,6 +699,7 @@ async function flush() {
     status('계정에 저장했어요.');
     $('restore').disabled = false;
   } catch (code) {
+    if (code === 412) return requireUpdate();
     blocked = [400, 401, 409, 413].includes(code);
     $('retry').hidden = blocked;
     status(
@@ -735,14 +763,14 @@ $('restore').onclick = () => $('file').click();
 $('file').onchange = async () => {
   const file = $('file').files[0];
   $('file').value = '';
-  if (!file || dirty() || practice) return;
+  if (!file || dirty() || practice || blocked) return;
   menu.close();
   const revision = base.revision,
     source = frame;
   try {
     if (file.size > 8 * 1024 * 1024) throw Error();
     const data = contents().normalizeBackup(JSON.parse((await file.text()).replace(/^\uFEFF/, '')));
-    if (dirty() || revision !== base.revision || frame !== source || practice || busy) return;
+    if (blocked || dirty() || revision !== base.revision || frame !== source || practice || busy) return;
     const months = Object.values(data.months);
     const count = months.reduce((n, m) => n + m.transactions.length, 0);
     const keys = Object.keys(data.months).sort();
@@ -783,6 +811,7 @@ $('file').onchange = async () => {
         status('계정에 복원했어요.');
         $('restore').disabled = false;
       } catch (code) {
+        if (code === 412) return requireUpdate();
         if (code === 400 || code === 413) {
           status('파일 형식이나 용량을 확인해 주세요. 장부는 변경하지 않았어요.');
           frame.inert = false;

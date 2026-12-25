@@ -5,7 +5,7 @@ import { limit } from './packing.mjs';
 const compress = promisify(gzip);
 import { clientAddress } from './runtime.mjs';
 import { book } from './book.mjs';
-import { frame, policy } from './frame.mjs';
+import { frame, policy, writerVersion } from './frame.mjs';
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { Rejected } from './accounts.mjs';
@@ -138,6 +138,7 @@ export function server({ service, origin, db, railway = false }) {
       res.end(JSON.stringify(data));
     };
     try {
+      if (req.method === 'GET' && req.url === '/api/book-version') return reply(200, { writerVersion });
       if (req.method === 'GET' && req.url === '/health') return reply(200, { ok: true });
       // No redirect. Link crawlers must see the share URL and description before JS runs.
       const path = req.url.split('?', 1)[0];
@@ -194,6 +195,10 @@ export function server({ service, origin, db, railway = false }) {
       if (req.url === '/api/book') {
         await service.session(t);
         await service.throttle('book', t, 120);
+        // Legacy clients only understand 409 as a non-retryable write conflict.
+        // This guard covers full saves, partial writes and explicit restores.
+        const writer = req.headers['x-ledger-writer'];
+        if (writer !== writerVersion) throw new Rejected(writer ? 412 : 409);
         return reply(200, await book(db, t, await bodyOf(req, limit)));
       }
       const data = await bodyOf(req);
