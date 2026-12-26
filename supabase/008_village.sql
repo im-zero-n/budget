@@ -17,6 +17,7 @@ create table ledger_private.neighbors (
 create table ledger_private.pairs (
  sender uuid references ledger_private.neighbors(uid) on delete cascade,
  recipient uuid references ledger_private.neighbors(uid) on delete cascade,
+ link_id uuid not null default gen_random_uuid(),
  accepted boolean not null default false,
  invite_by uuid, invite_town uuid references ledger_private.towns(id) on delete set null,
  check(sender<>recipient), primary key(sender,recipient)
@@ -38,8 +39,9 @@ create table ledger_private.greetings (
 create unique index one_greeting on ledger_private.greetings(author,recipient,kind,sent_day);
 -- A hidden greeting still consumes the daily allowance across all recipients.
 create unique index one_candy_per_day on ledger_private.greetings(author,sent_day) where kind='candy';
-create index pair_notes on ledger_private.greetings(least(author,recipient),greatest(author,recipient),sent_at desc)
+create index pair_notes on ledger_private.greetings(least(author,recipient),greatest(author,recipient),sent_at desc,id desc)
  where body is not null;
+create index expired_greetings on ledger_private.greetings(sent_day) where body is null;
 alter table ledger_private.towns enable row level security;
 alter table ledger_private.neighbors enable row level security;
 alter table ledger_private.pairs enable row level security;
@@ -98,6 +100,10 @@ begin
   select * into rel from ledger_private.pairs where (sender,recipient) in ((actor,other_id),(other_id,actor));
   is_friend:=coalesce(rel.accepted,false);
  end if;
+ -- Keep today's send limits after deletion, without retaining message text.
+ if op in ('send','erase','candySend','remove','block') then
+   delete from ledger_private.greetings where body is null and sent_day<kday;
+ end if;
  if op='code' then
    update ledger_private.neighbors set code_hash=args->>'hash',until_at=clock_timestamp()+interval '24 hours' where uid=actor;
  elsif op='request' then
@@ -106,9 +112,18 @@ begin
    update ledger_private.neighbors set code_hash=null,until_at=null where uid=other_id;
  elsif op='accept' then
    if rel.recipient is distinct from actor or rel.accepted then return '{"status":403}'; end if;
-   update ledger_private.pairs set accepted=true where sender=other_id and recipient=actor;
+   update ledger_private.pairs set accepted=true,link_id=gen_random_uuid() where sender=other_id and recipient=actor;
  elsif op in ('remove','block') then
    if rel.sender is null then return '{"status":403}'; end if;
+   -- An old request cancellation or confirmation must not wipe a newer friendship.
+   if rel.link_id is distinct from (args->>'link')::uuid then return '{"status":409}'; end if;
+   if is_friend then
+     update ledger_private.greetings set body=null
+       where body is not null and sent_day>=kday
+         and (author,recipient) in ((actor,other_id),(other_id,actor));
+     delete from ledger_private.greetings where sent_day<kday
+       and (author,recipient) in ((actor,other_id),(other_id,actor));
+   end if;
    if op='block' then insert into ledger_private.blocks values(actor,other_id); end if;
    delete from ledger_private.pairs where sender=rel.sender and recipient=rel.recipient;
  elsif op='unblock' then
@@ -182,13 +197,23 @@ begin
        and (author,recipient) in ((other_id,actor),(actor,other_id));
      if not found then return '{"status":403}'; end if;
    end if;
+   if op='erase' then
+     delete from ledger_private.greetings where id=(args->>'message')::uuid and sent_day<kday;
+   elsif op in ('send','candySend') then
+     -- Both directions share one history. At most six new entries per pair per day.
+     delete from ledger_private.greetings where id in (
+       select id from ledger_private.greetings where body is not null
+         and least(author,recipient)=least(actor,other_id) and greatest(author,recipient)=greatest(actor,other_id)
+         order by sent_at desc,id desc offset 40
+     );
+   end if;
    select jsonb_build_object('name',m.nickname,'layout',r.profile->'layout',
      'candySent',exists(select from ledger_private.greetings where author=actor and kind='candy' and sent_day=kday),
-     'candyHere',exists(select from ledger_private.greetings where author=actor and kind='candy' and sent_day=kday and recipient=other_id),
-     'notes',coalesce((select jsonb_agg(jsonb_build_object('id',g.id,'mine',g.author=actor,'text',g.body,'kind',g.kind) order by g.sent_at desc)
+     'candyHere',exists(select from ledger_private.greetings where author=actor and kind='candy' and sent_day=kday and recipient=other_id and body is not null),
+     'notes',coalesce((select jsonb_agg(jsonb_build_object('id',g.id,'mine',g.author=actor,'text',g.body,'kind',g.kind) order by g.sent_at desc,g.id desc)
        from (select * from ledger_private.greetings where body is not null
          and least(author,recipient)=least(actor,other_id) and greatest(author,recipient)=greatest(actor,other_id)
-         order by sent_at desc limit 40) g),'[]'::jsonb))
+         order by sent_at desc,id desc limit 40) g),'[]'::jsonb))
     into result from ledger_private.neighbors n join ledger_private.members m using(uid)
     join ledger_private.personal_rooms r on r.owner_id=n.uid where n.uid=other_id;
    return coalesce(result,'{"status":403}'::jsonb);
@@ -196,7 +221,7 @@ begin
 
  select jsonb_build_object('season',me.season,'sky',me.sky,'frame',me.frame,
   'friends',coalesce((select jsonb_agg(jsonb_build_object('peer',n.handle,'name',m.nickname,
-      'state',case when f.accepted then 'friend' when f.sender=actor then 'out' else 'in' end,
+      'link',f.link_id,'state',case when f.accepted then 'friend' when f.sender=actor then 'out' else 'in' end,
       'invited',f.invite_town is not null and f.invite_by<>actor,
       'sent',f.invite_town is not null and f.invite_by=actor,
       'canInvite',f.accepted and n.town is null) order by m.nickname,n.handle)

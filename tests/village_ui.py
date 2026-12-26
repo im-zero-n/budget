@@ -66,7 +66,11 @@ try:
                 btn(a,'친구')
                 btn(a,'관리')
                 btn(a,action)
-                assert '다시 친구가 되면 이전 방명록도 보여요.' in a.locator('dialog').inner_text()
+                dialog=a.locator('dialog')
+                assert '두 사람의 방명록이 모두 지워져요.' in dialog.inner_text()
+                assert '복구할 수 없어요.' in dialog.inner_text()
+                assert dialog.evaluate('e=>e.scrollWidth<=e.clientWidth')
+                cap(a,'confirm-'+action)
                 btn(a,'취소')
             btn(a,'마을 만들기')
             btn(a,'만들기')
@@ -122,6 +126,7 @@ try:
             close(a)
             btn(a,'방명록')
             a.get_by_text('별사탕 5개를 보냈어요.',exact=True).wait_for()
+            assert '최근 40개' in a.locator('dialog').inner_text()
             a.fill('#greeting','포근한 방이네!')
             btn(a,'남기기')
             a.get_by_text('포근한 방이네!').wait_for()
@@ -161,6 +166,12 @@ try:
             a=a.page.frames[-1]
             btn(a,'친구·마을')
             a.get_by_text('오늘 참여 완료',exact=False).wait_for()
+            btn(a,'친구')
+            btn(a,'관리')
+            btn(a,'친구 삭제')
+            btn(a,'삭제')
+            a.get_by_text('친구 추가',exact=True).last.wait_for()
+            expect(a.get_by_role('button',name='방 방문')).to_have_count(0)
             assert not errors,errors
             print('PASS request, accept, invite, consent, map, visit, guestbook, photos and daily credit')
         except Exception:

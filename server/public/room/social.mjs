@@ -439,7 +439,7 @@ export function createSocial({
       .join("");
     modal(
       "둘만의 방명록",
-      "<p>둘만 볼 수 있어요. 글과 응원은 친구마다 하루 한 번씩 남길 수 있어요.</p>" +
+      "<p>둘이 주고받은 글과 응원, 선물 알림은 최근 40개만 남아요. 글과 응원은 하루 한 번씩 보낼 수 있어요.</p>" +
         '<input id="greeting" placeholder="짧은 인사를 남겨 주세요" aria-label="인사" maxlength="50" autocomplete="off">' +
         control("남기기", "note", null, "wide primary") +
         '<p id="noteError" role="alert"></p>' +
@@ -569,7 +569,7 @@ export function createSocial({
       case "removeAsk":
         return ask(
           "친구에서 삭제할까요?",
-          "서로 방과 방명록을 볼 수 없어요. 같은 마을이면 집은 계속 보여요.</p><p>다시 친구가 되면 이전 방명록도 보여요.",
+          "같은 마을이면 집은 계속 보이지만 서로 방문할 수 없어요.</p><p>두 사람의 방명록이 모두 지워져요. 다시 친구가 돼도 복구할 수 없어요.",
           "삭제",
           "remove",
           i,
@@ -577,14 +577,18 @@ export function createSocial({
       case "blockAsk":
         return ask(
           "차단할까요?",
-          "서로 친구 목록과 마을 지도에서 사라지고 방을 방문하거나 글을 남길 수 없어요.</p><p>차단을 풀고 다시 친구가 되면 이전 방명록도 보여요.",
+          f.state === "friend"
+            ? "서로 친구 목록과 마을 지도에서 사라져요.</p><p>두 사람의 방명록이 모두 지워져요. 차단을 풀어도 복구할 수 없어요."
+            : "친구 신청을 거절하고 새 신청도 차단해요.",
           "차단",
           "block",
           i,
         );
-      case "accept":
       case "remove":
       case "block":
+        await load(action, { peer: target, link: f.link });
+        return friends();
+      case "accept":
       case "decline":
       case "invite":
         await load(action, { peer: target });
@@ -694,7 +698,7 @@ export function createSocial({
         return ask(
           "글을 삭제할까요?",
           visit.notes[i]?.kind === "candy"
-            ? "방명록에서만 지워져요. 받은 별사탕과 오늘의 선물 횟수는 그대로예요."
+            ? "두 사람의 방명록에서 지워져요. 받은 별사탕과 오늘의 선물 횟수는 그대로예요."
             : "두 사람의 방명록에서 사라져요.",
           "삭제",
           "erase",

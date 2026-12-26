@@ -44,43 +44,41 @@ const profile = {
 await db.query("insert into personal_rooms select uid,$1::jsonb from members", [
   JSON.stringify(profile),
 ]);
-async function sizes(days, scenario) {
+async function sizes(scenario) {
   const { rows } =
     await db.query(`select relname,pg_total_relation_size(oid)::int as bytes from pg_class
  where relnamespace='ledger_private'::regnamespace and relkind='r' and relname<>'members'`);
   console.log(
     JSON.stringify({
-      days,
+      entries: (await db.query("select count(*)::int as n from greetings")).rows[0].n,
       scenario,
       bytes: rows.reduce((sum, r) => sum + r.bytes, 0),
       tables: rows,
     }),
   );
 }
-await sizes(0, "empty");
-// Reset greeting storage between runs so free index pages are not counted twice.
-for (const scenario of ["note", "note+candy", "note+cheer+candy"]) {
+// Estimate retained rows separately from transient space used by updates and vacuum.
+await sizes("empty");
+for (const pairs of [20, 190]) {
   await db.exec("truncate greetings");
-  for (const [start, end] of [
-    [1, 365],
-    [366, 1825],
-  ]) {
-    for (const kind of scenario.split("+")) {
-      const text = {
-        note: "가".repeat(50),
-        cheer: "따뜻한 하루 보내!",
-        candy: "별사탕 5개를 보냈어요.",
-      }[kind];
-      await db.query(
-        `insert into greetings(author,recipient,kind,sent_day,sent_at,body)
-        select a.uid,b.uid,$3,date '2026-01-01'+d,date '2026-01-01'+d,$4
-        from roster a join roster b on b.i=a.i%20+1 cross join generate_series($1::int,$2::int) d`,
-        [start, end, kind, text],
-      );
-    }
-    await sizes(end, scenario);
-  }
+  await db.query(
+    `insert into greetings(author,recipient,kind,sent_day,sent_at,body)
+     select sender,recipient,'note',date '2026-01-01'+d,date '2026-01-01'+d,repeat('가',50)
+     from (select sender,recipient from pairs order by sender,recipient limit $1) p
+     cross join generate_series(1,40) d`,
+    [pairs],
+  );
+  await sizes(pairs + " pairs x 40");
 }
+// Same-day erasures keep limits for notes, cheers and one candy per sender.
+await db.exec(`
+ insert into greetings(author,recipient,kind,sent_day,sent_at)
+ select a.uid,b.uid,k,date '2026-03-01',date '2026-03-01'
+ from roster a join roster b on a.uid<>b.uid
+ cross join (values ('note'),('cheer'),('candy')) kinds(k)
+ where k<>'candy' or b.i=a.i%20+1
+`);
+await sizes("190 pairs x 40 plus daily limits");
 const dir = "server/public/room/";
 const files = Object.fromEntries(
   readdirSync(dir).map((f) => [f, gzipSync(readFileSync(dir + f)).length]),

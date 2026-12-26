@@ -100,6 +100,10 @@ export async function village(db, t, input, clock) {
     );
     Object.assign(args, { kind, body: body.trim() });
   }
+  if (action === "remove" || action === "block") {
+    verify(uuid(input.link));
+    args.link = input.link;
+  }
   if (action === "erase") {
     verify(uuid(message));
     args.message = message;

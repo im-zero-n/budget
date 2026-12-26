@@ -92,6 +92,11 @@ test("consent, private visits, account isolation, contribution caps and ten seat
   const { code } = await a.social("code");
   let r = await b.social("request", { code });
   const A = r.friends[0].peer;
+  const pending = r.friends[0].link;
+  const linkFor = async (user, peer) =>
+    (await user.social()).friends.find((f) => f.peer === peer).link;
+  const greetings = async () =>
+    (await db.query("select body,kind from ledger_private.greetings")).rows;
   await c.social("request", { code }, 403);
   const B = (await a.social()).friends[0].peer;
   await b.social("visit", { peer: A }, 403);
@@ -155,10 +160,26 @@ test("consent, private visits, account isolation, contribution caps and ten seat
   );
   assert.equal(result.notes.length, 1);
   await b.social("erase", { peer: A, message: result.notes[0].id });
-  await b.social("remove", { peer: A });
+  await a.social("send", { peer: B, kind: "note", body: "첫 방명록" });
+  await b.social("send", { peer: A, kind: "cheer", body: "늘 응원할게" });
+  await b.social("remove", { peer: A }, 400);
+  await b.social("remove", { peer: A, link: pending }, 409);
+  assert.equal((await b.social("visit", { peer: A })).notes.length, 2);
+  const firstLink = await linkFor(b, A);
+  await b.social("remove", { peer: A, link: firstLink });
+  assert.equal((await greetings()).length, 4);
+  assert((await greetings()).every((g) => g.body === null));
   await b.social("candySend", { peer: A }, 403);
   await a.social("request", { code: (await b.social("code")).code });
   await b.social("accept", { peer: A });
+  await b.social("block", { peer: A, link: firstLink }, 409);
+  for (const [user, peer] of [[b, A], [a, B]]) {
+    const visit = await user.social("visit", { peer });
+    assert.deepEqual(visit.notes, []);
+    assert.equal(visit.candyHere, false);
+  }
+  await a.social("send", { peer: B, kind: "note", body: "다시" }, 429);
+  await b.social("send", { peer: A, kind: "cheer", body: "늘 응원할게" }, 429);
   hour = 14;
   await b.social("candySend", { peer: A }, 429);
   assert.equal((await a.room()).points, 5);
@@ -168,6 +189,7 @@ test("consent, private visits, account isolation, contribution caps and ten seat
     b.social("candySend", { peer: A }),
   ]);
   assert.ok(fromA.candyHere && fromB.candyHere);
+  assert.equal((await greetings()).length, 2); // yesterday's deleted entries were purged
   const bought = await a.room("buy", { id: 38 });
   assert.equal(bought.points, 0);
   assert.ok(bought.owned.includes(38));
@@ -230,12 +252,32 @@ test("consent, private visits, account isolation, contribution caps and ten seat
   await c.social("visit", { peer: B }, 403);
   await c.social("send", { peer: B, body: "인사", kind: "note" }, 403);
   const C = friends[0].peer;
+  await c.social("send", { peer: A, kind: "note", body: "다른 친구의 글" });
   await a.social("candySend", { peer: C }, 429);
   assert.equal((await a.social("visit", { peer: C })).candyHere, false);
   await c.social("candySend", { peer: A });
   assert.equal((await a.social()).town.total, 2);
   await a.room(); // Refresh the version after the restored book and subsequent write.
+  // sent_at uses the database clock even when the test advances its Korean day.
+  await db.exec("update ledger_private.greetings set sent_at=now()-interval '21 days'");
+  // Seed prior days in the disposable DB. Do not spend the 10-minute HTTP
+  // request budget replaying weeks of traffic. Cross the limit via real API calls.
+  await db.query(
+    `insert into ledger_private.greetings(author,recipient,kind,body,sent_day,sent_at)
+       select x.uid,y.uid,'note',v.label||d,date '2026-12-01'+(d-1),
+              now()-(22-d)*interval '1 day'+v.delay
+       from (values ($1::uuid,$2::uuid,'A',interval '0 hours'),
+                    ($2::uuid,$1::uuid,'B',interval '1 hour')) v(src,dst,label,delay)
+       join ledger_private.neighbors x on x.handle=v.src
+       join ledger_private.neighbors y on y.handle=v.dst
+       cross join generate_series(3,21) d`,
+    [A,B],
+  );
   for (day = 3; day <= 22; day++) {
+    if (day === 22) {
+      await a.social("send", { peer: B, kind: "note", body: "A22" });
+      await b.social("send", { peer: A, kind: "note", body: "B22" });
+    }
     await a.room("zero", { day, active: true });
     await b.room("zero", { day, active: true });
   }
@@ -243,6 +285,11 @@ test("consent, private visits, account isolation, contribution caps and ten seat
   assert.equal(r.town.starters, 2);
   assert.equal(r.town.total, 42);
   assert.equal((await b.room()).owned.filter((n) => n === 155).length, 1);
+  const full = (await b.social("visit", { peer: A })).notes;
+  assert.equal(full.length, 40);
+  assert.equal(full[0].text, "B22");
+  assert.equal(full.at(-1).text, "A3");
+  assert.equal((await greetings()).length, 42); // A/B 40, A/C 2
   const initial = await a.room();
   await Promise.all([
     b.social("candySend", { peer: A }),
@@ -255,12 +302,37 @@ test("consent, private visits, account isolation, contribution caps and ten seat
     received.history.length,
     Math.min(40, initial.history.length + 2),
   );
-  await b.social("block", { peer: A });
+  const visible = (await a.social("visit", { peer: B })).notes;
+  assert.equal(visible.length, 40);
+  assert.equal(visible[0].kind, "candy");
+  assert.equal(visible.at(-1).text, "B3");
+  assert.equal((await greetings()).length, 43);
+  const other = (await a.social("visit", { peer: C })).notes;
+  assert.ok(other.some((g) => g.text === "다른 친구의 글"));
+  await a.social("erase", { peer: C, message: visible.at(-1).id }, 403);
+  await a.social("erase", { peer: B, message: visible.at(-1).id });
+  assert.equal((await greetings()).length, 42);
+  assert.equal((await b.social("visit", { peer: A })).notes.length, 39);
+  await b.social("block", { peer: A, link: await linkFor(b, A) });
+  assert.deepEqual((await a.social("visit", { peer: C })).notes, other);
+  assert.equal((await greetings()).length, 4);
+  assert.equal((await greetings()).filter((g) => !g.body).length, 1);
+  assert.equal((await a.room()).points, received.points);
   await a.social("candySend", { peer: B }, 403);
   await b.social("candySend", { peer: A }, 403);
   await a.social("visit", { peer: B }, 403);
   await b.social("visit", { peer: A }, 403);
   assert(!(await a.social()).town.people.some((x) => x.peer === B));
+  await b.social("unblock", { peer: A });
+  await a.social("request", { code: (await b.social("code")).code });
+  await b.social("accept", { peer: A });
+  assert.deepEqual((await a.social("visit", { peer: B })).notes, []);
+  const fresh = await b.social("visit", { peer: A });
+  assert.deepEqual(fresh.notes, []);
+  assert.ok(fresh.candySent && !fresh.candyHere);
+  await b.social("candySend", { peer: A }, 429);
+  await b.social("send", { peer: A, kind: "note", body: "새로운 인사" });
+  assert.equal((await greetings()).length, 5);
   await b.social("leave");
   assert.equal((await b.social()).town, null);
   assert.equal((await a.social()).town.total, 42);
