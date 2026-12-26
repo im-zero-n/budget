@@ -7,6 +7,7 @@ async function guide() {
       manual.guide();
     },
     () => window.toast('사용법을 열지 못했어요. 다시 시도해 주세요.'),
+    { inline: main.hidden ? $('state') : $('result') },
   );
 }
 const $ = (id) => document.getElementById(id);
@@ -45,7 +46,24 @@ function message(code) {
     }[code] || '결과를 확인하지 못했어요. 연결을 확인한 뒤 다시 시도해 주세요.'
   );
 }
-async function task(label, work, fail = (code) => text('result', message(code))) {
+// A pending operation owns its indicator only until a newer result replaces it.
+function pendingStatus(target, label) {
+  const indicator = document.createElement('span');
+  indicator.className = 'working';
+  indicator.textContent = label;
+  let previous;
+  const timer = setTimeout(() => {
+    if (target.querySelector('.working')) return;
+    previous = Array.from(target.childNodes);
+    target.replaceChildren(indicator);
+  }, 300);
+  return () => {
+    clearTimeout(timer);
+    if (indicator.parentNode === target) target.replaceChildren(...previous);
+  };
+}
+// Inline jobs never escalate. Only a slow, blocking screen change or restore gets a dialog.
+async function task(label, work, fail = (code) => text('result', message(code)), { inline, tab } = {}) {
   if (busy) return;
   busy = true;
   const root = document.querySelector('dialog[open]') || $('stage');
@@ -54,10 +72,15 @@ async function task(label, work, fail = (code) => text('result', message(code)))
     main.inert = true;
     $('workspace').inert = true;
   }
-  text('progress', label);
-  text('delay', '');
-  const timers = [
-    setTimeout(() => waiting.showModal(), 300),
+  if (!inline) text('delay', '');
+  const early = root === $('account') ? $('accountResult') : main.hidden ? $('state') : $('result');
+  const finish = pendingStatus(inline || early, tab || label);
+  const timers = inline ? [] : [
+    setTimeout(() => {
+      finish();
+      text('progress', label);
+      waiting.showModal();
+    }, 1200),
     setTimeout(() => text('delay', '조금만 기다려 주세요.'), 3000),
     setTimeout(() => text('delay', '응답이 늦어지고 있어요. 잠시 후 결과를 알려 드릴게요.'), 8000),
   ];
@@ -67,7 +90,8 @@ async function task(label, work, fail = (code) => text('result', message(code)))
     fail(code);
   } finally {
     timers.forEach(clearTimeout);
-    waiting.close();
+    finish();
+    if (waiting.open) waiting.close();
     busy = false;
     root.inert = main.inert = $('workspace').inert = false;
   }
@@ -422,7 +446,8 @@ async function workspace(demo, guest = false) {
   $('guestLogin').hidden = $('guestSignup').hidden = !guest;
   $('exit').hidden = $('openShare').hidden = guest;
   text('owner', guest ? '' : base.nickname);
-  text('exit', demo ? '내 가계부 시작하기' : '데이터 관리');
+  const returning = demo && !guest && base.welcomed && !intro;
+  text('exit', !demo ? '데이터 관리' : returning ? '내 가계부로 돌아가기' : '내 가계부 시작하기');
   $('profile').hidden = demo;
   $('room-backup-note').hidden = demo || !base?.personalRoom;
   if(base?.village)text('room-backup-note','무지출 표시, 별사탕, 내 방과 친구·마을 정보는 계정에만 저장돼요. 다른 계정으로 복원할 수 없어요.');
@@ -699,6 +724,7 @@ function loadAdmin(action = 'summary', change) {
       text('adminResult', code === 409 ? '다른 기기에서 설정이 바뀌었어요. 새로고침해 주세요.'
         : code === 403 ? '관리자 권한이 필요해요.' : message(code));
     },
+    { inline: $('adminResult') },
   );
 }
 $('openAdmin').onclick = () => {
@@ -735,6 +761,7 @@ $('rename').onsubmit = (e) => {
       text('accountResult', '닉네임을 변경했어요.');
     },
     accountError,
+    { inline: $('accountResult') },
   );
 };
 $('change').onsubmit = (e) => {
@@ -752,6 +779,7 @@ $('change').onsubmit = (e) => {
       text('accountResult', '비밀번호를 변경했어요. 다른 기기에서는 다시 로그인해 주세요.');
     },
     accountError,
+    { inline: $('accountResult') },
   );
 };
 function logout(all) {
@@ -897,7 +925,6 @@ $('file').onchange = async () => {
     frame.inert = true;
     $('restore').disabled = true;
     $('exit').disabled = true;
-    status('복원 중…');
     await task('기록을 복원하고 있어요.', async () => {
       try {
         const requestId = crypto.randomUUID();
@@ -973,11 +1000,16 @@ function resetSpace(){
   $('spaces').hidden=true;
   markSpace('book');
 }
-function leaveSpace(){
+function canLeaveSpace(){
   if (!roomFrame) return true;
   const ui=roomFrame.contentWindow;
-  if(ui.spaceBusy?.()){window.toast('저장이 끝난 뒤 다시 시도해 주세요.');return false;}
+  if(ui.spaceBusy?.())return false;
   if(ui.spaceDirty?.()&&!confirm('적용하지 않은 방 꾸미기를 취소할까요?'))return false;
+  return true;
+}
+function leaveSpace(){
+  if (!canLeaveSpace()) return false;
+  if (!roomFrame) return true;
   roomFrame.remove();roomFrame=null;
   frame.hidden=false;
   markSpace('book');
@@ -985,29 +1017,34 @@ function leaveSpace(){
 }
 $('spaces').onclick=async event=>{
   const space=event.target.dataset.space;
-  if(!space || busy || (!practice && !base?.personalRoom) || !leaveSpace() || space==='book')return;
+  if(!space || busy || (!practice && !base?.personalRoom))return;
+  if(space==='book'){leaveSpace();return;}
   if(blocked||dirty()||frame.inert){window.toast('기록을 먼저 저장해 주세요.');return}
-  await task('화면을 준비하고 있어요.',async()=>{
+  if(!canLeaveSpace())return;
+  // Keep the active tab mounted until the hidden destination has rendered.
+  const view=document.createElement('iframe');
+  const destination = space==='room' ? '내 방' : '기록 달력';
+  await task(destination+'을 열고 있어요.',async()=>{
     const context=window.lab;
     const demo=practice;
     const rev=demo ? null : base.revision;
-    const view=document.createElement('iframe');
+    const currentView=()=>view.isConnected && context===window.lab && demo===practice;
     view.title='기록 달력과 내 방';
     view.hidden=true;
     view.src=demo ? '/practice/index.html' : '/room/index.html';
-    roomFrame=view;
     const loaded=new Promise((resolve,reject)=>{
       const timer=setTimeout(()=>reject(503),15000);
       view.onload=()=>{clearTimeout(timer);resolve()};
     });
     $('workspace').append(view);
     await loaded;
-    if(context!==window.lab||view!==roomFrame) return;
+    if(!currentView())return view.remove();
     const current=contents().exportLedger();
     const call=async (data,path='room')=>{
-      if(demo || practice || view!==roomFrame || context!==window.lab || dirty() || blocked || base.revision!==rev)throw 409;
+      if(demo || !currentView() || dirty() || blocked || base.revision!==rev)throw 409;
+      if(view!==roomFrame && (path!=='room'||data.action!=='read'))throw 409;
       const state=await bound(path,{...data,revision:rev});
-      if(view!==roomFrame||context!==window.lab)throw 401;
+      if(!currentView())throw 401;
       return state;
     };
     // A demo frame receives no account callbacks, credentials, or saved book.
@@ -1016,25 +1053,50 @@ $('spaces').onclick=async event=>{
       : {call:data=>call(data), social:base.village?data=>call(data,'village'):null,
          nickname:base.nickname, ledger:base.body||current, hasBook:!!base.body};
     await view.contentWindow.openSpace({
-      ...source, space, markTab:markSpace, breakdown:contents().calendarBreakdown, active:current.activeMonth,
-      showBook(date){
-        if(view!==roomFrame||!leaveSpace())return;
-        if(!date)return;
-        const doc=frame.contentDocument;
-        const field=doc.getElementById('exp-date');
-        if(!doc.getElementById('exp-note').value&&!doc.getElementById('exp-amount').value){
-          field.value=date;field.dispatchEvent(new Event('change',{bubbles:true}));
-        }else window.toast('입력 중인 날짜와 내용을 유지했어요.');
-        doc.getElementById('expense-form').scrollIntoView({block:'center'});
-        doc.getElementById('exp-note').focus({preventScroll:true});
+      ...source, space, breakdown:contents().calendarBreakdown, active:current.activeMonth,
+      markTab(tab){if(view===roomFrame)markSpace(tab);},
+      progress(label){
+        if(view===roomFrame && currentView())return pendingStatus($('state'),label);
+      },
+      draftDate(){
+        if(view!==roomFrame)return null;
+        const value=id=>frame.contentDocument.getElementById(id).value;
+        return value('exp-note') || value('exp-amount') || value('exp-expression')
+          ? value('exp-date') : null;
+      },
+      showBook(date, create=false){
+        if(view!==roomFrame || !currentView())return;
+        const field=id=>frame.contentDocument.getElementById(id);
+        const key=date?.slice(0,7);
+        const select=field('month-select');
+        const exists=key && Array.from(select.options).some(o=>o.value===key);
+        if(key && !exists && !create)return;
+        if(!leaveSpace())return;
+        if(key && !exists){
+          // The calendar asks for confirmation before creating a missing month.
+          field('new-month-input').value=key;
+          field('btn-create-month').click();
+        }else if(key && select.value!==key){
+          select.value=key;
+          select.dispatchEvent(new Event('change',{bubbles:true}));
+        }
+        if(date){
+          field('exp-date').value=date;
+          field('exp-date').dispatchEvent(new Event('change',{bubbles:true}));
+        }
+        field('expense-form').scrollIntoView({block:'center'});
+        field('exp-note').focus({preventScroll:true});
       }
     });
-    view.hidden=false;
+    if(!currentView())return view.remove();
+    roomFrame?.remove();
+    roomFrame=view;
     frame.hidden=true;
+    view.hidden=false;
     markSpace(space);
   },code=>{
-    roomFrame?.remove();roomFrame=null;frame.hidden=false;markSpace('book');
-    window.toast(code===409?'다른 기기에서 저장했어요. 새로고침해 주세요.':code===401?message(code):'화면을 열지 못했어요. 가계부는 계속 쓸 수 있어요.');
-  });
+    view.remove();
+    window.toast(code===409?'다른 기기에서 저장했어요. 새로고침해 주세요.':code===401?message(code):'화면을 열지 못했어요. 잠시 후 다시 시도해 주세요.');
+  },{tab:destination+' 여는 중'});
 };
 await connectBook();

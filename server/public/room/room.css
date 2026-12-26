@@ -1471,6 +1471,9 @@ body {
 #view .sum {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
+#view .sum.unbudgeted {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 #view .sum b {
   overflow-wrap: anywhere;
 }
@@ -1599,7 +1602,21 @@ dialog h2 {
 .roomLinks.withTown {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
+.roomLinks .inboxBadge {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  min-width: 19px;
+  padding: 0 4px;
+  line-height: 19px;
+  background: #79569d;
+  color: white;
+  border-radius: 12px;
+  font: 600 12px/19px Round, G, sans-serif;
+  box-shadow: 0 0 0 2px #faf7fc;
+}
 .roomLinks.withTown button {
+  position: relative;
   flex-direction: column;
   gap: 3px;
   white-space: nowrap;
@@ -1720,11 +1737,6 @@ dialog h2 {
     font-size: 12px;
   }
 }
-@media (max-height: 550px) {
-  .fitting {
-    position: static;
-  }
-}
 @media (max-width: 590px) {
   .shopList .catalogControls {
     grid-template-columns: minmax(98px, 1.2fr) 1fr 1fr auto;
@@ -1814,14 +1826,22 @@ dialog h2 {
   outline: none;
 }
 @media (max-width: 780px) {
+  .fitting {
+    gap: 4px;
+    padding-block: 6px;
+  }
   .fitting .shopScene {
-    max-width: min(100%, 43dvh);
+    max-width: min(100%, clamp(204px, 38dvh, 330px));
   }
   .fitting .trialSummary {
-    min-height: 46px;
+    min-height: 40px;
   }
   .fitting .trialDetails {
-    min-height: 111px;
+    min-height: 0;
+  }
+  .fitting .trialDetails.idle {
+    gap: 0;
+    padding-block: 3px;
   }
   .fitting .trialActions button {
     padding-inline: 7px;

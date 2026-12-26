@@ -309,6 +309,24 @@ dialog h2 {
     transform: rotate(360deg);
   }
 }
+.working {
+  color: #674c83;
+  font-weight: normal;
+}
+.working::before {
+  content: '';
+  display: inline-block;
+  width: .8em;
+  height: .8em;
+  margin-right: .4em;
+  border: 1.5px solid #dfd1ec;
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: spin .9s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .working::before { animation: none; }
+}
 #notice {
   position: absolute;
   bottom: max(16px, env(safe-area-inset-bottom));

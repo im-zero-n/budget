@@ -34,6 +34,7 @@ import {
   put,
   rect,
   removePiece,
+  reward,
   roomPen,
   seasons,
   sizeOf,
@@ -79,6 +80,7 @@ function button(label, cmd, cls = "", disabled = false) {
 }
 function apply(state) {
   snapshot = state;
+  pendingRequests = state.scenery?.pending ?? pendingRequests;
   month = state.month;
   points = state.points;
   owned = new Set(state.owned);
@@ -104,12 +106,17 @@ function apply(state) {
     theme.time = state.scenery.sky;
   }
 }
-let social;
+let social, pendingRequests = 0;
 async function community(action = "list", index) {
   if (sending || !link.social) return;
   sending = true;
   document.body.inert = true;
-  const timer = setTimeout(() => say("마을을 불러오고 있어요…"), 500);
+  const finish = link.progress?.({
+    list: "마을 여는 중", home: "내 방 여는 중", add: "코드 확인 중",
+    request: "친구 신청 중", invite: "초대 중", visit: "방문 중", resident: "방문 중",
+    candySend: "별사탕 보내는 중", note: "방명록 작성 중", sendCheer: "응원 보내는 중",
+    theme: "풍경 저장 중", create: "마을 만드는 중", join: "마을 참여 중",
+  }[action] || "처리 중");
   try {
     if (!social) {
       const style = document.createElement("link");
@@ -132,8 +139,8 @@ async function community(action = "list", index) {
         say,
         escapeText,
         box,
-        refresh: async (key = month) =>
-          apply(await link.call({ action: "read", month: key })),
+        refresh: async (key = month, inbox = false) =>
+          apply(await link.call({ action: "read", month: key, inbox })),
       });
     }
     await social.run(action, index);
@@ -152,9 +159,7 @@ async function community(action = "list", index) {
       "<p>" + message + "</p>" + button("닫기", "dismiss()", "wide"),
     );
   } finally {
-    clearTimeout(timer);
-    if ($("toast").textContent === "마을을 불러오고 있어요…")
-      $("toast").textContent = "";
+    finish?.();
     sending = false;
     document.body.inert = false;
   }
@@ -175,6 +180,7 @@ window.openSpace = async (context) => {
     await link.call({
       action: "read",
       month: context.space === "calendar" ? active : undefined,
+      inbox: context.space === "room" && !!link.social,
     }),
   );
   shownGift = monthGifts[+month.slice(5) - 1];
@@ -185,12 +191,15 @@ async function update(action, data = {}) {
   const old = points;
   sending = true;
   document.body.inert = true;
-  const timer = setTimeout(() => say("저장하고 있어요…"), 500);
+  const finish = link.progress?.({
+    read: "달력 여는 중", zero: "무지출 저장 중", close: "결산 중",
+    buy: "구매 중", like: "찜 목록 저장 중", save: "내 방 저장 중",
+  }[action] || "저장 중");
   try {
     apply(
       await link.call({ month, action, version: snapshot.version, ...data }),
     );
-    if (points > old) say("별사탕을 " + (points - old) + "개 받았어요.");
+    if (action !== "close" && points > old) say("별사탕을 " + (points - old) + "개 받았어요.");
     else $("toast").textContent = "";
     return true;
   } catch (code) {
@@ -210,7 +219,7 @@ async function update(action, data = {}) {
     );
     return false;
   } finally {
-    clearTimeout(timer);
+    finish?.();
     sending = false;
     document.body.inert = false;
   }
@@ -276,7 +285,10 @@ function home() {
         (link.social
           ? button(
               svg(at(60, 90, cottage(me, false, theme.season)), 120, 104) +
-                "친구·마을",
+                "친구·마을" +
+                (pendingRequests
+                  ? '<span class="inboxBadge" aria-label="받은 요청 ' + pendingRequests + '건">' + pendingRequests + '</span>'
+                  : ""),
               "community()",
             )
           : "") +
@@ -660,7 +672,7 @@ function calendar() {
   const gift = monthGifts[Number(month.slice(5)) - 1];
   const canClose = p.paid.some((d) => days.has(d));
   const note = p.closed
-    ? "결산을 마쳤어요. 내역은 계속 수정할 수 있어요."
+    ? `결산을 마치고 별사탕 ${reward.close}개를 받았어요. 내역은 계속 수정할 수 있어요.`
     : !eligible
       ? "참여 기간에 해당하는 달에만 보상을 받아요."
       : !canClose
@@ -703,7 +715,7 @@ function calendar() {
             p.paid.length +
             "일 · " +
             (next
-              ? "다음 보상까지 " + (next - p.paid.length) + "일 남았어요."
+              ? `${next - p.paid.length}일 더 기록하면 ${reward.extra}개를 더 받아요.`
               : "이번 달 누적 보상을 모두 받았어요.") +
             "</small>"
           : ""),
@@ -714,7 +726,8 @@ function calendar() {
         tile(gift) +
         "</div><b>" +
         catalog[gift][0] +
-        " · 별사탕 50개</b></div><p>" +
+        (p.closed ? "" : ` · 별사탕 ${reward.close}개`) +
+        '</b></div><p role="status">' +
         note +
         "</p>" +
         (p.closed
@@ -726,19 +739,16 @@ function calendar() {
     '</div><div class="stack">' +
     panel(
       "<h2>" + Number(month.slice(5)) + "월 결산</h2>",
-      '<div class="sum">' +
+      '<div class="sum' + (budget ? "" : " unbudgeted") + '">' +
         [
-          ["예산", budget],
-          ["총지출", expense],
-          [
+          ["예산", budget ? won(budget) : "미설정"],
+          ["총지출", won(expense)],
+          ...(budget ? [[
             expense > budget ? "초과 금액" : "남은 예산",
-            Math.abs(budget - expense),
-          ],
+            won(Math.abs(budget - expense)),
+          ]] : []),
         ]
-          .map(
-            ([k, n]) =>
-              "<div><small>" + k + "</small><b>" + won(n) + "</b></div>",
-          )
+          .map(([k, value]) => "<div><small>" + k + "</small><b>" + value + "</b></div>")
           .join("") +
         "</div>" +
         (saved
@@ -766,7 +776,7 @@ function detail(d) {
         "</b></div>",
     )
     .join("");
-  const canRecord = link.active === month;
+  const hasMonth = Object.hasOwn(link.ledger.months, month);
   modal(
     iso(d),
     (list ||
@@ -776,23 +786,39 @@ function detail(d) {
       (snapshot.progress.paid.includes(d) && !rows.length && !zero
         ? "<p>이날의 별사탕은 이미 받았어요. 다시 기록해도 한 번만 적립돼요.</p>"
         : "") +
-      (canRecord
-        ? ""
-        : "<small>지출은 가계부에서 해당 월을 열고 입력해 주세요.</small>") +
       '<div class="actions">' +
       (rows.length
         ? ""
         : button(zero ? "무지출 해제" : "무지출 표시", "markZero(" + d + ")")) +
       button(
-        canRecord ? "지출 입력" : "가계부 보기",
+        !hasMonth ? "새 월 만들기" : month === link.active ? "지출 입력" : +month.slice(5) + "월 지출 입력",
         "showLedger(" + d + ")",
         "primary",
       ) +
       "</div>",
   );
 }
-function showLedger(d) {
-  link.showBook(link.active === month ? iso(d) : null);
+function showLedger(d, confirmed = false) {
+  const date = iso(d);
+  if (!link.draftDate) {
+    return modal("새로고침이 필요해요", "<p>새 버전에서 날짜를 선택할 수 있어요. 작성 중인 내역을 먼저 저장해 주세요.</p>" + button("확인", "dismiss()"));
+  }
+  const previous = link.draftDate();
+  const create = !Object.hasOwn(link.ledger.months, month);
+  const conflict = previous && previous !== date;
+  if (!confirmed && (conflict || create)) {
+    const label = value => monthLabel(value.slice(0, 7)) + " " + Number(value.slice(8)) + "일";
+    return modal(
+      create ? monthLabel(month) + " 장부를 만들까요?" : "지출 날짜를 바꿀까요?",
+      (conflict ? "<p>" + label(previous) + "에 작성 중인 지출이 있어요. 내역과 금액은 그대로 남아요.</p>" : "") +
+      "<p>" + label(date) + "로 " + (create ? "새 장부를 열고 지출을 입력해요." : "날짜만 바꿔요.") + "</p>" +
+      '<div class="actions">' +
+      (conflict ? button("기존 날짜 유지", "keepExpense()") : button("취소", "dismiss()")) +
+      button(create ? "만들고 입력하기" : "날짜 변경", "showLedger(" + d + ",true)", "primary") +
+      "</div>",
+    );
+  }
+  link.showBook(date, create);
 }
 async function markZero(d) {
   const active = !snapshot.progress.zero.includes(d);
@@ -2155,6 +2181,7 @@ const commands = {
   finishMonth,
   markZero,
   showLedger,
+  keepExpense: () => link.showBook(null),
 };
 function run(el, key) {
   if (sending || !el) return;

@@ -96,6 +96,8 @@ export function createSocial({
     );
   }
   function welcome() {
+    const hasFriends = state.friends.some(f => f.state === "friend");
+    const showAdd = !hasFriends && !state.friends.some(f => f.state === "in");
     return (
       '<div class="meeting">' +
       svg(
@@ -107,14 +109,17 @@ export function createSocial({
       "<div><h2>" +
       (state.town ? "첫 이웃을 초대해 볼까요?" : "친구와 작은 마을을 가꿔요") +
       "</h2><p>" +
-      (state.town
-        ? "먼저 친구가 된 뒤 마을에 초대해 주세요. 두 명부터 함께 마을을 키울 수 있어요."
+      (showAdd
+        ? "내 코드를 보내거나 친구의 코드로 신청해 보세요. 상대가 수락하면 서로의 방에 놀러 가거나 마을에 초대할 수 있어요."
+        : state.town
+        ? "친구를 마을에 초대해 보세요. 두 명부터 함께 마을을 키울 수 있어요."
         : "친구가 되면 서로 방에 놀러 갈 수 있어요. 함께 마을을 키우려면 마을을 만들어 친구를 초대하거나 친구의 초대를 수락해 주세요.") +
       "</p>" +
       actions(
+        showAdd ? control("친구 추가", "add", null, primary) : "",
         state.town
-          ? control("친구 초대", "friends", null, primary)
-          : control("마을 만들기", "createAsk", null, primary),
+          ? (hasFriends ? control("친구 초대", "friends", null, primary) : "")
+          : control("마을 만들기", "createAsk", null, hasFriends ? primary : "mini"),
       ) +
       "</div></div>"
     );
@@ -487,7 +492,7 @@ export function createSocial({
     };
     switch (action) {
       case "home":
-        await refresh();
+        await refresh(undefined, true);
         return go(1);
       case "list":
         return load("list");

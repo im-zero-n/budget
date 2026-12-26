@@ -27,6 +27,7 @@ try:
             return p
         def space(p,mode):
             p.click(f'[data-space="{mode}"]')
+            p.locator('#workspace:not([inert])').wait_for()
             ui=p.frame_locator('iframe[src="/room/index.html"]')
             ui.locator('.calendar' if mode=='calendar' else '.roomLinks').wait_for()
             return ui
@@ -35,10 +36,55 @@ try:
         def capture(p,name):
             if os.getenv('ROOM_SHOTS'):
                 p.screenshot(path=os.path.join(os.environ['ROOM_SHOTS'],name+'.png'))
+        def hold_room(p):
+            # Pause one local request without delaying other app traffic.
+            p.evaluate("""() => {
+                const fetch = window.fetch;
+                window.fetch = (...args) => {
+                    if (args[0] !== '/api/room') return fetch(...args);
+                    window.fetch = fetch;
+                    return new Promise((resolve,reject) => {
+                        window.finishRead = fail => fail ? reject(503) : resolve(fetch(...args));
+                    });
+                };
+            }""")
+        def transition(p,source,target,fail=False):
+            hold_room(p)
+            original=p.locator('#workspace iframe:visible').element_handle()
+            p.click(f'[data-space="{target}"]')
+            p.locator('#state .working').wait_for()
+            assert not p.is_visible('#waiting')
+            p.locator('#waiting[open]').wait_for()
+            assert not p.is_visible('#state .working')
+            assert ('내 방' if target=='room' else '기록 달력') in p.inner_text('#progress')
+            p.wait_for_function("typeof window.finishRead === 'function'")
+            assert original.is_visible() and p.locator('#workspace iframe:visible').count()==1
+            assert p.locator('#spaces [aria-pressed=true]').get_attribute('data-space')==source
+            capture(p,f'loading-{source}-{p.viewport_size["width"]}')
+            p.evaluate("fail => {window.finishRead(fail); delete window.finishRead}",fail)
+            p.locator('#workspace:not([inert])').wait_for()
+            assert not p.locator('#waiting').is_visible()
+            assert p.locator('#workspace iframe').count()==2
+            assert p.locator('#spaces [aria-pressed=true]').get_attribute('data-space')==(source if fail else target)
+            if fail:
+                assert original.is_visible() and '열지 못했어요' in p.inner_text('#notice')
+            else:
+                assert not original.is_visible()
+                ui=p.frame_locator('iframe[src="/room/index.html"]')
+                ui.locator('.calendar' if target=='calendar' else '.roomLinks').wait_for()
+        def check_transitions(p):
+            transition(p,'book','calendar')
+            transition(p,'calendar','room')
+            transition(p,'room','calendar',fail=True)
+            transition(p,'room','calendar')
+            p.click('[data-space=book]')
+            assert p.locator('iframe[src="/frame"]').is_visible()
+            assert p.locator('#workspace iframe').count()==1
         def fits(p):
             assert all(f.evaluate('document.documentElement.scrollWidth<=innerWidth') for f in p.frames)
         try:
             p=page(390,True)
+            check_transitions(p)
             ledger=p.frame_locator('iframe[src="/frame"]')
             rates=ledger.locator('#exp-note').evaluate("""() => {
                 const id = getBudgetDisplayItems()[0].memberCatIds[0];
@@ -124,10 +170,20 @@ try:
             fits(p)
             capture(p,'cal-check')
             ui.locator('.today').click()
+            before=p.inner_text('#state')
+            hold_room(p)
             ui.get_by_text('무지출 표시',exact=True).click()
+            p.locator('#state .working').wait_for()
+            p.wait_for_timeout(1350)
+            assert '무지출 저장 중' in p.inner_text('#state') and not p.is_visible('#waiting')
+            assert not ui.locator('#toast').inner_text() and not p.inner_text('#notice')
+            capture(p,'inline-save')
+            p.evaluate('() => {window.finishRead(false); delete window.finishRead}')
             ui.locator('.today.zero').wait_for()
+            assert p.inner_text('#state')==before
             assert ui.locator('.zero .sprout').count()==1
             pc=page(1440)
+            check_transitions(pc)
             u=space(pc,'room')
             assert '10개' in u.locator('.wallet').inner_text()
             click(u,'go(2)')
@@ -145,7 +201,12 @@ try:
             click(u,'preview(38)')
             click(u,'like(38)')
             u.locator('.savedHeart').first.wait_for()
+            hold_room(pc)
             click(u,'buy(38)')
+            pc.locator('#state .working').wait_for()
+            assert pc.inner_text('#state')=='구매 중' and not pc.is_visible('#waiting')
+            capture(pc,'inline-buy')
+            pc.evaluate('() => {window.finishRead(false); delete window.finishRead}')
             u.locator('[data-do="placeFromShop(38)"]').wait_for()
             assert not u.locator('dialog').is_visible()
             assert u.locator('.store button.chosen').count()==1
@@ -160,6 +221,10 @@ try:
             click(u,'startEdit()')
             click(u,'setPane(1)')
             click(u,"choose('pet',6)")
+            pc.once('dialog',lambda dialog:dialog.dismiss())
+            pc.click('[data-space=calendar]')
+            assert pc.locator('#spaces [aria-pressed=true]').get_attribute('data-space')=='room'
+            assert u.locator("""[data-do="choose('pet',6)"]""").get_attribute('class')=='chosen'
             click(u,"choose('gesture',1)")
             click(u,"setPane(2)")
             click(u,"setFinish('pattern',2)")
@@ -190,6 +255,8 @@ try:
             ui=space(p,'calendar')
             ui.locator('.today.checked').wait_for()
             assert '저축 제외 지출 0원' in ui.locator('#view').inner_text()
+            totals=ui.locator('.sum').inner_text()
+            assert '미설정' in totals and '4,300원' in totals and '초과' not in totals,totals
             fits(p)
             p.set_viewport_size({'width':320,'height':680})
             fits(p)

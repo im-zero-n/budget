@@ -18,6 +18,17 @@ try:
         p.goto(origin)
         def visible(selector):
             p.locator(selector).wait_for()
+        def hold(path):
+            p.evaluate("""path => {
+              const send = window.fetch;
+              window.fetch = (...args) => {
+                if (args[0] !== '/api/' + path) return send(...args);
+                window.fetch = send;
+                return new Promise(resolve => {
+                  window.resume = () => { delete window.resume; resolve(send(...args)) };
+                });
+              };
+            }""",path)
         def ready():
             p.frame_locator('iframe').locator('#exp-note').wait_for()
         def fits():
@@ -114,7 +125,7 @@ try:
         # A failed first-run request must not expose the book or leave a timer behind.
         p.route('**/api/welcome', lambda route:route.fulfill(status=503,json={'ok':False}),times=1)
         p.click('#demo')
-        visible('#result')
+        p.locator('#result').filter(has_text='결과를 확인하지 못했어요').wait_for()
         assert not p.locator('iframe').count()
         p.click('#demo')
         ready()
@@ -185,8 +196,13 @@ try:
         p.click('#profile')
         assert not p.is_visible('#openAdmin')
         p.fill('#name','여름')
+        hold('nickname')
         p.click('#rename button')
-        visible('#accountResult')
+        p.clock.fast_forward(3200)
+        assert p.is_visible('#accountResult .working') and not p.is_visible('#waiting')
+        assert '변경하고 있어요' in p.inner_text('#accountResult')
+        p.evaluate('window.resume()')
+        p.locator('#accountResult').filter(has_text='닉네임을 변경했어요').wait_for()
         assert '여름' in p.inner_text('#identity')
         assert p.frames[-1].inner_text('h1')=='여름의 가계부'
         p.click('#security summary')
@@ -201,8 +217,16 @@ try:
         p.fill('#username','sample_20')
         p.fill('#password','only-for-testing-2')
         p.check('#keep')
+        hold('login')
         p.click('#submit')
+        p.clock.fast_forward(400)
+        assert p.is_visible('#result .working') and not p.is_visible('#waiting')
+        p.clock.fast_forward(1000)
+        assert p.is_visible('#waiting') and not p.is_visible('#result .working')
+        assert '로그인하고 있어요' in p.inner_text('#progress')
+        p.evaluate('window.resume()')
         ready()
+        p.locator('#waiting').wait_for(state='hidden')
         assert p.context.cookies()[0]['expires']>0
         p.set_viewport_size({'width':320,'height':760})
         fits()
