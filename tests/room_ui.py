@@ -56,14 +56,24 @@ try:
                 const original = window.calendarBreakdown;
                 window.calendarBreakdown = month => {
                     const id = getBudgetDisplayItems()[0].memberCatIds[0];
-                    return original({...month,budgetsById:{[id]:10000},
+                    const [row]=original({...month,budgetsById:{[id]:10000},
                         transactions:[{categoryId:id,amount:12000}]});
+                    return [row,...Array.from({length:11},(_,i)=>({
+                        ...row,label:'항목 '+i,spent:5000,color:'#15803d'
+                    }))];
                 };
                 window.restoreBreakdown = () => {window.calendarBreakdown = original};
             }""")
             ui=space(p,'calendar')
-            for width in (320,390,1440):
+            for width in (320,390,780,781,1440):
                 p.set_viewport_size({'width':width,'height':840})
+                assert ui.locator('.closingRow').count()==12
+                gift=ui.get_by_role('heading',name='결산 선물').bounding_box()
+                record=ui.get_by_role('heading',name='이달의 기록').bounding_box()
+                report=ui.locator('.closingRow').first.bounding_box()
+                assert gift['x']==record['x'] and gift['y']>record['y']
+                if width>780: assert gift['x']<report['x']
+                else: assert gift['y']<report['y']
                 assert ui.locator('.closingRow .over').inner_text()=='120.0%'
                 assert ui.locator('.closingRow .over + svg rect').last.get_attribute('fill')=='#b91c1c'
                 fits(p)

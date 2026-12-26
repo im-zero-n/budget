@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { bookSession } from "./book.mjs";
 import { Rejected } from "./accounts.mjs";
 
@@ -28,7 +28,8 @@ const peerActions = [
 const verbs = [
   "list",
   "request",
-  "code",
+  "myCode",
+  "rotateCode",
   "create",
   "leave",
   "theme",
@@ -50,7 +51,7 @@ export const participate = (tx, t, day, revision, event = "record") =>
   invoke(tx, t, "earn", { revision, event }, day);
 export const entitlements = (tx, t, day) => invoke(tx, t, "entitled", {}, day);
 
-export async function village(db, t, input, clock) {
+export async function village(db, t, input, clock, friendCode) {
   const { binding, action, revision, peer, kind, body, message, season, sky } =
     input;
   verify(binding === bookSession(t).binding, 401);
@@ -58,16 +59,19 @@ export async function village(db, t, input, clock) {
     verbs.includes(action) && Number.isSafeInteger(revision) && revision >= 0,
   );
   const args = { revision };
-  let code;
+  const ownCode = action === "myCode" || action === "rotateCode";
   if (peerActions.includes(action)) {
     verify(uuid(peer));
     args.peer = peer;
   }
-  if (action === "request" || action === "code") {
-    code =
-      action === "code" ? randomBytes(9).toString("base64url") : input.code;
-    verify(typeof code === "string" && /^[\w-]{12}$/.test(code));
-    args.hash = digest(code);
+  if (action === "request" || action === "rotateCode") {
+    verify(typeof input.code === "string" && /^[\w-]{12}$/.test(input.code));
+    if (action === "request") args.hash = digest(input.code);
+    else args.expected = digest(input.code);
+  }
+  if (ownCode) {
+    args.nonce = randomUUID();
+    args.hash = digest(friendCode(args.nonce));
   }
   if (action === "theme") {
     verify(
@@ -111,6 +115,10 @@ export async function village(db, t, input, clock) {
   const day = new Date(clock() + 9 * 3600000).toISOString().slice(0, 10);
   return db.transaction(async (tx) => {
     const data = await invoke(tx, t, action, args, day);
-    return action === "code" ? { ...data, code } : data;
+    if (!ownCode) return data;
+    verify(uuid(data.nonce), 503);
+    const code = friendCode(data.nonce);
+    verify(digest(code) === data.hash, 503);
+    return { code };
   });
 }

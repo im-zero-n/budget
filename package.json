@@ -14,6 +14,7 @@
     "test:auth-ui": "python tests/auth_ui.py",
     "test:book": "node --test tests/book.test.mjs && python tests/book_ui.py",
     "test:village": "node --test tests/village.test.mjs && python tests/village_ui.py",
+    "test:practice": "node --test tests/practice.test.mjs && python tests/practice_ui.py",
     "test:room": "node --test tests/room.test.mjs && python tests/room_ui.py",
     "test:runtime": "node --test tests/runtime.test.mjs",
     "measure:book": "node scripts/measure-book.mjs"

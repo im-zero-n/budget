@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { fixture } from "./auth-fixture.mjs";
 import { writerVersion } from "../server/frame.mjs";
 
@@ -89,7 +89,35 @@ test("consent, private visits, account isolation, contribution caps and ten seat
   }
   await a.social("list", { binding: b.binding }, 401);
   await a.social("earn", {}, 400);
-  const { code } = await a.social("code");
+  // Simulate an outstanding code from 008. Only its hash is stored.
+  async function oldCode(value, hours) {
+    await db.query(
+      `update ledger_private.neighbors set code_hash=$1, until_at=now()+$2::int * interval '1 hour'
+       where uid=(select uid from ledger_private.members where username='local_0')`,
+      [createHash("sha256").update(value).digest("hex"), hours],
+    );
+  }
+  await oldCode("old_expired1", -1);
+  await c.social("request", { code: "old_expired1" }, 403);
+  await oldCode("old_pending1", 1);
+  const [first, second] = await Promise.all([a.social("myCode"), a.social("myCode")]);
+  assert.deepEqual(Object.keys(first), ["code"]);
+  assert.match(first.code, /^[\w-]{12}$/);
+  assert.deepEqual(first, second);
+  assert.notEqual((await b.social("myCode")).code, first.code);
+  const legacy = (await c.social("request", { code: "old_pending1" })).friends[0];
+  await c.social("remove", { peer: legacy.peer, link: legacy.link });
+  await c.social("request", { code: "old_pending1" }, 403);
+  await oldCode("old_pending2", 1);
+  await a.social("request", first, 403);
+  await b.social("rotateCode", first, 409);
+  await a.social("rotateCode", {}, 400);
+  const { code } = await a.social("rotateCode", first);
+  assert.notEqual(code, first.code);
+  await c.social("request", { code: "old_pending2" }, 403);
+  await a.social("rotateCode", first, 409); // stale confirmation on another device
+  await b.social("request", first, 403);
+  assert.equal((await a.social("myCode")).code, code);
   let r = await b.social("request", { code });
   const A = r.friends[0].peer;
   const pending = r.friends[0].link;
@@ -97,7 +125,16 @@ test("consent, private visits, account isolation, contribution caps and ten seat
     (await user.social()).friends.find((f) => f.peer === peer).link;
   const greetings = async () =>
     (await db.query("select body,kind from ledger_private.greetings")).rows;
+  await b.social("request", { code }, 403);
+  const extra = (await c.social("request", { code })).friends[0];
+  assert.equal(extra.state, "out");
+  assert.equal(extra.peer, A);
+  assert.equal((await a.social()).friends.length, 2);
+  await c.social("visit", { peer: A }, 403);
+  const rotated = await a.social("rotateCode", { code });
+  await c.social("remove", { peer: A, link: extra.link });
   await c.social("request", { code }, 403);
+  assert.equal(JSON.stringify(await b.social()).includes(rotated.code), false);
   const B = (await a.social()).friends[0].peer;
   await b.social("visit", { peer: A }, 403);
   await b.social("accept", { peer: A }, 403);
@@ -170,7 +207,7 @@ test("consent, private visits, account isolation, contribution caps and ten seat
   assert.equal((await greetings()).length, 4);
   assert((await greetings()).every((g) => g.body === null));
   await b.social("candySend", { peer: A }, 403);
-  await a.social("request", { code: (await b.social("code")).code });
+  await a.social("request", { code: (await b.social("myCode")).code });
   await b.social("accept", { peer: A });
   await b.social("block", { peer: A, link: firstLink }, 409);
   for (const [user, peer] of [[b, A], [a, B]]) {
@@ -233,12 +270,19 @@ test("consent, private visits, account isolation, contribution caps and ten seat
   assert.equal((await a.social()).town.total, 2);
   await a.social("theme", { season: 2, sky: 3 });
   assert.equal((await b.social()).season, null);
+  // This account has been active for more than a day. A separate login
+  // must still be able to read the same code, independent of session.
+  const token = await service.login({ username:"local_0", password:"only-for-test-235" });
+  const headers = { Origin:origin, "Content-Type":"application/json", Cookie:"__Host-ledger=" + token };
+  const { binding, revision } = await (await fetch(origin + "/api/book", { headers })).json();
+  const otherDevice = await fetch(origin + "/api/village", {
+    method:"POST", headers, body: JSON.stringify({ binding, revision, action:"myCode" }),
+  });
+  assert.deepEqual(await otherDevice.json(), rotated);
   const friends = [];
   for (let i = 2; i <= 10; i++) {
     const u = i === 2 ? c : await member(i);
-    const f = await u.social("request", {
-      code: (await a.social("code")).code,
-    });
+    const f = await u.social("request", rotated);
     const peer = (await a.social()).friends.find((x) => x.state === "in").peer;
     if (i === 2) await a.social("invite", { peer }, 403);
     await a.social("accept", { peer });
@@ -323,8 +367,11 @@ test("consent, private visits, account isolation, contribution caps and ten seat
   await a.social("visit", { peer: B }, 403);
   await b.social("visit", { peer: A }, 403);
   assert(!(await a.social()).town.people.some((x) => x.peer === B));
+  assert.deepEqual(await a.social("myCode"), rotated);
+  await b.social("request", rotated, 403);
+  await a.social("request", await b.social("myCode"), 403);
   await b.social("unblock", { peer: A });
-  await a.social("request", { code: (await b.social("code")).code });
+  await a.social("request", { code: (await b.social("myCode")).code });
   await b.social("accept", { peer: A });
   assert.deepEqual((await a.social("visit", { peer: B })).notes, []);
   const fresh = await b.social("visit", { peer: A });

@@ -228,5 +228,10 @@ export function accounts({ db, provider, key, aliasDomain, capacity = 20 }) {
       await db.query('delete from ledger_private.' + table + ' where expires_at<=now()');
     }
   }
-  return { admin, available, signup, login, session, logout, edit, throttle, pruneExpired };
+  // Domain-separated from throttle buckets. Only a server-generated nonce is used.
+  function friendCode(nonce) {
+    return createHmac('sha256', key).update('friend-code-v1:' + nonce)
+      .digest().subarray(0, 9).toString('base64url');
+  }
+  return { admin, available, signup, login, session, logout, edit, throttle, pruneExpired, friendCode };
 }

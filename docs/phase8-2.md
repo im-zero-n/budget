@@ -40,7 +40,7 @@ npm run test:auth-ui
 | SUPABASE_PUBLISHABLE_KEY | 비밀번호 확인용 키 |
 | SUPABASE_SECRET_KEY | 사용자 생성·삭제·비밀번호 변경용 관리자 키. DB 제한 역할과 별도로 강한 권한이 있으므로 서버에서만 관리 |
 | AUTH_ALIAS_DOMAIN | 기본 ledger.invalid. 내부 식별용으로만 사용하는 도메인 |
-| THROTTLE_KEY_B64 | 요청 제한용 HMAC 키. 임의 32바이트를 Base64로 인코딩한다 |
+| THROTTLE_KEY_B64 | 요청 제한 및 고정 친구 코드용 HMAC 키. 임의 32바이트를 Base64로 인코딩한다. [키 유지 안내](friends-village.md#내-친구-코드) |
 
 ## 배포 전 남은 검증
 

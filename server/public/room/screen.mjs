@@ -163,6 +163,10 @@ window.spaceBusy = () => sending;
 window.spaceDirty = () => !!draft;
 window.openSpace = async (context) => {
   link = context;
+  if (context.practice) {
+    const { practiceSpace } = await import("./practice.mjs");
+    link = { ...context, ...practiceSpace(context.trial, context.ledger) };
+  }
   const active =
     link.hasBook && Object.hasOwn(link.ledger.months, link.active)
       ? link.active
@@ -248,7 +252,7 @@ function home() {
     '<div class="home">' +
     title(
       escapeText(link.nickname) + "의 방",
-      "",
+      link.practice ? "예시 별사탕으로 방을 꾸며 보세요." : "",
       button(candyIcon + points + "개", "wallet()", "wallet"),
     ) +
     panel(
@@ -671,7 +675,7 @@ function calendar() {
   return (
     title(
       "기록 달력",
-      "",
+      link.practice ? "월말 기준으로 체험해요." : "",
       menuField(
         "기록 월",
         "recordMonth",
@@ -704,6 +708,21 @@ function calendar() {
             "</small>"
           : ""),
     ) +
+    panel(
+      "<h2>결산 선물</h2>",
+      '<div class="row"><div class="little">' +
+        tile(gift) +
+        "</div><b>" +
+        catalog[gift][0] +
+        " · 별사탕 50개</b></div><p>" +
+        note +
+        "</p>" +
+        (p.closed
+          ? button("기념품 보기", "openGifts(" + gift + ")", "wide")
+          : eligible && canClose && today >= iso(last)
+            ? button("결산 마치기", "finishMonth()", "wide primary")
+            : ""),
+    ) +
     '</div><div class="stack">' +
     panel(
       "<h2>" + Number(month.slice(5)) + "월 결산</h2>",
@@ -726,21 +745,6 @@ function calendar() {
           ? "<small>저축 제외 지출 " + won(expense - saved) + "</small>"
           : "") +
         (breakdown || "<p>지출 내역이 없어요.</p>"),
-    ) +
-    panel(
-      "<h2>결산 선물</h2>",
-      '<div class="row"><div class="little">' +
-        tile(gift) +
-        "</div><b>" +
-        catalog[gift][0] +
-        " · 별사탕 50개</b></div><p>" +
-        note +
-        "</p>" +
-        (p.closed
-          ? button("기념품 보기", "openGifts(" + gift + ")", "wide")
-          : eligible && canClose && today >= iso(last)
-            ? button("결산 마치기", "finishMonth()", "wide primary")
-            : ""),
     ) +
     "</div></div>"
   );
