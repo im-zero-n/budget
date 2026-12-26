@@ -284,7 +284,8 @@ export function personalRoom(db, t, input, clock, social) {
           row.revision,
           p.points > syncedBalance ? "manual" : "record",
         );
-      scenery = await social.entitlements(tx, t, today);
+      const inbox = action === "read" && input.inbox === true;
+      scenery = await social.entitlements(tx, t, today, inbox ? row.revision : undefined);
       if (scenery.frame && !p.owned.includes(villageGift))
         p.owned.push(villageGift);
     }

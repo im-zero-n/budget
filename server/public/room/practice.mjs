@@ -111,7 +111,8 @@ export function practiceSpace(trial, ledger) {
     }
     const { today, points, history, owned, likes, scenery } = s;
     return structuredClone({
-      today, month, points, history, owned, likes, scenery, layout: s.layout,
+      today, month, points, history, owned, likes, layout: s.layout,
+      scenery: { ...scenery, pending: s.friends.filter(f => f.state === "in" || f.invited).length },
       progress: p, eligible: month <= trial.month,
     });
   }

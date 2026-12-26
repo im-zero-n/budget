@@ -130,6 +130,11 @@ test("consent, private visits, account isolation, contribution caps and ten seat
   assert.equal(extra.state, "out");
   assert.equal(extra.peer, A);
   assert.equal((await a.social()).friends.length, 2);
+  const inbox = async user => (await user.room("read", { inbox: true })).scenery;
+  assert.equal((await inbox(a)).pending, 2);
+  assert.equal((await inbox(b)).pending, 0);
+  assert.equal((await a.room()).scenery.pending, undefined);
+  assert.deepEqual(Object.keys(await inbox(a)).sort(), ["frame", "pending", "season", "sky"]);
   await c.social("visit", { peer: A }, 403);
   const rotated = await a.social("rotateCode", { code });
   await c.social("remove", { peer: A, link: extra.link });
@@ -143,6 +148,7 @@ test("consent, private visits, account isolation, contribution caps and ten seat
   await b.social("candySend", { peer: randomUUID() }, 403);
   await b.social("candyBack", { peer: A }, 400);
   await a.social("accept", { peer: B });
+  assert.equal((await inbox(a)).pending, 0);
   const visited = await b.social("visit", { peer: A });
   assert.deepEqual(Object.keys(visited).sort(), [
     "candyHere",

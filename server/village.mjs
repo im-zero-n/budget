@@ -49,7 +49,15 @@ async function invoke(tx, t, verb, args, date) {
 }
 export const participate = (tx, t, day, revision, event = "record") =>
   invoke(tx, t, "earn", { revision, event }, day);
-export const entitlements = (tx, t, day) => invoke(tx, t, "entitled", {}, day);
+export const entitlements = async (tx, t, day, inboxRevision) => {
+  const scenery = await invoke(tx, t, "entitled", {}, day);
+  // "list" enrolls first-time visitors. Only use it for existing neighbors.
+  if (inboxRevision !== undefined && Object.hasOwn(scenery, "frame")) {
+    const { friends } = await invoke(tx, t, "list", { revision: inboxRevision }, day);
+    scenery.pending = friends.filter(f => f.state === "in" || f.invited).length;
+  }
+  return scenery;
+};
 
 export async function village(db, t, input, clock, friendCode) {
   const { binding, action, revision, peer, kind, body, message, season, sky } =
