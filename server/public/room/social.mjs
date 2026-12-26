@@ -171,7 +171,8 @@ export function createSocial({
       '<div class="villagePage">' +
       title(
         joined ? "우리 마을" : "친구와 마을",
-        joined ? "주민 " + t.people.length + "명 · 최대 10명" : "",
+        practice ? "가상 친구들과 함께하는 체험 마을이에요." :
+          joined ? "주민 " + t.people.length + "명 · 최대 10명" : "",
         goHome(),
       ) +
       '<div class="villageBar">' +
@@ -293,38 +294,36 @@ export function createSocial({
         (rows ||
           "<p>" +
             [
-              "친구 추가를 눌러 첫 친구와 코드를 주고받아 보세요.",
+              "친구 추가를 눌러 내 코드를 보내거나 친구의 코드를 입력해 보세요.",
               "받은 요청이 없어요.",
               "보낸 요청이 없어요.",
             ][tab] +
             "</p>"),
     );
   }
-  function add(code = "") {
+  function add(code) {
+    const explanation = practice
+      ? "체험용 코드예요. 실제 친구 추가에는 쓸 수 없어요."
+      : "이 코드는 여러 친구에게 보내도 돼요. 직접 바꾸기 전까지 만료되지 않아요.";
+    const request = practice
+      ? "<h3>가상 친구와 연습하기</h3>" +
+        actions(control("신청 받아 보기", "practiceIn"), control("신청 보내 보기", "practiceOut", null, primary))
+      : '<h3>친구에게 받은 코드</h3><p>친구가 신청을 수락하면 서로 방에 놀러 갈 수 있어요.</p>' +
+        '<div class="codeRow"><input id="friendCode" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="친구 코드" placeholder="친구 코드 12자리">' +
+        control("신청", "request", null, primary) +
+        '</div><p id="codeError" role="alert"></p>';
     modal(
       "친구 추가",
-      "<p>" +
-        consent +
-        "</p>" +
-        (practice
-          ? "<p>체험판에서는 가상 친구와 신청부터 수락까지 연습할 수 있어요.</p>" +
-            actions(
-              control("신청 받아 보기", "practiceIn"),
-              control("신청 보내 보기", "practiceOut"),
-            )
-          : "") +
-        "<h3>내 코드 보내기</h3><p>한 명에게만 보내 주세요. 한 번 쓰거나 24시간이 지나면 만료돼요. 새로 만들면 이전 코드는 사라져요.</p>" +
-        (code
-          ? '<div class="codeRow"><input id="myCode" aria-label="내 친구 코드" readonly value="' +
-            code +
-            '">' +
-            control("복사", "copy") +
-            "</div>"
-          : "") +
-        control(code ? "새 코드 만들기" : "내 코드 만들기", "code") +
-        '<h3>친구에게 받은 코드</h3><div class="codeRow"><input id="friendCode" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="친구 코드" placeholder="친구 코드 12자리">' +
-        control("신청", "request", null, primary) +
-        '</div><p id="codeError" role="alert"></p>',
+      "<p>" + consent + "</p>" +
+        '<div class="split"><h3>내 친구 코드</h3>' +
+        control("코드 바꾸기", "rotateAsk") +
+        "</div><p>" + explanation + "</p>" +
+        '<div class="codeRow"><input id="myCode" aria-label="내 친구 코드" readonly value="' +
+        code + '">' + control("복사", "copy") +
+        '</div><div id="changeCode" hidden>' +
+        '<p>새 코드를 만들면 이전 코드는 더 이상 쓸 수 없어요. 친구 목록과 주고받은 신청은 그대로예요.</p>' +
+        actions(control("취소", "rotateCancel"), control("새 코드 만들기", "rotate", null, primary)) +
+        '</div><p id="copyStatus" role="status"></p>' + request,
     );
   }
   function settings() {
@@ -505,22 +504,32 @@ export function createSocial({
       case "friends":
         return friends();
       case "add":
-        return add();
+        return add((await call({ action: "myCode" })).code);
       case "settings":
         return settings();
-      case "code":
-        await load("code");
-        add(state.code);
-        delete state.code;
+      case "rotateAsk":
+        id("copyStatus").textContent = "";
+        id("changeCode").hidden = false;
+        id("changeCode").scrollIntoView({ block: "nearest" });
         return;
+      case "rotateCancel":
+        id("changeCode").hidden = true;
+        return;
+      case "rotate": {
+        const { code } = await call({ action: "rotateCode", code: id("myCode").value });
+        id("myCode").value = code;
+        id("changeCode").hidden = true;
+        id("copyStatus").textContent = "새 코드를 만들었어요.";
+        return;
+      }
       case "copy": {
         try {
           await navigator.clipboard.writeText(id("myCode").value);
-          id("codeError").textContent = "코드를 복사했어요.";
+          id("copyStatus").textContent = "코드를 복사했어요.";
         } catch {
           document.body.inert = false;
           id("myCode").select();
-          id("codeError").textContent = "선택한 코드를 복사해 주세요.";
+          id("copyStatus").textContent = "선택한 코드를 복사해 주세요.";
         }
         return;
       }
@@ -530,7 +539,17 @@ export function createSocial({
           id("codeError").textContent = "받은 코드 12자리를 입력해 주세요.";
           return;
         }
-        await load("request", { code });
+        if (code === id("myCode").value) {
+          id("codeError").textContent = "내 코드예요. 친구에게 받은 코드를 입력해 주세요.";
+          return;
+        }
+        try {
+          await load("request", { code });
+        } catch (error) {
+          if (error !== 403) throw error;
+          id("codeError").textContent = "신청할 수 없어요. 코드가 맞는지, 이미 신청했거나 친구가 된 사이인지 확인해 주세요.";
+          return;
+        }
         return friends(2);
       }
       case "createAsk":

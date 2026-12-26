@@ -1,5 +1,6 @@
 // The drawing code consumes a projected roster. It has no access to private ledger state.
 import {
+  stageGoals,
   pink,
   pine,
   art,
@@ -1532,7 +1533,7 @@ export function stages(s, n) {
     "오리 연못",
     extras[1],
     extras[2],
-  ].map((name, i) => ({ name, goal: n * [1, 3, 5, 9, 14, 20][i] }));
+  ].map((name, i) => ({ name, goal: n * stageGoals[i] }));
 }
 
 // Use the same objects as the village so each milestone previews its reward.

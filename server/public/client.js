@@ -328,7 +328,16 @@ function mount(body) {
       removeItem: (k) => box.delete(k),
     }),
     start(sample, empty) {
-      if (practice) return sample;
+      if (practice) {
+        // Snapshot only the original sample days. Edits before the first tab
+        // switch should also earn rewards, without touching an account.
+        context.trial = {
+          month: sample.activeMonth,
+          initial: Object.fromEntries(Object.entries(sample.months).map(([m, data]) =>
+            [m, data.transactions.map(t => Number(t.date.slice(-2)))])),
+        };
+        return sample;
+      }
       const state = body ? contents().normalizeBackup(body) : empty;
       prefs?.apply(state);
       return state;
@@ -364,7 +373,7 @@ function mount(body) {
     if (window.lab !== context) return;
     updateBookTitle();
     if (contents().bookReady && !practice && writer() === 'unknown') return requireUpdate();
-    $('spaces').hidden=practice||!base?.personalRoom||!contents().bookReady;
+    $('spaces').hidden=(!practice && !base?.personalRoom) || !contents().bookReady;
     if (contents().bookReady) prefs?.connectComparison(contents());
     if (!contents().bookReady) {
       $('reminder').hidden = true;
@@ -397,6 +406,8 @@ $('guest').onclick = () => {
   task('예시 가계부를 준비하고 있어요.', () => workspace(true, true));
 };
 function leaveGuest(next) {
+  if (!leaveSpace()) return;
+  resetSpace();
   frame.remove();
   frame = window.lab = null;
   practice = false;
@@ -573,8 +584,10 @@ function tick() {
     savePractice();
     return;
   }
-  const doc = frame.contentDocument;
+  const doc = (roomFrame || frame).contentDocument;
   if (
+    roomFrame?.contentWindow.spaceDirty?.() ||
+    roomFrame?.contentWindow.spaceBusy?.() ||
     document.querySelector('dialog[open]') ||
     !doc ||
     doc.activeElement?.matches('input,select,textarea,[contenteditable=true]') ||
@@ -611,6 +624,7 @@ window.addEventListener('pagehide', () => {
 });
 $('stay').onclick = () => $('ask').close();
 $('go').onclick = () => {
+  if (!leaveSpace()) return;
   $('ask').close();
   intro = null;
   savePractice();
@@ -971,15 +985,16 @@ function leaveSpace(){
 }
 $('spaces').onclick=async event=>{
   const space=event.target.dataset.space;
-  if(!space || busy || practice || !base?.personalRoom || !leaveSpace() || space==='book')return;
+  if(!space || busy || (!practice && !base?.personalRoom) || !leaveSpace() || space==='book')return;
   if(blocked||dirty()||frame.inert){window.toast('기록을 먼저 저장해 주세요.');return}
   await task('화면을 준비하고 있어요.',async()=>{
     const context=window.lab;
-    const rev=base.revision;
+    const demo=practice;
+    const rev=demo ? null : base.revision;
     const view=document.createElement('iframe');
     view.title='기록 달력과 내 방';
     view.hidden=true;
-    view.src='/room/index.html';
+    view.src=demo ? '/practice/index.html' : '/room/index.html';
     roomFrame=view;
     const loaded=new Promise((resolve,reject)=>{
       const timer=setTimeout(()=>reject(503),15000);
@@ -988,15 +1003,20 @@ $('spaces').onclick=async event=>{
     $('workspace').append(view);
     await loaded;
     if(context!==window.lab||view!==roomFrame) return;
-    const ledger=base.body||contents().exportLedger();
+    const current=contents().exportLedger();
     const call=async (data,path='room')=>{
-      if(view!==roomFrame || context!==window.lab || dirty() || blocked || base.revision!==rev)throw 409;
+      if(demo || practice || view!==roomFrame || context!==window.lab || dirty() || blocked || base.revision!==rev)throw 409;
       const state=await bound(path,{...data,revision:rev});
       if(view!==roomFrame||context!==window.lab)throw 401;
       return state;
     };
+    // A demo frame receives no account callbacks, credentials, or saved book.
+    const source = demo
+      ? {practice:true, trial:context.trial, ledger:current, hasBook:true, nickname:'다솜'}
+      : {call:data=>call(data), social:base.village?data=>call(data,'village'):null,
+         nickname:base.nickname, ledger:base.body||current, hasBook:!!base.body};
     await view.contentWindow.openSpace({
-      call:data=>call(data),social:base.village?data=>call(data,'village'):null,space,markTab:markSpace,breakdown:contents().calendarBreakdown,nickname:base.nickname,ledger,hasBook:!!base.body,active:contents().exportLedger().activeMonth,
+      ...source, space, markTab:markSpace, breakdown:contents().calendarBreakdown, active:current.activeMonth,
       showBook(date){
         if(view!==roomFrame||!leaveSpace())return;
         if(!date)return;

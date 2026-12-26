@@ -4504,6 +4504,7 @@ function defaultRoom() {
     coat: 30,
   };
 }
+export const stageGoals = [1, 3, 5, 9, 14, 20];
 const reward = { day: 10, extra: 21, close: 50 };
 const earnedCandy = (n) => n * reward.day + Math.floor(n / 7) * reward.extra;
 

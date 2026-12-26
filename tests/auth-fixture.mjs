@@ -14,7 +14,7 @@ export async function fixture(personalRoom=false,roomClock=Date.now,social=false
  create function auth.uid() returns uuid language sql stable as $$select current_setting('request.jwt.claim.sub',true)::uuid$$;`);
  for(const file of ['001_ledger','002_auth','003_account_ledger','004_month_transfer','005_accounts','006_admin'])await db.exec(readFileSync('supabase/'+file+'.sql','utf8'));
  if(personalRoom)await db.exec(readFileSync("supabase/007_personal_room.sql","utf8"));
- if(social)await db.exec(readFileSync("supabase/008_village.sql","utf8"));
+ if(social)for(const file of ['008_village','009_friend_codes'])await db.exec(readFileSync('supabase/'+file+'.sql','utf8'));
  const request=async (url,init)=>{
   const path=url.split('/auth/v1/')[1];
   const body=init.body?JSON.parse(init.body):{};

@@ -48,11 +48,36 @@ try:
             b=create(1440,1)
             btn(a,'친구')
             btn(a,'친구 추가')
-            btn(a,'내 코드 만들기')
+            original=a.input_value('#myCode')
+            assert len(original)==12
+            for w in (320,390,1440,390):
+                a.page.set_viewport_size({'width':w,'height':850})
+                assert a.locator('dialog').evaluate('e=>e.scrollWidth<=e.clientWidth')
+                assert a.locator('#myCode').evaluate('e=>e.scrollWidth<=e.clientWidth')
+                cap(a,'friend-code-'+str(w))
+            a.page.context.grant_permissions(['clipboard-read','clipboard-write'],origin=origin)
+            btn(a,'복사')
+            a.get_by_text('코드를 복사했어요.').wait_for()
+            assert a.evaluate('navigator.clipboard.readText()')==original
+            a.fill('#friendCode', original)
+            btn(a,'신청')
+            assert '내 코드예요' in a.locator('#codeError').inner_text()
+            btn(a,'코드 바꾸기')
+            btn(a,'취소')
+            assert a.input_value('#myCode')==original
+            btn(a,'코드 바꾸기')
+            btn(a,'새 코드 만들기')
+            a.get_by_text('새 코드를 만들었어요.').wait_for()
             code=a.input_value('#myCode')
+            assert len(code)==12 and code!=original
+            close(a)
+            btn(a,'친구')
+            btn(a,'친구 추가')
+            assert a.input_value('#myCode')==code
             close(a)
             btn(b,'친구')
             btn(b,'친구 추가')
+            assert b.input_value('#myCode')!=code
             b.fill('#friendCode',code)
             btn(b,'신청')
             b.get_by_text('수락 대기 중').wait_for()

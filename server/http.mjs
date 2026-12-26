@@ -117,10 +117,16 @@ export function server({ service, origin, db, railway = false, personalRoom = fa
   const publicOrigin = new URL(origin || 'http://localhost').origin;
   const villageOn=personalRoom && social;
   const roomFiles = new Map();
-  if(personalRoom)for(const name of ['index.html','room.css','model.mjs','screen.mjs',...(villageOn?['town.mjs','social.mjs','social.css']:[])]){
+  // The public practice screen uses the same static artwork and UI, with no
+  // account API. Reuse compressed buffers when the account features are on.
+  const villageFiles = ['town.mjs','social.mjs','social.css'];
+  for (const name of ['index.html','room.css','model.mjs','screen.mjs',...villageFiles,'practice.mjs']) {
     const body=readFileSync(new URL('public/room/'+name,import.meta.url));
-    roomFiles.set('/room/'+name,{body,gzip:gzipSync(body),
-      type:name.endsWith('html')?'text/html':name.endsWith('css')?'text/css':'text/javascript'});
+    const file={body,gzip:gzipSync(body),
+      type:name.endsWith('html')?'text/html':name.endsWith('css')?'text/css':'text/javascript'};
+    roomFiles.set('/practice/'+name,file);
+    if (personalRoom && name!=='practice.mjs' && (villageOn || !villageFiles.includes(name)))
+      roomFiles.set('/room/'+name,file);
   }
   const entry = assets.get('/');
   const template = entry.body.toString().replaceAll('{{PUBLIC_ORIGIN}}', publicOrigin);
@@ -230,7 +236,7 @@ export function server({ service, origin, db, railway = false, personalRoom = fa
         await service.session(t);
         await service.throttle('village', t, 90);
         if(data.action==='request')await service.throttle('friend-code',t,12);
-        return reply(200,await (await import('./village.mjs')).village(db,t,data,roomClock));
+        return reply(200,await (await import('./village.mjs')).village(db,t,data,roomClock,service.friendCode));
       }
       if (req.url === '/api/room') {
         if (!personalRoom) throw new Rejected(404);
