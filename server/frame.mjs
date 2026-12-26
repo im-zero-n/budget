@@ -86,11 +86,6 @@ replace(
   "          <td class=\"py-2.5 px-3.5 text-right font-medium tabular-nums whitespace-nowrap ${budget && remaining < 0 ? 'text-[#b91c1c]' : 'text-[#2563eb]'}\">${budget?formatKRW(remaining):'—'}</td>",
 );
 replace(
-  "      const spentColor = metrics.totalSpent > metrics.totalBudget ? '#b91c1c' : metrics.totalBudget === 0 ? '#64748b' : spentRate >= 85 ? '#b45309' : '#15803d';",
-  null,
-  "      const spentColor = metrics.totalBudget>0 && metrics.totalSpent > metrics.totalBudget ? '#b91c1c' : metrics.totalBudget === 0 ? '#64748b' : spentRate >= 85 ? '#b45309' : '#15803d';",
-);
-replace(
   '        remEl.textContent = formatKRW(metrics.remainingBudget);',
   null,
   "        remEl.textContent = metrics.totalBudget?formatKRW(metrics.remainingBudget):'—';",

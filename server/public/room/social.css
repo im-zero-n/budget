@@ -1,0 +1,355 @@
+.villagePage {
+  max-width: 904px;
+  margin: auto;
+  padding-bottom: 1em;
+}
+.villagePage .title {
+  margin: 16px 1px 10px;
+}
+.villagePage .title > div {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.villageBar {
+  margin: 8px 0 12px;
+}
+.socialActions,
+.codeRow,
+.progressRow,
+.friendRow {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.socialActions {
+  margin: 10px 0;
+}
+.socialActions button {
+  min-height: 35px;
+}
+.socialActions button svg {
+  stroke: #765693;
+  fill: none;
+  stroke-width: 1.5;
+}
+.socialActions .primary {
+  background: #79589b;
+  color: white;
+}
+.villageBar .socialActions {
+  margin: 0;
+}
+.villageBar button {
+  background: white;
+  border: 1px solid #e8e0ea;
+}
+.villageBar button:last-child {
+  margin-left: auto;
+  min-width: 34px;
+}
+.townView {
+  padding: 13px;
+}
+.meeting {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 650px;
+  margin: 16px auto;
+}
+.meeting .hero {
+  width: 32%;
+  background: #fcf7f3;
+}
+.meeting > div {
+  padding: 0 16px;
+}
+.meeting h2 {
+  margin-bottom: 6px;
+}
+.requests button {
+  width: 100%;
+  margin: 0 0 12px;
+}
+#townMap {
+  border-radius: 13px;
+  max-width: 100%;
+  margin: auto;
+}
+#townMap .hero {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: min(56dvh, 540px);
+  margin: auto;
+}
+.house {
+  cursor: pointer;
+  outline: none;
+}
+.house:focus-visible .sign,
+.house:hover .sign {
+  stroke: #8956bd;
+  stroke-width: 3px;
+}
+.progressRow {
+  margin: 10px 4px 0;
+  justify-content: space-between;
+}
+.townView progress {
+  width: 100%;
+  height: 10px;
+  border: none;
+  background: #eee9f5;
+  border-radius: 6px;
+  display: block;
+  overflow: hidden;
+}
+.townView progress::-webkit-progress-bar {
+  background: #eee9f5;
+}
+.townView progress::-webkit-progress-value {
+  background: #b69bda;
+  border-radius: 6px;
+}
+.townView progress::-moz-progress-bar {
+  background: #b69bda;
+}
+.townView > .socialActions {
+  margin: 14px 2px 0;
+}
+.townView > .socialActions button {
+  flex: 1;
+}
+.townView > small {
+  display: block;
+  margin: 10px 4px 0;
+}
+.codeRow {
+  flex-wrap: nowrap;
+}
+.codeRow input,
+#greeting {
+  width: 100%;
+  font-size: 16px;
+}
+.codeRow button {
+  flex: none;
+}
+#myCode {
+  font-family: monospace;
+  letter-spacing: 0.02em;
+}
+.friendRow {
+  padding: 12px 0;
+  border-top: 1px solid #eee7f3;
+  overflow-wrap: anywhere;
+}
+.friendRow .socialActions {
+  margin: 0 0 0 auto;
+}
+.friendRow span {
+  flex: 1;
+  min-width: 0;
+}
+.friendRow b {
+  max-width: 100%;
+}
+.friendRow > button {
+  margin-left: auto;
+}
+.skyDemo .hero {
+  max-height: 38dvh;
+}
+dialog hr {
+  border: 0;
+  border-top: 1px solid #eee7f3;
+}
+dialog .socialActions button {
+  flex: 1 0 auto;
+}
+dialog:has(.friendRow) {
+  width: min(520px, 94vw);
+}
+dialog:has(.socialActions) small,
+.progressRow small,
+.townView > small {
+  font-size: 13px;
+}
+@media (max-width: 780px) {
+  .villagePage .title > div {
+    gap: 8px;
+  }
+  .villageBar .socialActions {
+    flex-wrap: wrap;
+    padding-bottom: 2px;
+    gap: 4px;
+  }
+  .villageBar button {
+    white-space: nowrap;
+    flex: none;
+    padding: 5px 7px;
+  }
+  .villagePage .socialActions button {
+    font-size: 13px;
+  }
+  .townView {
+    padding: 9px;
+  }
+  .townView > .socialActions {
+    gap: 5px;
+  }
+  .townView > .socialActions button {
+    padding: 6px;
+    flex-basis: auto;
+  }
+  .meeting {
+    display: block;
+    margin: 4px auto;
+  }
+  .meeting .hero {
+    width: min(65%, 210px);
+    margin: 0 auto 18px;
+  }
+  .meeting > div {
+    padding: 0 8px;
+  }
+  .progressRow {
+    gap: 6px;
+    margin: 8px 1px 4px;
+  }
+  .progressRow small {
+    font-size: 12px;
+  }
+  .townView .hero {
+    border-radius: 9px;
+  }
+  .friendRow .socialActions {
+    margin: 2px 0;
+  }
+  .friendRow .socialActions button {
+    padding: 6px 9px;
+  }
+}
+@media (max-width: 365px) {
+  .townView > .socialActions button {
+    flex: 1 0 42%;
+  }
+  .progressRow small {
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 355px) {
+  .villageBar button {
+    padding-inline: 5px !important;
+  }
+  .villageBar .socialActions {
+    gap: 3px;
+  }
+}
+.requestCount {
+  border-radius: 12px;
+  background: #805ba1;
+  color: white;
+  font:
+    12px/18px G,
+    sans-serif;
+  min-width: 18px;
+}
+.friendTabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+.friendTabs button {
+  padding-inline: 2px;
+  white-space: nowrap;
+}
+.friendTabs .on {
+  background: #775499;
+  color: #fff;
+}
+.friendRow small {
+  margin-left: auto;
+}
+.rewardIcon {
+  display: inline-block;
+  width: 42px;
+  flex: none;
+}
+.progressRow small:first-child {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.progressRow .participation {
+  color: #517462;
+}
+.sceneryIcon {
+  width: 25px;
+  display: block;
+}
+.socialActions .sceneryIcon svg,
+.rewardIcon svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 0;
+  stroke: #604e69;
+  stroke-width: 1.5;
+}
+.socialActions:has(.sceneryIcon) {
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+.socialActions button:has(.sceneryIcon) {
+  flex-direction: column;
+  flex: 1;
+  gap: 1px;
+  padding: 4px 1px;
+  white-space: nowrap;
+}
+.howTo dt {
+  font-weight: bold;
+  color: #6c4888;
+}
+.howTo dd {
+  margin: 3px 0 12px;
+}
+dialog .howTo ~ small {
+  display: block;
+  margin: 10px 0;
+}
+
+.friendIntro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 12px 0;
+}
+.friendIntro button {
+  flex: none;
+}
+.friendIntro small {
+  text-wrap: pretty;
+}
+.friendRow b {
+  overflow-wrap: anywhere;
+}
+
+.giftSent {
+  background: #f5effb;
+  color: #614381;
+  padding: 10px 12px;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+.friendRow > small {
+  max-width: 30%;
+  overflow-wrap: anywhere;
+}

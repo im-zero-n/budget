@@ -313,6 +313,7 @@ function deviceView(key) {
   };
 }
 function mount(body) {
+  resetSpace();
   const prefs = !practice && /^[a-f0-9]{64}$/.test(base.viewKey) ? deviceView(base.viewKey) : null;
   frame?.remove();
   const box = new Map();
@@ -363,6 +364,7 @@ function mount(body) {
     if (window.lab !== context) return;
     updateBookTitle();
     if (contents().bookReady && !practice && writer() === 'unknown') return requireUpdate();
+    $('spaces').hidden=practice||!base?.personalRoom||!contents().bookReady;
     if (contents().bookReady) prefs?.connectComparison(contents());
     if (!contents().bookReady) {
       $('reminder').hidden = true;
@@ -411,6 +413,8 @@ async function workspace(demo, guest = false) {
   text('owner', guest ? '' : base.nickname);
   text('exit', demo ? '내 가계부 시작하기' : '데이터 관리');
   $('profile').hidden = demo;
+  $('room-backup-note').hidden = demo || !base?.personalRoom;
+  if(base?.village)text('room-backup-note','무지출 표시, 별사탕, 내 방과 친구·마을 정보는 계정에만 저장돼요. 다른 계정으로 복원할 수 없어요.');
   $('exit').disabled = false;
   $('download').disabled = $('restore').disabled = demo;
   main.hidden = true;
@@ -509,6 +513,7 @@ $('help').onclick = () => {
 };
 $('hideLearn').onclick = () => $('learn').close();
 $('try').onclick = () => {
+  if (!leaveSpace()) return;
   if (dirty() || frame.inert) return text('helpResult', '기록을 저장한 뒤 체험해 주세요.');
   $('learn').close();
   task('예시 가계부를 준비하고 있어요.', () => workspace(true));
@@ -736,6 +741,7 @@ $('change').onsubmit = (e) => {
   );
 };
 function logout(all) {
+  if (!leaveSpace()) return;
   if (saving) return text('accountResult', '저장이 끝난 뒤 다시 시도해 주세요.');
   if (dirty() && !confirm('저장하지 못한 변경 내용이 사라져요. 백업 없이 로그아웃할까요?')) return;
   if (all && !confirm('이 기기를 포함해 모든 기기에서 로그아웃할까요?')) return;
@@ -808,7 +814,7 @@ async function flush() {
 }
 $('retry').onclick = flush;
 window.addEventListener('beforeunload', (e) => {
-  if (dirty()) {
+  if (dirty() || roomFrame?.contentWindow.spaceBusy?.() || roomFrame?.contentWindow.spaceDirty?.()) {
     e.preventDefault();
     e.returnValue = true;
   }
@@ -842,7 +848,7 @@ $('quick-backup').onclick =
         );
       }
     };
-$('restore').onclick = () => $('file').click();
+$('restore').onclick = () => { if(leaveSpace()) $('file').click(); };
 $('file').onchange = async () => {
   const file = $('file').files[0];
   $('file').value = '';
@@ -868,7 +874,8 @@ $('file').onchange = async () => {
           months.length +
           '개월, 지출 ' +
           count +
-          '건\n현재 장부의 백업 파일을 먼저 요청하고 모든 기기의 기록을 교체할까요? 파일은 암호화되지 않아요.',
+          '건\n현재 장부의 백업 파일을 먼저 요청하고 모든 기기의 기록을 교체할까요? 파일은 암호화되지 않아요.' +
+          (base.personalRoom ? '\n별사탕과 내 방은 그대로예요. 복원한 지출과 겹치는 무지출 표시는 사라져요.' : ''),
       )
     )
       return;
@@ -884,6 +891,7 @@ $('file').onchange = async () => {
           expected: revision,
           binding: base.binding,
           request: requestId,
+          ...(base.personalRoom?{restore:true}:{}),
           body: data,
         });
         base.revision = saved.revision;
@@ -938,4 +946,75 @@ async function connectBook() {
   }
 }
 $('reconnect').onclick = connectBook;
+
+// Keep the live ledger mounted. No account values or session keys in URLs or storage.
+let roomFrame;
+function markSpace(space){
+  for (const b of $('spaces').querySelectorAll('button'))
+    b.setAttribute('aria-pressed', String(b.dataset.space===space));
+}
+function resetSpace(){
+  roomFrame?.remove();
+  roomFrame=null;
+  $('spaces').hidden=true;
+  markSpace('book');
+}
+function leaveSpace(){
+  if (!roomFrame) return true;
+  const ui=roomFrame.contentWindow;
+  if(ui.spaceBusy?.()){window.toast('저장이 끝난 뒤 다시 시도해 주세요.');return false;}
+  if(ui.spaceDirty?.()&&!confirm('적용하지 않은 방 꾸미기를 취소할까요?'))return false;
+  roomFrame.remove();roomFrame=null;
+  frame.hidden=false;
+  markSpace('book');
+  return true;
+}
+$('spaces').onclick=async event=>{
+  const space=event.target.dataset.space;
+  if(!space || busy || practice || !base?.personalRoom || !leaveSpace() || space==='book')return;
+  if(blocked||dirty()||frame.inert){window.toast('기록을 먼저 저장해 주세요.');return}
+  await task('화면을 준비하고 있어요.',async()=>{
+    const context=window.lab;
+    const rev=base.revision;
+    const view=document.createElement('iframe');
+    view.title='기록 달력과 내 방';
+    view.hidden=true;
+    view.src='/room/index.html';
+    roomFrame=view;
+    const loaded=new Promise((resolve,reject)=>{
+      const timer=setTimeout(()=>reject(503),15000);
+      view.onload=()=>{clearTimeout(timer);resolve()};
+    });
+    $('workspace').append(view);
+    await loaded;
+    if(context!==window.lab||view!==roomFrame) return;
+    const ledger=base.body||contents().exportLedger();
+    const call=async (data,path='room')=>{
+      if(view!==roomFrame || context!==window.lab || dirty() || blocked || base.revision!==rev)throw 409;
+      const state=await bound(path,{...data,revision:rev});
+      if(view!==roomFrame||context!==window.lab)throw 401;
+      return state;
+    };
+    await view.contentWindow.openSpace({
+      call:data=>call(data),social:base.village?data=>call(data,'village'):null,space,markTab:markSpace,breakdown:contents().calendarBreakdown,nickname:base.nickname,ledger,hasBook:!!base.body,active:contents().exportLedger().activeMonth,
+      showBook(date){
+        if(view!==roomFrame||!leaveSpace())return;
+        if(!date)return;
+        const doc=frame.contentDocument;
+        const field=doc.getElementById('exp-date');
+        if(!doc.getElementById('exp-note').value&&!doc.getElementById('exp-amount').value){
+          field.value=date;field.dispatchEvent(new Event('change',{bubbles:true}));
+        }else window.toast('입력 중인 날짜와 내용을 유지했어요.');
+        doc.getElementById('expense-form').scrollIntoView({block:'center'});
+        doc.getElementById('exp-note').focus({preventScroll:true});
+      }
+    });
+    view.hidden=false;
+    frame.hidden=true;
+    markSpace(space);
+  },code=>{
+    roomFrame?.remove();roomFrame=null;frame.hidden=false;markSpace('book');
+    window.toast(code===409?'다른 기기에서 저장했어요. 새로고침해 주세요.':code===401?message(code):'화면을 열지 못했어요. 가계부는 계속 쓸 수 있어요.');
+  });
+};
 await connectBook();

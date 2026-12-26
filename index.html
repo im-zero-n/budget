@@ -4911,6 +4911,7 @@ function doPost(e) { return request_(e || {}); }`;
       if (remaining < 0) {
         return {
           label: '초과',
+          color: '#b91c1c',
           badgeClass: 'bg-rose-50 text-[#b91c1c] border-rose-200',
           pctTextClass: 'text-[#b91c1c]',
           rowClass: 'bg-rose-50/30'
@@ -4919,6 +4920,7 @@ function doPost(e) { return request_(e || {}); }`;
       if (budget <= 0) {
         return {
           label: '예산 0원',
+          color: '#64748b',
           badgeClass: 'bg-slate-100 text-slate-600 border-slate-200',
           pctTextClass: 'text-slate-500',
           rowClass: ''
@@ -4928,6 +4930,7 @@ function doPost(e) { return request_(e || {}); }`;
       if (remPct <= 15) {
         return {
           label: '주의',
+          color: '#b45309',
           badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
           pctTextClass: 'text-amber-700',
           rowClass: 'bg-amber-50/20'
@@ -4935,6 +4938,7 @@ function doPost(e) { return request_(e || {}); }`;
       }
       return {
         label: '여유',
+        color: '#15803d',
         badgeClass: 'bg-emerald-50 text-[#15803d] border-emerald-200',
         pctTextClass: 'text-[#15803d]',
         rowClass: ''
@@ -6011,7 +6015,7 @@ function doPost(e) { return request_(e || {}); }`;
       setText('kpi-total-spent', formatKRW(metrics.totalSpent));
       const spentRate = metrics.totalBudget > 0 ? (metrics.totalSpent / metrics.totalBudget) * 100 : 0;
       setText('kpi-spent-rate', metrics.totalBudget === 0 ? '예산 미설정' : `${spentRate.toFixed(1)}% 사용`);
-      const spentColor = metrics.totalSpent > metrics.totalBudget ? '#b91c1c' : metrics.totalBudget === 0 ? '#64748b' : spentRate >= 85 ? '#b45309' : '#15803d';
+      const spentColor = getStatusInfo(metrics.totalBudget, metrics.remainingBudget).color;
       for (const id of ['kpi-total-spent','kpi-spent-rate']) $(id).style.color = spentColor;
       setText('kpi-pure-spent', `저축 제외 지출: ${formatKRW(metrics.pureSpent)}`);
 
