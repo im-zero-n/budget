@@ -1,7 +1,7 @@
 // Ephemeral local test harness. Secrets never appear on a browser-accessible endpoint.
 import {createInterface} from 'node:readline';
 import {fixture} from './auth-fixture.mjs';
-const f=await fixture();
+const f=await fixture(process.argv.includes('--room'), Date.now,process.argv.includes('--social'));
 try{
   if (process.argv.includes('--admin')) {
     for (const username of ['fixture_admin', 'fixture_other']) {

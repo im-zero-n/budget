@@ -4,7 +4,7 @@ import {runtime} from './runtime.mjs';
 
 const {port,host,railway}=runtime(process.env);
 const settings=config();
-const app=server({...settings,railway});
+const app=server({...settings,railway,personalRoom:process.env.PERSONAL_ROOM==='1',social:process.env.VILLAGE==='1'});
 // Expiry is checked on every access. Reclaim stale rows only when the app is in use.
 let cleanupAfter=0;
 app.on('request',req=>{

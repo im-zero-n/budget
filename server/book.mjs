@@ -28,11 +28,15 @@ function validate(book){
   check(obj(plan)&&amount(plan.expectedIncome)&&Array.isArray(plan.breakdownRows));
   for(const row of plan.breakdownRows)check(obj(row)&&id(row.id)&&Array.isArray(row.items)&&row.items.every(i=>obj(i)&&id(i.id)&&amount(i.amount)));
 }
-export async function book(db,token,write){
+export function bookSession(token){
   if(!token||!/^[\w-]{43}$/.test(token))throw new Rejected(401);
   const digest=createHash('sha256').update(token).digest();
   // Prevent an old tab writing its data to a newly signed-in account.
   const binding=createHash('sha256').update('book:').update(digest).digest('hex');
+  return {digest,binding};
+}
+export async function book(db,token,write){
+  const {digest,binding}=bookSession(token);
   if(write){
     if(write.binding!==binding)throw new Rejected(401);
     if(!Number.isSafeInteger(write.expected)||write.expected<0||

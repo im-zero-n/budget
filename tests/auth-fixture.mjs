@@ -7,12 +7,14 @@ import {supabase} from '../server/services.mjs';
 import {server} from '../server/http.mjs';
 
 // No external network. Simulated identities exist only for the lifetime of this test.
-export async function fixture(){
+export async function fixture(personalRoom=false,roomClock=Date.now,social=false){
  const db=new PGlite(),users=new Map(),fail={};
  await db.exec(`create role anon;create role authenticated;create role service_role;
  create schema auth;create table auth.users(id uuid primary key);
  create function auth.uid() returns uuid language sql stable as $$select current_setting('request.jwt.claim.sub',true)::uuid$$;`);
  for(const file of ['001_ledger','002_auth','003_account_ledger','004_month_transfer','005_accounts','006_admin'])await db.exec(readFileSync('supabase/'+file+'.sql','utf8'));
+ if(personalRoom)await db.exec(readFileSync("supabase/007_personal_room.sql","utf8"));
+ if(social)await db.exec(readFileSync("supabase/008_village.sql","utf8"));
  const request=async (url,init)=>{
   const path=url.split('/auth/v1/')[1];
   const body=init.body?JSON.parse(init.body):{};
@@ -48,7 +50,7 @@ export async function fixture(){
   })},
   query(sql,params){return this.transaction(tx=>tx.query(sql,params))}
  };
- const settings={db:restricted,provider,origin:'http://127.0.0.1',key:randomBytes(32),aliasDomain:'ledger.invalid'};
+ const settings={social,personalRoom,roomClock,db:restricted,provider,origin:'http://127.0.0.1',key:randomBytes(32),aliasDomain:'ledger.invalid'};
  const app=server(settings);
  await new Promise(resolve=>app.listen(0,'127.0.0.1',resolve));
  settings.origin+=':'+app.address().port;

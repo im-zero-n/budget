@@ -112,9 +112,16 @@ async function bodyOf(req, limit = 8192) {
   if (!data || Array.isArray(data) || typeof data !== 'object') throw new Rejected();
   return data;
 }
-export function server({ service, origin, db, railway = false }) {
+export function server({ service, origin, db, railway = false, personalRoom = false, social = false, roomClock = Date.now }) {
   // Resolve preview URLs once from server configuration, never from request headers.
   const publicOrigin = new URL(origin || 'http://localhost').origin;
+  const villageOn=personalRoom && social;
+  const roomFiles = new Map();
+  if(personalRoom)for(const name of ['index.html','room.css','model.mjs','screen.mjs',...(villageOn?['town.mjs','social.mjs','social.css']:[])]){
+    const body=readFileSync(new URL('public/room/'+name,import.meta.url));
+    roomFiles.set('/room/'+name,{body,gzip:gzipSync(body),
+      type:name.endsWith('html')?'text/html':name.endsWith('css')?'text/css':'text/javascript'});
+  }
   const entry = assets.get('/');
   const template = entry.body.toString().replaceAll('{{PUBLIC_ORIGIN}}', publicOrigin);
   function renderEntry(path) {
@@ -143,13 +150,15 @@ export function server({ service, origin, db, railway = false }) {
       // No redirect. Link crawlers must see the share URL and description before JS runs.
       const path = req.url.split('?', 1)[0];
       const file = path === '/share' || path === '/share/' ? sharedEntry
-        : ['/', '/?book', '/?account'].includes(req.url) ? homepage : assets.get(req.url);
+        : ['/', '/?book', '/?account'].includes(req.url) ? homepage : assets.get(req.url) ?? roomFiles.get(req.url);
       if (file && (req.method === 'GET' || req.method === 'HEAD')) {
         if (file === homepage || file === sharedEntry) {
           res.setHeader('Content-Security-Policy', entryPolicy);
           // Query-bearing and unrecognised URLs retain the default no-store.
           if (['/', '/share', '/share/'].includes(req.url)) res.setHeader('Cache-Control', entryCache);
         }
+        if(roomFiles.has(req.url))
+          res.setHeader('Content-Security-Policy', "default-src 'none';script-src 'self';style-src 'self';font-src 'self';img-src 'self';frame-ancestors 'self';base-uri 'none';form-action 'none'");
         if (req.url === '/frame')
           res.setHeader('Content-Security-Policy', policy + ";frame-ancestors 'self'");
         if (!file.gzip) {
@@ -169,6 +178,8 @@ export function server({ service, origin, db, railway = false }) {
         ?.slice(cookie.length + 1);
       if (req.method === 'GET' && req.url === '/api/book') {
         const data = await book(db, t);
+        if(personalRoom) data.personalRoom=true;
+        if(villageOn) data.village=true;
         const { uid, nickname, welcomed, backup_at, joined_at, expires_at, admin } = await service.session(t);
         // Stable across sessions without persisting a login name or session binding.
         const viewKey = createHash('sha256').update('ledger-view-v1:' + uid).digest('hex');
@@ -201,9 +212,32 @@ export function server({ service, origin, db, railway = false }) {
         // This guard covers full saves, partial writes and explicit restores.
         const writer = req.headers['x-ledger-writer'];
         if (writer !== writerVersion) throw new Rejected(writer ? 412 : 409);
-        return reply(200, await book(db, t, await bodyOf(req, limit)));
+        const write=await bodyOf(req,limit);
+        if(personalRoom && write.restore===true)
+          return reply(200,await (await import('./room.mjs')).restoreBook(db,t,write,roomClock));
+        const saved = await book(db, t, write);
+        if (personalRoom) {
+          try {
+            await (await import('./room.mjs')).savedDays(db,t,write,saved.revision,roomClock,
+              villageOn?(await import('./village.mjs')).participate:null);
+          } catch { /* The next room read reconciles from the authoritative book. */ }
+        }
+        return reply(200, saved);
       }
       const data = await bodyOf(req);
+      if (req.url === '/api/village') {
+        if (!villageOn) throw new Rejected(404);
+        await service.session(t);
+        await service.throttle('village', t, 90);
+        if(data.action==='request')await service.throttle('friend-code',t,12);
+        return reply(200,await (await import('./village.mjs')).village(db,t,data,roomClock));
+      }
+      if (req.url === '/api/room') {
+        if (!personalRoom) throw new Rejected(404);
+        await service.session(t);
+        await service.throttle('room', t, 120);
+        return reply(200, await (await import('./room.mjs')).personalRoom(db, t, data, roomClock,villageOn?await import("./village.mjs"):null));
+      }
       await service.throttle('ip', clientAddress(req, railway), 80);
       switch (req.url) {
         case '/api/admin/summary':

@@ -162,6 +162,11 @@
           <button id="guestLogin" hidden>로그인</button><button id="guestSignup" hidden>회원가입</button>
           <button id="exit">데이터 관리</button><button id="profile">계정 관리</button>
         </header>
+        <nav id="spaces" aria-label="화면 선택" hidden>
+          <button data-space="book" aria-pressed="true">가계부</button>
+          <button data-space="calendar" aria-pressed="false">기록 달력</button>
+          <button data-space="room" aria-pressed="false">내 방</button>
+        </nav>
         <div id="reminder" hidden>
           한 달이 지났어요. 지금 백업해 둘까요?<button id="backupNow">백업 받기</button
           ><button id="dismiss">나중에</button>
@@ -196,6 +201,7 @@
         </div>
         <p id="summary"></p>
         <div id="recent" class="backdate"></div>
+        <p id="room-backup-note" hidden>무지출 표시와 별사탕, 내 방은 계정에만 저장돼요. 백업 파일에는 포함되지 않아요.</p>
         <button class="tile" id="download">
           <em
             ><svg
