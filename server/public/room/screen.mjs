@@ -35,6 +35,7 @@ import {
   rect,
   removePiece,
   reward,
+  recordProgress,
   roomPen,
   seasons,
   sizeOf,
@@ -128,6 +129,7 @@ async function community(action = "list", index) {
         call: link.social,
         practice: link.practice,
         candyIcon,
+        openToday,
         getRoom: () => me,
         getState: () => snapshot,
         button,
@@ -224,7 +226,7 @@ async function update(action, data = {}) {
     document.body.inert = false;
   }
 }
-function go(n) {
+function go(n, group = "전체") {
   if (tab === 2) {
     lastPlacement = null;
     purchased = null;
@@ -237,7 +239,7 @@ function go(n) {
   tab = n;
   trying = null;
   link.markTab(n === 0 ? "calendar" : "room");
-  if (n === 2) resetShop();
+  if (n === 2) resetShop(group);
   render();
   window.scrollTo(0, 0);
 }
@@ -255,6 +257,72 @@ function render() {
 }
 const candyIcon =
   '<svg class="candyIcon" aria-hidden="true" viewBox="0 0 26 26"><path d="M11 4Q13 0 15 4L17 7 21 7Q25 7 23 11L20.5 14 22 18Q23 22 19 21L15 20 12 23Q9 26 8.5 21L8 18 4 16Q0 14 4 11L7 9 7 5Q7 2 11 4Z" fill="#ffda82" stroke="#86586b" stroke-width="1.5" stroke-linejoin="round"/><path d="M9 13 12 9 16 11 15 16 11 17Z" fill="#fff0ae"/><path d="M10 8 9 10" stroke="#fff" stroke-linecap="round" stroke-width="2.4"/></svg>';
+function recordGoal() {
+  if (!snapshot.eligible) return "";
+  const { count, remaining, completed } = recordProgress(snapshot);
+  const label = completed
+    ? count + "일 적립 완료 · 보너스 " + reward.extra + "개를 받았어요."
+    : remaining
+      ? remaining + "일 더 기록하면 " + reward.extra + "개를 더 받아요."
+      : count >= 28
+        ? "이번 달 누적 보상을 모두 받았어요."
+        : "기록한 날마다 별사탕 " + reward.day + "개를 받아요.";
+  const filled = completed ? 7 : count % 7;
+  const strip = completed || remaining
+    ? '<span class="candySteps" aria-hidden="true">' + candyIcon.repeat(filled) +
+      '<span class="emptySteps">' + candyIcon.repeat(7 - filled) + "</span></span>"
+    : "";
+  return '<div class="recordGoal">' + strip + "<small>" + label + "</small></div>";
+}
+
+function wishCard() {
+  const id = [...liked]
+    .filter(i => !owned.has(i) && !souvenirs.has(i) && catalog[i]?.[1] > 0)
+    .sort((a, b) => catalog[a][1] - catalog[b][1])[0];
+  if (id == null) return "";
+  const [name, price] = catalog[id];
+  return button(
+    '<span class="wishArt">' + tile(id) + "</span><span><b>찜한 " + escapeText(name) +
+    "</b><small>" + (price > points ? "별사탕 " + (price - points) + "개 더 필요해요." : "지금 살 수 있어요.") +
+    '</small></span><span class="wishLink">상점 보기 ›</span>',
+    "viewWish(" + id + ")", "wishCard",
+  );
+}
+function viewWish(id) {
+  go(2, "찜");
+  preview(id);
+}
+
+function openToday() {
+  go(0);
+  const cell = document.querySelector(".calendar .today");
+  cell?.focus({ preventScroll: true });
+  cell?.scrollIntoView({ block: "center" });
+  if (cell) detail(+snapshot.today.slice(-2));
+}
+async function todayEntry() {
+  const key = snapshot.today.slice(0, 7);
+  if (month !== key && !(await update("read", { month: key }))) return;
+  openToday();
+}
+
+function recordCard() {
+  const d = +snapshot.today.slice(-2);
+  const current = month === snapshot.today.slice(0, 7);
+  const zero = current && snapshot.progress.zero.includes(d);
+  const recorded = zero || (current && spends(d).length > 0);
+  const heading = current
+    ? zero ? "오늘은 무지출" : recorded ? "오늘 기록 완료" : "오늘은 어땠나요?"
+    : Number(month.slice(5)) + "월 기록";
+  return panel(
+    '<div class="split"><h2>' + heading + "</h2>" +
+      button(recorded ? "오늘 내역" : "오늘 기록", "todayEntry()") + "</div>",
+    "<small>" + Number(month.slice(5)) + "월 별사탕 적립 " + snapshot.progress.paid.length +
+      "일</small>" + recordGoal() + wishCard(),
+    "recordCard",
+  );
+}
+
 function home() {
   if (draft) return editor();
   return (
@@ -295,13 +363,15 @@ function home() {
         "</div>",
       "roomHome",
     ) +
-    '<p class="hint">기록한 날마다 별사탕 10개를 받아요. 한 달 안에 7일을 기록할 때마다 21개를 더 받아요. 연속으로 쓰지 않아도 돼요.</p></div>'
+    recordCard() + "</div>"
   );
 }
 function wallet() {
   modal(
     "별사탕 " + points + "개",
-    "<p>기록한 날마다 10개, 월말 결산을 마치면 50개와 기념품을 받아요." +
+    "<p>지출을 적거나 무지출로 표시한 날마다 " + reward.day + "개를 받아요. 한 달 안에 7일을 채울 때마다 " +
+      reward.extra + "개를 더 받아요. 연속으로 쓰지 않아도 돼요.</p>" +
+      "<p>월말 결산을 마치면 " + reward.close + "개와 기념품을 받아요." +
       (link.social ? "<br>친구가 보낸 별사탕은 자동으로 더해져요." : "") +
       "</p>" +
       button("상점 구경하기", "go(2)", "wide primary") +
@@ -683,7 +753,6 @@ function calendar() {
   const saved = sum(
     rows.filter((t) => t.isSavings ?? String(t.note || "").includes("적금")),
   );
-  const next = [7, 14, 21, 28].find((n) => n > p.paid.length);
   return (
     title(
       "기록 달력",
@@ -705,20 +774,10 @@ function calendar() {
     ) +
     panel(
       "<h2>이달의 기록 <em>" + days.size + "일</em></h2>",
-      "<p>무지출 " +
-        p.zero.length +
-        "일 · 지출 " +
-        rows.length +
-        "건</p>" +
-        (eligible
-          ? "<small>별사탕 적립 " +
-            p.paid.length +
-            "일 · " +
-            (next
-              ? `${next - p.paid.length}일 더 기록하면 ${reward.extra}개를 더 받아요.`
-              : "이번 달 누적 보상을 모두 받았어요.") +
-            "</small>"
-          : ""),
+      "<p>무지출 " + p.zero.length + "일 · 지출 " + rows.length + "건" +
+        (eligible ? " · 별사탕 적립 " + p.paid.length + "일" : "") +
+        "</p>" + recordGoal(),
+      "recordSummary",
     ) +
     panel(
       "<h2>결산 선물</h2>",
@@ -783,6 +842,11 @@ function detail(d) {
       "<p>" +
         (zero ? "무지출로 표시했어요." : "아직 내역이 없어요.") +
         "</p>") +
+      (!snapshot.progress.paid.includes(d) && snapshot.progress.excluded?.includes(d)
+        ? "<p>백업에서 불러온 날짜라 별사탕은 적립되지 않아요.</p>"
+        : snapshot.start && iso(d) < snapshot.start
+          ? "<p>별사탕은 " + snapshot.start + "부터 기록한 날짜에 적립돼요.</p>"
+          : "") +
       (snapshot.progress.paid.includes(d) && !rows.length && !zero
         ? "<p>이날의 별사탕은 이미 받았어요. 다시 기록해도 한 번만 적립돼요.</p>"
         : "") +
@@ -1608,8 +1672,8 @@ let shopKind = "전체",
   shopSort = sortOrders[0],
   hideOwned = false,
   affordable = false;
-function resetShop() {
-  shopGroup = "전체";
+function resetShop(group) {
+  shopGroup = group;
   shopKind = "전체";
   shopSort = sortOrders[0];
   hideOwned = affordable = false;
@@ -2145,6 +2209,8 @@ function escapeText(t) {
 
 // Only fixed UI verbs and literal arguments are accepted. Never evaluate template strings.
 const commands = {
+  todayEntry,
+  viewWish,
   community,
   applyPlacement,
   browse,

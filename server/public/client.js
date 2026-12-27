@@ -63,7 +63,7 @@ function pendingStatus(target, label) {
   };
 }
 // Inline jobs never escalate. Only a slow, blocking screen change or restore gets a dialog.
-async function task(label, work, fail = (code) => text('result', message(code)), { inline, tab } = {}) {
+async function task(label, work, fail = (code) => text('result', message(code)), { inline } = {}) {
   if (busy) return;
   busy = true;
   const root = document.querySelector('dialog[open]') || $('stage');
@@ -74,7 +74,7 @@ async function task(label, work, fail = (code) => text('result', message(code)),
   }
   if (!inline) text('delay', '');
   const early = root === $('account') ? $('accountResult') : main.hidden ? $('state') : $('result');
-  const finish = pendingStatus(inline || early, tab || label);
+  const finish = pendingStatus(inline || early, label);
   const timers = inline ? [] : [
     setTimeout(() => {
       finish();
@@ -1007,28 +1007,33 @@ function canLeaveSpace(){
   if(ui.spaceDirty?.()&&!confirm('적용하지 않은 방 꾸미기를 취소할까요?'))return false;
   return true;
 }
+// Commit the frame and its selected button together, after preparation succeeds.
+function showSpace(space, view){
+  roomFrame?.remove();
+  roomFrame=view===frame ? null : view;
+  frame.hidden=view!==frame;
+  view.hidden=false;
+  markSpace(space);
+}
 function leaveSpace(){
   if (!canLeaveSpace()) return false;
-  if (!roomFrame) return true;
-  roomFrame.remove();roomFrame=null;
-  frame.hidden=false;
-  markSpace('book');
+  if (roomFrame) showSpace('book',frame);
   return true;
 }
 $('spaces').onclick=async event=>{
   const space=event.target.dataset.space;
   if(!space || busy || (!practice && !base?.personalRoom))return;
-  if(space==='book'){leaveSpace();return;}
-  if(blocked||dirty()||frame.inert){window.toast('기록을 먼저 저장해 주세요.');return}
+  const book=space==='book';
+  if(book && !roomFrame)return;
+  // Always allow a return to a ledger that needs a save or conflict resolution.
+  if(!book && (blocked||dirty()||frame.inert)){window.toast('기록을 먼저 저장해 주세요.');return}
   if(!canLeaveSpace())return;
-  // Keep the active tab mounted until the hidden destination has rendered.
-  const view=document.createElement('iframe');
-  const destination = space==='room' ? '내 방' : '기록 달력';
-  await task(destination+'을 열고 있어요.',async()=>{
-    const context=window.lab;
-    const demo=practice;
+  const view=book ? frame : document.createElement('iframe');
+  const context=window.lab;
+  const demo=practice;
+  const currentView=()=>view.isConnected && context===window.lab && demo===practice;
+  async function prepareSpace(){
     const rev=demo ? null : base.revision;
-    const currentView=()=>view.isConnected && context===window.lab && demo===practice;
     view.title='기록 달력과 내 방';
     view.hidden=true;
     view.src=demo ? '/practice/index.html' : '/room/index.html';
@@ -1038,7 +1043,7 @@ $('spaces').onclick=async event=>{
     });
     $('workspace').append(view);
     await loaded;
-    if(!currentView())return view.remove();
+    if(!currentView())return;
     const current=contents().exportLedger();
     const call=async (data,path='room')=>{
       if(demo || !currentView() || dirty() || blocked || base.revision!==rev)throw 409;
@@ -1088,15 +1093,19 @@ $('spaces').onclick=async event=>{
         field('exp-note').focus({preventScroll:true});
       }
     });
-    if(!currentView())return view.remove();
-    roomFrame?.remove();
-    roomFrame=view;
-    frame.hidden=true;
-    view.hidden=false;
-    markSpace(space);
+  }
+  await task(event.target.textContent.trim()+' 여는 중',async()=>{
+    // Reuse the live ledger so unfinished entries and scroll position survive.
+    if(!book) await prepareSpace();
+    await new Promise(requestAnimationFrame);
+    if(!currentView()){
+      if(!book)view.remove();
+      return;
+    }
+    showSpace(space,view);
   },code=>{
-    view.remove();
+    if(!book)view.remove();
     window.toast(code===409?'다른 기기에서 저장했어요. 새로고침해 주세요.':code===401?message(code):'화면을 열지 못했어요. 잠시 후 다시 시도해 주세요.');
-  },{tab:destination+' 여는 중'});
+  },{inline:$('state')});
 };
 await connectBook();

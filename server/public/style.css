@@ -1210,3 +1210,9 @@ input:focus-visible {
 @media(max-width:760px){
   #spaces button {font-size:13px;min-width:72px;padding:6px 10px;}
 }
+/* A hovered destination must not look active while the source is visible. */
+#workspace[inert] #spaces button[aria-pressed=false] { background: transparent; }
+/* Touch browsers can retain :hover on the tab we just left. */
+@media (hover: none), (pointer: coarse) {
+  #spaces button[aria-pressed=false]:hover { background: transparent; }
+}

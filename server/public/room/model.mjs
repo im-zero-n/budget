@@ -4505,6 +4505,25 @@ function defaultRoom() {
   };
 }
 export const stageGoals = [1, 3, 5, 9, 14, 20];
+// Paid days survive edits. A restored date or one before enrollment
+// cannot fill a bonus slot, even if the original entry is removed.
+export function recordProgress({ month, progress, eligible, start }) {
+  const count = progress.paid.length;
+  const next = 7 * (Math.floor(count / 7) + 1);
+  const last = new Date(Date.UTC(+month.slice(0, 4), +month.slice(5), 0)).getUTCDate();
+  const unavailable = new Set([...progress.paid, ...(progress.excluded || [])]);
+  let possible = count;
+  for (let day = 1; day <= last; day++) {
+    const date = month + "-" + String(day).padStart(2, "0");
+    if ((!start || date >= start) && !unavailable.has(day)) possible++;
+  }
+  return {
+    count,
+    remaining: eligible && next <= possible ? next - count : null,
+    completed: count > 0 && count % 7 === 0,
+  };
+}
+
 const reward = { day: 10, extra: 21, close: 50 };
 const earnedCandy = (n) => n * reward.day + Math.floor(n / 7) * reward.extra;
 

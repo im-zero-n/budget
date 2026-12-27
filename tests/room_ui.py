@@ -9,7 +9,7 @@ try:
         browser=pw.chromium.launch(executable_path=shutil.which('chromium'))
         errors=[]
         def page(width,signup=False):
-            p=browser.new_page(viewport={'width':width,'height':840})
+            p=browser.new_page(is_mobile=width<768,has_touch=width<768,viewport={'width':width,'height':840})
             p.set_default_timeout(7000)
             p.on('pageerror',lambda e:errors.append(str(e)))
             p.on('response',lambda r:errors.append(r.status) if r.status>=400 and not (r.status==401 and r.url==origin+'/api/book') else None)
@@ -49,37 +49,114 @@ try:
                 };
             }""")
         def transition(p,source,target,fail=False):
-            hold_room(p)
+            if target=='book':
+                # No network read on return. Hold the commit frame for a slow paint.
+                p.evaluate("""() => {
+                    document.querySelector('[data-space=book]').addEventListener('click', () => {
+                        const raf=window.requestAnimationFrame;
+                        window.requestAnimationFrame=callback=>{
+                            window.requestAnimationFrame=raf;
+                            window.finishRead=()=>requestAnimationFrame(callback);
+                        };
+                    },{once:true});
+                }""")
+            else:
+                hold_room(p)
             original=p.locator('#workspace iframe:visible').element_handle()
-            p.click(f'[data-space="{target}"]')
+            original.evaluate("""source => {
+                window.tabProbe = { flashed: false };
+                function probe() {
+                    if (!window.tabProbe || !document.querySelector('#workspace').inert) return;
+                    const visible = [...document.querySelectorAll('#workspace iframe')].filter(f=>f.getClientRects().length);
+                    if (visible.length !== 1 || visible[0] !== source || document.querySelector('#waiting').open)
+                        window.tabProbe.flashed = true;
+                    requestAnimationFrame(probe);
+                }
+                document.querySelector('#spaces').addEventListener('click',()=>requestAnimationFrame(probe),{once:true});
+            }""")
+            tab=p.locator(f'[data-space="{target}"]')
+            if p.viewport_size['width']<768: tab.tap()
+            else: tab.click()
             p.locator('#state .working').wait_for()
+            # Hold longer than the global dialog threshold. The source must stay
+            # on screen for every animation frame, even on an unsuccessful read.
+            p.wait_for_timeout(1300)
             assert not p.is_visible('#waiting')
-            p.locator('#waiting[open]').wait_for()
-            assert not p.is_visible('#state .working')
-            assert ('내 방' if target=='room' else '기록 달력') in p.inner_text('#progress')
-            p.wait_for_function("typeof window.finishRead === 'function'")
+            assert p.inner_text('#state .working')==tab.inner_text()+' 여는 중'
+            assert p.evaluate("() => typeof window.finishRead === 'function'")
             assert original.is_visible() and p.locator('#workspace iframe:visible').count()==1
             assert p.locator('#spaces [aria-pressed=true]').get_attribute('data-space')==source
-            capture(p,f'loading-{source}-{p.viewport_size["width"]}')
+            assert not p.evaluate("() => window.tabProbe.flashed")
+            p.evaluate("() => {delete window.tabProbe}")
+            if not fail: capture(p,f'loading-{source}-{target}-{p.viewport_size["width"]}')
             p.evaluate("fail => {window.finishRead(fail); delete window.finishRead}",fail)
             p.locator('#workspace:not([inert])').wait_for()
             assert not p.locator('#waiting').is_visible()
-            assert p.locator('#workspace iframe').count()==2
+            assert p.locator('#workspace iframe').count()==(1 if target=='book' else 2)
             assert p.locator('#spaces [aria-pressed=true]').get_attribute('data-space')==(source if fail else target)
             if fail:
                 assert original.is_visible() and '열지 못했어요' in p.inner_text('#notice')
             else:
                 assert not original.is_visible()
+                if target=='book':
+                    assert p.locator('iframe[src="/frame"]').is_visible()
+                    return
                 ui=p.frame_locator('iframe[src="/room/index.html"]')
                 ui.locator('.calendar' if target=='calendar' else '.roomLinks').wait_for()
         def check_transitions(p):
             transition(p,'book','calendar')
+            transition(p,'calendar','book')
+            transition(p,'book','room')
+            transition(p,'room','book')
+            transition(p,'book','calendar')
             transition(p,'calendar','room')
             transition(p,'room','calendar',fail=True)
             transition(p,'room','calendar')
-            p.click('[data-space=book]')
-            assert p.locator('iframe[src="/frame"]').is_visible()
-            assert p.locator('#workspace iframe').count()==1
+            for source in ('calendar','room'):
+                if source=='room': transition(p,'book','room')
+                # Even a transient dialog over the ledger is a regression.
+                assert p.locator('#spaces [aria-pressed=true]').get_attribute('data-space')==source
+                capture(p,f'{source}-before-book-{p.viewport_size["width"]}')
+                p.evaluate("""() => {
+                    const dialog = document.querySelector('#waiting');
+                    const book = document.querySelector('iframe[src="/frame"]');
+                    const previous = document.querySelector('#spaces [aria-pressed=true]');
+                    const source = document.querySelector('#workspace iframe:not([hidden])');
+                    const probe = window.returnProbe = {dialog:dialog.open, frames:0, badFrame:false};
+                    probe.observer = new MutationObserver(() => {probe.dialog=true});
+                    probe.observer.observe(dialog, {attributes:true, attributeFilter:['open']});
+                    document.querySelector('[data-space=book]').addEventListener('click', () => {
+                        requestAnimationFrame(function sample() {
+                            // The old view may still be visible before the commit callback.
+                            // Never show the book early, show both, or revert after switching.
+                            const active = document.querySelector('#spaces [aria-pressed=true]');
+                            const visible = [...document.querySelectorAll('#workspace iframe')].filter(f=>f.getClientRects().length);
+                            const ready = active.dataset.space==='book';
+                            if (dialog.open || visible.length!==1 || visible[0] !== (ready ? book : source) ||
+                                (!ready && (active!==previous || probe.frames>0))) probe.badFrame=true;
+                            if (++probe.frames<3) requestAnimationFrame(sample);
+                        });
+                    }, {once:true});
+                }""")
+                if p.viewport_size['width']<768:
+                    p.tap('[data-space=book]')
+                else:
+                    p.click('[data-space=book]')
+                p.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve))))")
+                capture(p,f'{source}-after-book-{p.viewport_size["width"]}')
+                p.wait_for_timeout(1300)
+                assert p.evaluate("""() => {
+                    const probe = window.returnProbe;
+                    probe.observer.disconnect();
+                    delete window.returnProbe;
+                    return probe.frames===3 && !probe.dialog && !probe.badFrame;
+                }""")
+                assert p.locator('iframe[src="/frame"]').is_visible()
+                assert p.locator('#workspace iframe').count()==1
+                assert not p.is_visible('#waiting') and not p.is_visible('#state .working')
+                assert p.locator('#spaces [aria-pressed=true]').get_attribute('data-space')=='book'
+                if p.viewport_size['width']<768:
+                    assert p.locator(f'[data-space={source}]').evaluate("el=>getComputedStyle(el).backgroundColor==='rgba(0, 0, 0, 0)'")
         def fits(p):
             assert all(f.evaluate('document.documentElement.scrollWidth<=innerWidth') for f in p.frames)
         try:
@@ -127,6 +204,27 @@ try:
             p.set_viewport_size({'width':390,'height':840})
             ui=space(p,'room')
             fits(p)
+            assert not ui.locator('.wishCard').count()
+            click(ui,'go(2)')
+            click(ui,'preview(38)')
+            click(ui,'like(38)')
+            ui.locator('.savedHeart').first.wait_for()
+            click(ui,'go(1)')
+            assert '10개 더 필요해요' in ui.locator('.wishCard').inner_text()
+            capture(p,'wish-mobile')
+            p.set_viewport_size({'width':320,'height':680})
+            fits(p)
+            p.set_viewport_size({'width':390,'height':840})
+            click(ui,'viewWish(38)')
+            click(ui,'like(38)')
+            ui.locator('.savedHeart').first.wait_for(state='hidden')
+            click(ui,'go(1)')
+            assert not ui.locator('.wishCard').count()
+            click(ui,'todayEntry()')
+            ui.locator('dialog[open]').wait_for()
+            assert not ui.locator('.today.zero').count()
+            click(ui,'dismiss()')
+            ui=space(p,'room')
             click(ui,'openGifts()')
             ui.locator('.giftRoom').wait_for()
             for i in range(13):
@@ -201,6 +299,12 @@ try:
             click(u,'preview(38)')
             click(u,'like(38)')
             u.locator('.savedHeart').first.wait_for()
+            click(u,'go(1)')
+            assert '오늘은 무지출' in u.locator('.recordCard').inner_text()
+            assert '지금 살 수 있어요' in u.locator('.wishCard').inner_text()
+            capture(pc,'wish-pc')
+            click(u,'viewWish(38)')
+            assert u.locator('.store button.chosen').count()==1
             hold_room(pc)
             click(u,'buy(38)')
             pc.locator('#state .working').wait_for()
@@ -218,6 +322,7 @@ try:
             click(u,'placeFromShop(38)')
             u.locator('.undoShop').wait_for()
             click(u,'go(1)')
+            assert not u.locator('.wishCard').count()
             click(u,'startEdit()')
             click(u,'setPane(1)')
             click(u,"choose('pet',6)")

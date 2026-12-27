@@ -1876,3 +1876,65 @@ dialog h2 {
     font-size: 12px;
   }
 }
+
+/* The seven candies represent cumulative rewarded days, not weekdays. */
+.recordCard {
+  margin: 12px 0 24px;
+}
+.recordCard h2, .recordSummary h2 {
+  margin: 0;
+}
+.recordCard .split {
+  margin-bottom: 4px;
+}
+.recordSummary p {
+  margin: 6px 0;
+}
+.recordGoal, .candySteps, .emptySteps, .wishCard {
+  display: flex;
+  align-items: center;
+}
+.recordGoal {
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  margin-top: 7px;
+}
+.candySteps, .emptySteps {
+  gap: 4px;
+}
+.emptySteps:empty {
+  display: none;
+}
+.emptySteps .candyIcon path:first-child {
+  fill: #f6f2fa;
+  stroke: #bba9ce;
+}
+.emptySteps .candyIcon path:not(:first-child) {
+  display: none;
+}
+.wishCard {
+  margin-top: 14px;
+  padding: 9px 12px;
+  width: 100%;
+  text-align: left;
+  gap: 10px;
+  background: #faf6fd;
+}
+.wishArt {
+  flex: 0 0 42px;
+}
+.wishArt svg {
+  width: 100%;
+  display: block;
+}
+.wishCard small {
+  display: block;
+}
+.wishLink {
+  flex: none;
+  margin-left: auto;
+}
+@media (max-width: 380px) {
+  .wishCard { gap: 6px; padding-inline: 7px; }
+  .wishArt { flex-basis: 32px; }
+}
