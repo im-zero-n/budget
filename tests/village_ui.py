@@ -194,7 +194,7 @@ try:
             close(a)
             btn(a,'돌아가기')
             btn(a,'오늘 기록')
-            a.locator('.today').click()
+            a.locator('dialog[open]').wait_for()
             btn(a,'무지출 표시')
             a.locator('.today.zero').wait_for()
             a.page.click('[data-space=room]')

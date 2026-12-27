@@ -12,6 +12,7 @@ import {
   layouts,
   monthGifts,
   earnedCandy,
+  recordProgress,
 } from "../server/public/room/model.mjs";
 import { validateLayout } from "../server/room.mjs";
 
@@ -315,4 +316,21 @@ test("feature defaults to off and requires no database for disabled routes", asy
     headers: { Origin: origin, "Content-Type": "application/json" },
   });
   assert.equal(response.status, 404);
+});
+
+test("monthly progress respects enrollment, restored dates and nonconsecutive credits", () => {
+  const progress = (paid, start = "2028-02-01", excluded = [], eligible = true) =>
+    recordProgress({ month: start.slice(0, 7), start, eligible, progress: { paid, excluded } });
+  assert.equal(progress([], "2028-02-23").remaining, 7);
+  assert.equal(progress([], "2027-02-23").remaining, null);
+  assert.equal(progress([], "2028-02-23", [25]).remaining, null);
+  assert.equal(progress([23], "2028-02-23", [23]).remaining, 6);
+  assert.equal(progress([], "2028-02-01", [], false).remaining, null);
+  assert.equal(progress([1, 3, 5, 7, 9, 13]).remaining, 1);
+  for (const count of [7,14,21,28]) {
+    const days = Array.from({length:count}, (_,i)=>i+1);
+    assert.deepEqual(progress(days), {count, remaining:count===28 ? null : 7, completed:true});
+  }
+  assert.equal(progress(Array.from({length:29}, (_,i)=>i+1)).remaining, null);
+  assert.equal(recordProgress({month:"2026-12",eligible:true,progress:{paid:[1,2,3]}}).remaining,4);
 });

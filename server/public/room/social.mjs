@@ -23,6 +23,7 @@ export function createSocial({
   call,
   practice,
   candyIcon,
+  openToday,
   getRoom,
   getState,
   button,
@@ -781,11 +782,7 @@ export function createSocial({
         const day = getState().today;
         if (getState().month !== day.slice(0, 7))
           await refresh(day.slice(0, 7));
-        go(0);
-        document
-          .querySelector(".calendar .today")
-          ?.scrollIntoView({ block: "center" });
-        return;
+        return openToday();
       }
       case "group":
         await load("list");

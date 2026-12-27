@@ -187,7 +187,7 @@ try:
             expect(ui.locator('.wallet')).to_have_text('363개')
             button('친구·마을')
             button('오늘 기록')
-            ui.locator('.today').click()
+            ui.locator('dialog[open]').wait_for()
             button('무지출 표시')
             ui.locator('.today.zero').wait_for()
             assert not calls,calls
