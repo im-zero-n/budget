@@ -1938,3 +1938,31 @@ dialog h2 {
   .wishCard { gap: 6px; padding-inline: 7px; }
   .wishArt { flex-basis: 32px; }
 }
+
+.line.dayExpense {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+}
+.dayExpense > span { overflow-wrap: anywhere; }
+.dayExpense > button { min-height: 32px; padding: 4px 9px; }
+@media (max-width: 480px) and (max-height: 560px) {
+  /* Keep the room visible while leaving room for the first row of goods. */
+  .fitting:has(.idle) {
+    grid-template-columns: 52% 1fr;
+    gap: 8px;
+  }
+  .fitting .trialDetails.idle small { text-wrap: balance; word-break: keep-all; }
+  .shopList { margin-top: 6px; padding: 6px; }
+}
+@media (max-width: 480px) and (max-height: 620px) {
+  .title:has(+ .fitting) { margin-block: 8px; }
+  .shopList .tabs { margin-bottom: 4px; padding-bottom: 0; }
+  .shopList .kinds { padding: 0; gap: 2px; }
+  .shopList .catalogControls { margin-block: 6px; }
+  .shopList .store button { padding-block: 5px; gap: 1px; }
+  .shopList .store button > svg { width: 50px; }
+}
+.editingExpense #box { visibility: hidden; }
+.editingExpense #box::backdrop { background: transparent; }

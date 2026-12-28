@@ -388,7 +388,7 @@ function mount(body) {
       if (practice || window.lab !== context) return;
       const payload = contents().exportLedger();
       draft = prefs ? prefs.forAccount(payload) : payload;
-      if (!blocked && $('retry').hidden) flush();
+      if (!blocked && $('retry').hidden) lastWrite = flush();
     },
   });
   frame = document.createElement('iframe');
@@ -989,14 +989,46 @@ async function connectBook() {
 $('reconnect').onclick = connectBook;
 
 // Keep the live ledger mounted. No account values or session keys in URLs or storage.
-let roomFrame;
+let roomFrame, calendarEditor, lastWrite;
+// Keep one same-URL entry for nested views. No ledger, month or user data in history.
+let layerActive = false, removingLayer = false;
+function syncRoomHistory() {
+  if (removingLayer) return;
+  const nested = !!roomFrame?.contentWindow.hasRoomLayer?.();
+  if (nested && !layerActive) {
+    history.pushState({ roomLayer: true }, "");
+    layerActive = true;
+  } else if (!nested && layerActive) {
+    layerActive = false;
+    removingLayer = true;
+    history.back();
+  }
+}
+window.addEventListener("popstate", event => {
+  const hadLayer = layerActive;
+  layerActive = !!event.state?.roomLayer;
+  if (removingLayer) removingLayer = false;
+  else if (hadLayer && !layerActive && !busy) {
+    const dialog = document.querySelector("dialog[open]");
+    if (dialog) {
+      if (!dialog.inert) dialog.requestClose?.();
+    } else if (calendarEditor && !frame.hidden) {
+      const confirm = frame.contentDocument.querySelector("dialog[open]");
+      if (confirm) confirm.requestClose?.();
+      else contents().requestCloseEdit();
+    } else if (!calendarEditor) roomFrame?.contentWindow.backInRoom?.();
+  }
+  syncRoomHistory();
+});
 function markSpace(space){
   for (const b of $('spaces').querySelectorAll('button'))
     b.setAttribute('aria-pressed', String(b.dataset.space===space));
 }
 function resetSpace(){
+  calendarEditor = null;
   roomFrame?.remove();
   roomFrame=null;
+  syncRoomHistory();
   $('spaces').hidden=true;
   markSpace('book');
 }
@@ -1014,15 +1046,16 @@ function showSpace(space, view){
   frame.hidden=view!==frame;
   view.hidden=false;
   markSpace(space);
+  syncRoomHistory();
 }
 function leaveSpace(){
   if (!canLeaveSpace()) return false;
   if (roomFrame) showSpace('book',frame);
   return true;
 }
-$('spaces').onclick=async event=>{
-  const space=event.target.dataset.space;
-  if(!space || busy || (!practice && !base?.personalRoom))return;
+$('spaces').onclick=event=>switchSpace(event.target.dataset.space);
+async function switchSpace(space, returnDate) {
+  if(!space || busy || calendarEditor || (!practice && !base?.personalRoom))return;
   const book=space==='book';
   if(book && !roomFrame)return;
   // Always allow a return to a ledger that needs a save or conflict resolution.
@@ -1058,7 +1091,55 @@ $('spaces').onclick=async event=>{
       : {call:data=>call(data), social:base.village?data=>call(data,'village'):null,
          nickname:base.nickname, ledger:base.body||current, hasBook:!!base.body};
     await view.contentWindow.openSpace({
-      ...source, space, breakdown:contents().calendarBreakdown, active:current.activeMonth,
+      ...source, space, returnDate, breakdown:contents().calendarBreakdown, active:current.activeMonth,
+      layersChanged(){if(view===roomFrame)syncRoomHistory();},
+      editExpense: contents().editFromCalendar && function(date, id){
+        if (busy || calendarEditor || view !== roomFrame || !currentView()) return;
+        if (blocked || dirty() || frame.inert || (!demo && base.revision !== rev)) {
+          window.toast('가계부에서 저장 상태를 먼저 확인해 주세요.');
+          return;
+        }
+        // Overlay the existing ledger editor without changing the selected month or the draft.
+        calendarEditor = view;
+        view.contentDocument.body.classList.add("editingExpense");
+        view.inert = true;
+        frame.classList.add('calendar-editor');
+        frame.contentDocument.documentElement.classList.add('over-calendar');
+        frame.hidden = false;
+        const previousWrite = lastWrite;
+        async function finish(saved) {
+          if (!currentView() || calendarEditor !== view) return;
+          frame.hidden = true;
+          view.contentDocument.body.classList.remove("editingExpense");
+          frame.classList.remove('calendar-editor');
+          frame.contentDocument.documentElement.classList.remove('over-calendar');
+          if (saved && !demo) {
+            $('workspace').inert = true;
+            try { await lastWrite; }
+            finally { $('workspace').inert = false; }
+          }
+          if (!currentView() || calendarEditor !== view) return;
+          calendarEditor = null;
+          view.inert = false;
+          if (!saved) {
+            view.contentDocument.activeElement?.focus({preventScroll:true});
+            return;
+          }
+          // Only rebuild from the committed revision. On conflict keep recovery controls accessible.
+          if (!demo && previousWrite === lastWrite) {
+            window.toast('수정한 내역이 저장됐는지 가계부에서 확인해 주세요.');
+            return showSpace('book',frame);
+          }
+          if (blocked || dirty() || frame.inert) return showSpace('book',frame);
+          window.toast('지출을 수정했어요.');
+          await switchSpace('calendar', date);
+          if (view === roomFrame) showSpace('book',frame);
+        }
+        if (!contents().editFromCalendar(id, date.slice(0,7), finish)) {
+          finish(false);
+          window.toast('해당 내역을 찾을 수 없어요. 가계부에서 확인해 주세요.');
+        }
+      },
       markTab(tab){if(view===roomFrame)markSpace(tab);},
       progress(label){
         if(view===roomFrame && currentView())return pendingStatus($('state'),label);
@@ -1094,7 +1175,8 @@ $('spaces').onclick=async event=>{
       }
     });
   }
-  await task(event.target.textContent.trim()+' 여는 중',async()=>{
+  const label = $('spaces').querySelector('[data-space="'+space+'"]').textContent.trim();
+  await task(label+' 여는 중',async()=>{
     // Reuse the live ledger so unfinished entries and scroll position survive.
     if(!book) await prepareSpace();
     await new Promise(requestAnimationFrame);
@@ -1107,5 +1189,5 @@ $('spaces').onclick=async event=>{
     if(!book)view.remove();
     window.toast(code===409?'다른 기기에서 저장했어요. 새로고침해 주세요.':code===401?message(code):'화면을 열지 못했어요. 잠시 후 다시 시도해 주세요.');
   },{inline:$('state')});
-};
+}
 await connectBook();

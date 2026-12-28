@@ -806,6 +806,7 @@ export function createSocial({
   return {
     view,
     run,
+    visiting: () => !!visit,
     clear() {
       visit = peer = state = photo = null;
       box.replaceChildren();

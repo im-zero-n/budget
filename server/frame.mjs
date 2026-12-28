@@ -18,6 +18,8 @@ replace(
 .feedback-toast[data-type=success]:before{content:'✓'}
 #toast-container .feedback-undo{padding:6px 12px;min-width:230px}
 @media(max-width:520px){#toast-container .feedback-toast[data-type=success]{font-size:12px;padding:3px 10px}}
+html.over-calendar,html.over-calendar body{background:transparent!important;overflow:hidden!important}
+.over-calendar body>:not(#edit-modal,#toast-container,#common-confirm){visibility:hidden!important}
 ${read('src/group-icons.css')}</style></head>`,
 );
 replace(

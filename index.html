@@ -1737,6 +1737,8 @@ video {
 @media(min-width:1024px){
   .month-navigation .month-step,.month-navigation #month-select{height:34px;min-height:34px;padding:6px 10px;font-size:13px;line-height:1.5}
 }
+.budget-start{display:flex;align-items:center;gap:10px;justify-content:space-between;line-height:1.6;word-break:keep-all}
+.budget-start button{flex:none}
 #recovery-dialog,#common-confirm,#edit-modal>div{border-radius:16px!important;padding:20px!important;font-family:inherit;color:#514B55}
 #recovery-dialog h2,#common-confirm h3,#edit-modal h3{font-size:16px;font-weight:600}
 #recovery-dialog p,#common-confirm-desc{font-size:14px}
@@ -5508,7 +5510,16 @@ function doPost(e) { return request_(e || {}); }`;
               `;
             }).join('')}</div>`;
 
-        collapsedEl.innerHTML = `${introHtml}${cardsHtml}`;
+        if (!metrics.totalBudget && rowsData.length && !alerts.length) {
+          collapsedEl.innerHTML = '<div class="budget-start"><p>항목별 예산을 정하면 하루에 쓸 수 있는 금액이 보여요.</p><button type="button" class="tool-trigger">예산 입력</button></div>';
+          collapsedEl.querySelector('button').onclick = () => {
+            $('btn-view-budget-table').click();
+            const first = tbody.querySelector('[data-budget-row-id]');
+            first?.scrollIntoView({block:'center'});
+            first?.focus({preventScroll:true});
+            first?.select();
+          };
+        } else collapsedEl.innerHTML = `${introHtml}${cardsHtml}`;
       }
 
       // Keep the live input and its neighbours mounted during keyboard/touch navigation.
@@ -6927,11 +6938,16 @@ function doPost(e) { return request_(e || {}); }`;
       }
     }
 
-    let editReturnId=null;
-    function openEditModal(txId) {
-      const m = getCurrentMonth();
-      const tx = (m.transactions || []).find((item) => item.id === txId);
-      if (!tx) return;
+    let editReturnId=null, calendarEdit=null;
+    function editMonth() {
+      return calendarEdit ? appState.months[calendarEdit.month] : getCurrentMonth();
+    }
+    function openEditModal(txId, fromCalendar = null) {
+      if (editReturnId) return false;
+      const m = fromCalendar ? appState.months[fromCalendar.month] : getCurrentMonth();
+      const tx = m?.transactions.find((item) => item.id === txId);
+      if (!tx) return false;
+      calendarEdit = fromCalendar;
       syncCategorySelects(tx.categoryId);
       $('edit-amount').setCustomValidity('');
       $('edit-savings').value=savingsMode(tx);
@@ -6954,9 +6970,10 @@ function doPost(e) { return request_(e || {}); }`;
       editReturnId=tx.id;
       $('edit-note').focus({preventScroll:true});
       modal.firstElementChild.scrollTop=0;
+      return true;
     }
 
-    function closeEditModal() {
+    function closeEditModal(saved = false) {
       $('edit-form').reset();
       $('edit-amount').setCustomValidity('');
       calcExpr='0';
@@ -6966,6 +6983,9 @@ function doPost(e) { return request_(e || {}); }`;
       modal?.classList.remove('flex');
       const id=editReturnId;
       editReturnId=null;
+      const origin = calendarEdit;
+      calendarEdit = null;
+      if (origin) return queueMicrotask(() => origin.finish(saved));
       if(id)queueMicrotask(()=>{
         const trigger=[...document.querySelectorAll('[data-edit-tx]')].find(btn=>btn.dataset.editTx===id);
         (trigger||$('exp-note')).focus({preventScroll:true});
@@ -7040,7 +7060,7 @@ function doPost(e) { return request_(e || {}); }`;
     });
 
     async function requestCloseEdit(){
-      const tx=getCurrentMonth().transactions.find(t=>t.id===$('edit-id').value);
+      const tx=editMonth().transactions.find(t=>t.id===$('edit-id').value);
       const changed=tx&&(savingsMode(tx)!==$('edit-savings').value||tx.date!==$('edit-date').value||tx.categoryId!==$('edit-category').value||tx.note!==$('edit-note').value||Number(tx.amount)!==moneyNumber($('edit-amount').value)||calcExpr!==String(Number(tx.amount)));
       if(changed&&!await askConfirmation('수정한 내용이 사라져요. 기존 지출은 그대로 남아요.',{title:'저장하지 않고 닫을까요?',action:'저장 안 하고 닫기'}))return;
       closeEditModal();
@@ -7078,7 +7098,7 @@ function doPost(e) { return request_(e || {}); }`;
         showToast('날짜, 카테고리, 내역, 금액(1원 이상)을 확인해 주세요.', 'error');
         return;
       }
-      const m = getCurrentMonth();
+      const m = editMonth();
       const idx = m.transactions.findIndex((item) => item.id === txId);
       if (idx === -1) return;
       const prev = m.transactions[idx];
@@ -7090,13 +7110,15 @@ function doPost(e) { return request_(e || {}); }`;
         m.transactions.splice(idx, 1);
         const dest = ensureMonth(targetMonth);
         dest.transactions.push(updated);
-        appState.activeMonth = targetMonth;
+        if (!calendarEdit) appState.activeMonth = targetMonth;
       } else {
         m.transactions[idx] = updated;
       }
-      closeEditModal();
+      const returnToCalendar = !!calendarEdit;
+      closeEditModal(true);
       saveState();
       recalculateAll();
+      if (returnToCalendar) return;
       showToast('지출을 수정했습니다.', 'success');
     });
 
