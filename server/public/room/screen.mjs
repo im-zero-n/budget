@@ -182,23 +182,23 @@ window.backInRoom = () => {
 };
 const syncLayers = () => link?.layersChanged?.();
 new MutationObserver(syncLayers).observe(box, { attributes: true, attributeFilter: ["open"] });
-window.openSpace = async (context) => {
+window.openSpace = async (context, initial) => {
   link = context;
   if (context.practice) {
     const { practiceSpace } = await import("./practice.mjs");
     link = { ...context, ...practiceSpace(context.trial, context.ledger) };
   }
-  const active =
-    link.hasBook && Object.hasOwn(link.ledger.months, link.active)
-      ? link.active
-      : undefined;
-  apply(
-    await link.call({
+  // Older cached entry pages still ask this frame to do the initial read.
+  if (!initial || context.practice) {
+    const active = link.hasBook && Object.hasOwn(link.ledger.months, link.active)
+      ? link.active : undefined;
+    initial = await link.call({
       action: "read",
       month: context.space === "calendar" ? context.returnDate?.slice(0, 7) || active : undefined,
       inbox: context.space === "room" && !!link.social,
-    }),
-  );
+    });
+  }
+  apply(initial);
   shownGift = monthGifts[+month.slice(5) - 1];
   go(context.space === "calendar" ? 0 : 1);
   if (context.returnDate) detail(Number(context.returnDate.slice(-2)));

@@ -75,14 +75,29 @@ try:
                 document.querySelector('#spaces').addEventListener('click',()=>requestAnimationFrame(probe),{once:true});
             }""")
             tab=p.locator(f'[data-space="{target}"]')
+            requests=[]
+            def read(r):
+                if r.url==origin+'/api/room': requests.append(r)
+            p.on('request',read)
+            p.evaluate('document.fonts.ready')
+            before=tab.bounding_box()
             if p.viewport_size['width']<768: tab.tap()
             else: tab.click()
-            p.locator('#state .working').wait_for()
+            assert tab.get_attribute('aria-busy')=='true'
+            p.locator('#spaces.loading').wait_for()
+            assert not p.is_visible('#spaceDelay')
+            assert not p.locator('#state .working').count()
+            assert p.inner_text('#spaceStatus')==tab.inner_text()+' 여는 중'
+            assert tab.bounding_box()==before,(before,tab.bounding_box())
             # Hold longer than the global dialog threshold. The source must stay
             # on screen for every animation frame, even on an unsuccessful read.
             p.wait_for_timeout(1300)
             assert not p.is_visible('#waiting')
-            assert p.inner_text('#state .working')==tab.inner_text()+' 여는 중'
+            if fail:
+                p.locator('#spaceDelay').wait_for()
+                assert tab.inner_text() in p.inner_text('#spaceDelay')
+                assert not p.is_visible('#waiting')
+                capture(p,f'slow-{source}-{target}-{p.viewport_size["width"]}')
             assert p.evaluate("() => typeof window.finishRead === 'function'")
             assert original.is_visible() and p.locator('#workspace iframe:visible').count()==1
             assert p.locator('#spaces [aria-pressed=true]').get_attribute('data-space')==source
@@ -92,6 +107,10 @@ try:
             p.evaluate("fail => {window.finishRead(fail); delete window.finishRead}",fail)
             p.locator('#workspace:not([inert])').wait_for()
             assert not p.locator('#waiting').is_visible()
+            p.remove_listener('request',read)
+            assert len(requests)==(0 if target=='book' or fail else 1)
+            assert not p.locator('#spaces.loading, #spaces [aria-busy]').count()
+            assert not p.inner_text('#spaceStatus') and not p.is_visible('#spaceDelay')
             assert p.locator('#workspace iframe').count()==(1 if target=='book' else 2)
             assert p.locator('#spaces [aria-pressed=true]').get_attribute('data-space')==(source if fail else target)
             if fail:

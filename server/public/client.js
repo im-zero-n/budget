@@ -62,8 +62,32 @@ function pendingStatus(target, label) {
     if (indicator.parentNode === target) target.replaceChildren(...previous);
   };
 }
+// The workspace is inert until commit. Keep the live announcement outside it.
+function pendingSpace(destination) {
+  const nav = $('spaces');
+  const label = destination.textContent.trim();
+  const delay = label + (destination.dataset.space === 'book' ? '를' : '을') +
+    ' 여는 데 조금 더 걸리고 있어요.';
+  destination.setAttribute('aria-busy', 'true');
+  const cue = setTimeout(() => {
+    nav.classList.add('loading');
+    text('spaceStatus', label + ' 여는 중');
+  }, 250);
+  const slow = setTimeout(() => {
+    text('spaceDelay', delay);
+    text('spaceStatus', delay);
+  }, 2000);
+  return () => {
+    clearTimeout(cue);
+    clearTimeout(slow);
+    destination.removeAttribute('aria-busy');
+    nav.classList.remove('loading');
+    text('spaceDelay', '');
+    text('spaceStatus', '');
+  };
+}
 // Inline jobs never escalate. Only a slow, blocking screen change or restore gets a dialog.
-async function task(label, work, fail = (code) => text('result', message(code)), { inline } = {}) {
+async function task(label, work, fail = (code) => text('result', message(code)), { inline, destination } = {}) {
   if (busy) return;
   busy = true;
   const root = document.querySelector('dialog[open]') || $('stage');
@@ -72,10 +96,11 @@ async function task(label, work, fail = (code) => text('result', message(code)),
     main.inert = true;
     $('workspace').inert = true;
   }
-  if (!inline) text('delay', '');
+  const blocking = !inline && !destination;
+  if (blocking) text('delay', '');
   const early = root === $('account') ? $('accountResult') : main.hidden ? $('state') : $('result');
-  const finish = pendingStatus(inline || early, label);
-  const timers = inline ? [] : [
+  const finish = destination ? pendingSpace(destination) : pendingStatus(inline || early, label);
+  const timers = !blocking ? [] : [
     setTimeout(() => {
       finish();
       text('progress', label);
@@ -1065,18 +1090,14 @@ async function switchSpace(space, returnDate) {
   const context=window.lab;
   const demo=practice;
   const currentView=()=>view.isConnected && context===window.lab && demo===practice;
+  const rev=demo ? null : base.revision;
+  function checkRevision(){
+    if(!demo && (dirty() || blocked || base?.revision!==rev))throw 409;
+  }
   async function prepareSpace(){
-    const rev=demo ? null : base.revision;
     view.title='기록 달력과 내 방';
     view.hidden=true;
     view.src=demo ? '/practice/index.html' : '/room/index.html';
-    const loaded=new Promise((resolve,reject)=>{
-      const timer=setTimeout(()=>reject(503),15000);
-      view.onload=()=>{clearTimeout(timer);resolve()};
-    });
-    $('workspace').append(view);
-    await loaded;
-    if(!currentView())return;
     const current=contents().exportLedger();
     const call=async (data,path='room')=>{
       if(demo || !currentView() || dirty() || blocked || base.revision!==rev)throw 409;
@@ -1090,6 +1111,29 @@ async function switchSpace(space, returnDate) {
       ? {practice:true, trial:context.trial, ledger:current, hasBook:true, nickname:'다솜'}
       : {call:data=>call(data), social:base.village?data=>call(data,'village'):null,
          nickname:base.nickname, ledger:base.body||current, hasBook:!!base.body};
+    // Fetch exactly one fresh snapshot alongside the hidden frame, never on hover.
+    // The guest frame builds its own data locally and never receives an account read.
+    const active=source.hasBook && Object.hasOwn(source.ledger.months,current.activeMonth)
+      ? current.activeMonth : undefined;
+    const read={
+      action:'read',
+      month:space==='calendar' ? returnDate?.slice(0,7) || active : undefined,
+      inbox:space==='room' && !!source.social,
+    };
+    let timer, initial;
+    const loaded=new Promise((resolve,reject)=>{
+      timer=setTimeout(()=>reject(503),15000);
+      view.onload=()=>typeof view.contentWindow.openSpace==='function' ? resolve() : reject(503);
+    });
+    try {
+      $('workspace').append(view);
+      [,initial]=await Promise.all([loaded, demo ? null : call(read)]);
+    } finally {
+      clearTimeout(timer);
+      view.onload=null;
+    }
+    if(!currentView())return;
+    checkRevision();
     await view.contentWindow.openSpace({
       ...source, space, returnDate, breakdown:contents().calendarBreakdown, active:current.activeMonth,
       layersChanged(){if(view===roomFrame)syncRoomHistory();},
@@ -1173,10 +1217,10 @@ async function switchSpace(space, returnDate) {
         field('expense-form').scrollIntoView({block:'center'});
         field('exp-note').focus({preventScroll:true});
       }
-    });
+    },initial);
   }
-  const label = $('spaces').querySelector('[data-space="'+space+'"]').textContent.trim();
-  await task(label+' 여는 중',async()=>{
+  const destination = $('spaces').querySelector('[data-space="'+space+'"]');
+  await task(destination.textContent.trim()+' 여는 중',async()=>{
     // Reuse the live ledger so unfinished entries and scroll position survive.
     if(!book) await prepareSpace();
     await new Promise(requestAnimationFrame);
@@ -1184,10 +1228,11 @@ async function switchSpace(space, returnDate) {
       if(!book)view.remove();
       return;
     }
+    if(!book)checkRevision();
     showSpace(space,view);
   },code=>{
     if(!book)view.remove();
-    window.toast(code===409?'다른 기기에서 저장했어요. 새로고침해 주세요.':code===401?message(code):'화면을 열지 못했어요. 잠시 후 다시 시도해 주세요.');
-  },{inline:$('state')});
+    window.toast(code===409?'다른 기기에서 저장했어요. 새로고침해 주세요.':code===401?message(code):'화면을 열지 못했어요. 탭을 다시 눌러 주세요.');
+  },{destination});
 }
 await connectBook();

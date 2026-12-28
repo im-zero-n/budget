@@ -167,11 +167,13 @@
           <button data-space="calendar" aria-pressed="false">기록 달력</button>
           <button data-space="room" aria-pressed="false">내 방</button>
         </nav>
+        <div id="spaceDelay" aria-hidden="true"></div>
         <div id="reminder" hidden>
           한 달이 지났어요. 지금 백업해 둘까요?<button id="backupNow">백업 받기</button
           ><button id="dismiss">나중에</button>
         </div>
       </section>
+      <div id="spaceStatus" role="status" aria-atomic="true"></div>
       <div id="notice" role="status"></div>
       <dialog id="shareHome" aria-labelledby="shareTitle" aria-describedby="sharePrivacy">
         <div class="row">
