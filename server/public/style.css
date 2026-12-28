@@ -1216,3 +1216,20 @@ input:focus-visible {
 @media (hover: none), (pointer: coarse) {
   #spaces button[aria-pressed=false]:hover { background: transparent; }
 }
+
+/* The ledger editor sits above the current date without exposing the ledger underneath. */
+#workspace { position: relative; }
+iframe.calendar-editor { position: absolute; inset: 0; height: 100%; z-index: 4; background: transparent; }
+@container (max-width: 374px) {
+  header:has(#profile:not([hidden])) {
+    padding-block: 4px;
+    gap: 3px 6px;
+  }
+  header:has(#profile:not([hidden])) #state {
+    flex: 0 0 100%;
+    margin: 0;
+    text-align: center;
+    min-height: 20px;
+    line-height: 20px;
+  }
+}

@@ -1,4 +1,5 @@
     window.exportLedger=buildBackupPayload;
+    window.editFromCalendar=(id, month, finish)=>openEditModal(id, {month, finish});
     window.normalizeBackup=p=>{
       if(p.backupVersion!==undefined&&p.backupVersion!==1)throw Error('지원하지 않는 버전');
       validateImportPayload(p);

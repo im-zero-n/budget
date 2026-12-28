@@ -167,7 +167,20 @@ async function community(action = "list", index) {
   }
 }
 window.spaceBusy = () => sending;
-window.spaceDirty = () => !!draft;
+window.spaceDirty = () => !!draft && JSON.stringify(draft) !== JSON.stringify(me);
+// Only nested screens and dialogs consume browser Back. Filter changes never do.
+window.hasRoomLayer = () => box.open || !!draft || tab > 1;
+window.backInRoom = () => {
+  if (sending) return;
+  if (box.open) return box.close();
+  if (draft) {
+    if (!window.spaceDirty() || confirm("적용하지 않은 방 꾸미기를 취소할까요?")) editDone(false);
+  } else if (tab === 3) {
+    community(social.visiting() ? "list" : "home");
+  } else if (tab > 1) go(tab === 4 ? giftOrigin : 1);
+};
+const syncLayers = () => link?.layersChanged?.();
+new MutationObserver(syncLayers).observe(box, { attributes: true, attributeFilter: ["open"] });
 window.openSpace = async (context) => {
   link = context;
   if (context.practice) {
@@ -181,12 +194,13 @@ window.openSpace = async (context) => {
   apply(
     await link.call({
       action: "read",
-      month: context.space === "calendar" ? active : undefined,
+      month: context.space === "calendar" ? context.returnDate?.slice(0, 7) || active : undefined,
       inbox: context.space === "room" && !!link.social,
     }),
   );
   shownGift = monthGifts[+month.slice(5) - 1];
   go(context.space === "calendar" ? 0 : 1);
+  if (context.returnDate) detail(Number(context.returnDate.slice(-2)));
 };
 async function update(action, data = {}) {
   if (sending) return false;
@@ -251,6 +265,7 @@ function render() {
     3: () => social.view(),
     4: giftAlbum,
   }[tab]();
+  syncLayers();
   const selectedTheme = document.querySelector(".themes [aria-pressed=true]");
   if (selectedTheme)
     selectedTheme.parentNode.scrollLeft = selectedTheme.offsetLeft - 12;
@@ -263,7 +278,7 @@ function recordGoal() {
   const label = completed
     ? count + "일 적립 완료 · 보너스 " + reward.extra + "개를 받았어요."
     : remaining
-      ? remaining + "일 더 기록하면 " + reward.extra + "개를 더 받아요."
+      ? "다음 보너스까지 " + remaining + "일 · " + (count % 7) + "/7일 · 별사탕 " + reward.extra + "개"
       : count >= 28
         ? "이번 달 누적 보상을 모두 받았어요."
         : "기록한 날마다 별사탕 " + reward.day + "개를 받아요.";
@@ -823,8 +838,8 @@ function detail(d) {
     zero = snapshot.progress.zero.includes(d);
   const list = rows
     .map(
-      (t) =>
-        '<div class="line split"><span>' +
+      (t, index) =>
+        '<div class="line dayExpense"><span>' +
         escapeText(
           t.note ||
             link.ledger.categories.find((c) => c.id === t.categoryId)?.label ||
@@ -832,7 +847,9 @@ function detail(d) {
         ) +
         "</span><b>" +
         won(t.amount) +
-        "</b></div>",
+        "</b>" +
+        (link.editExpense ? button("수정", "editExpense(" + d + "," + index + ")", "mini") : "") +
+        "</div>",
     )
     .join("");
   const hasMonth = Object.hasOwn(link.ledger.months, month);
@@ -855,12 +872,16 @@ function detail(d) {
         ? ""
         : button(zero ? "무지출 해제" : "무지출 표시", "markZero(" + d + ")")) +
       button(
-        !hasMonth ? "새 월 만들기" : month === link.active ? "지출 입력" : +month.slice(5) + "월 지출 입력",
+        !hasMonth ? "새 월 만들기" : (month === link.active ? "" : +month.slice(5) + "월 ") + (rows.length ? "지출 추가" : "지출 입력"),
         "showLedger(" + d + ")",
         "primary",
       ) +
       "</div>",
   );
+}
+function editExpense(day, index) {
+  const row = spends(day)[index];
+  if (row && box.open) link.editExpense(iso(day), row.id);
 }
 function showLedger(d, confirmed = false) {
   const date = iso(d);
@@ -1951,7 +1972,7 @@ function fitting() {
   if (id === null)
     return (
       shopScene(me) +
-      '<div class="trialDetails idle"><b>내 방에 미리 놓아 볼까요?</b><small>아이템을 누르면 여기에 보여요.</small></div>'
+      '<div class="trialDetails idle"><small>아이템을 눌러 내 방에서 미리 보세요.</small></div>'
     );
   const [n, c] = catalog[id],
     has = owned.has(id),
@@ -1962,7 +1983,7 @@ function fitting() {
   const justPlaced = using && lastPlacement?.id === id;
   const action = using
     ? justPlaced
-      ? button("되돌리기", "undoShop()", "undoShop")
+      ? button(wear ? "착용 취소" : "배치 취소", "undoShop()", "undoShop")
       : button("사용 중", "", "mini", true)
     : has
       ? button(
@@ -2022,7 +2043,7 @@ function fitting() {
     "</small>" +
     '<div class="trialActions">' +
     button(
-      featured ? "테마 보기" : shopGroup === "찜" ? "함께 보기" : "원래대로",
+      featured ? "테마 보기" : shopGroup === "찜" ? "함께 보기" : "미리보기 닫기",
       "preview(null)",
       "mini plain",
     ) +
@@ -2053,9 +2074,10 @@ async function like(id) {
   redrawShop();
 }
 
-let shownGift = monthGifts[11];
+let shownGift = monthGifts[11], giftOrigin = 1;
 function openGifts(id = shownGift) {
   if (!souvenirs.has(id)) return;
+  giftOrigin = tab === 0 ? 0 : 1;
   shownGift = id;
   go(4);
 }
@@ -2244,6 +2266,7 @@ const commands = {
   wallet,
   changeMonth,
   detail,
+  editExpense,
   finishMonth,
   markZero,
   showLedger,
