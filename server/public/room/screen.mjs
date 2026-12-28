@@ -267,9 +267,6 @@ function render() {
     4: giftAlbum,
   }[tab]();
   syncLayers();
-  const selectedTheme = document.querySelector(".themes:not(.expanded) [aria-pressed=true]");
-  if (selectedTheme)
-    selectedTheme.parentNode.scrollLeft = selectedTheme.offsetLeft - 12;
 }
 const candyIcon =
   '<svg class="candyIcon" aria-hidden="true" viewBox="0 0 26 26"><path d="M11 4Q13 0 15 4L17 7 21 7Q25 7 23 11L20.5 14 22 18Q23 22 19 21L15 20 12 23Q9 26 8.5 21L8 18 4 16Q0 14 4 11L7 9 7 5Q7 2 11 4Z" fill="#ffda82" stroke="#86586b" stroke-width="1.5" stroke-linejoin="round"/><path d="M9 13 12 9 16 11 15 16 11 17Z" fill="#fff0ae"/><path d="M10 8 9 10" stroke="#fff" stroke-linecap="round" stroke-width="2.4"/></svg>';
@@ -415,7 +412,6 @@ function redrawShop(onlyPreview = false) {
   const fittingBox = $("fitting");
   const top = fittingBox.getBoundingClientRect().bottom;
   const y = window.scrollY;
-  const previous = document.querySelector(".themes")?.scrollLeft;
   const cards = [...document.querySelectorAll("[data-sample]")];
   const anchors = y
     ? cards
@@ -424,8 +420,6 @@ function redrawShop(onlyPreview = false) {
     : [];
   if (onlyPreview) fittingBox.innerHTML = fitting();
   else render();
-  if (previous != null && document.querySelector(".themes"))
-    document.querySelector(".themes").scrollLeft = previous;
   if (y) {
     for (const [id, t] of anchors) {
       const el = document.querySelector('[data-sample="' + id + '"]');
@@ -1625,20 +1619,29 @@ let trying = null;
 const collections = newDisplays();
 let collectionIndex = collections.findIndex((c) => c.route === "#starry");
 let alternateLook = false;
-let themesExpanded = false;
 function switchLook() {
   alternateLook = !alternateLook;
   $("fitting").innerHTML = collectionPreview();
   $("outfitSwitch").focus({ preventScroll: true });
 }
 function selectCollection(index) {
-  themesExpanded = false;
+  const listTop = window.scrollY
+    ? document.querySelector(".themePicker").getBoundingClientRect().top
+    : null;
   alternateLook = false;
   collectionIndex = index;
   shopKind = "전체";
   trying = purchased = null;
   render();
-  window.scrollTo(0, 0);
+  // Keep the same row under the pointer even if the new theme has fewer products.
+  const list = document.querySelector(".themePicker");
+  if (listTop !== null) {
+    const panel = list.closest(".shopList");
+    const offset = list.getBoundingClientRect().top - panel.getBoundingClientRect().top;
+    panel.style.minHeight = innerHeight - listTop + offset + "px";
+    window.scrollBy(0, list.getBoundingClientRect().top - listTop);
+  }
+  list.querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
 }
 function collectionPreview() {
   const display = collections[collectionIndex];
@@ -1663,18 +1666,41 @@ function collectionPreview() {
     "</div>"
   );
 }
+let compactAnchor = collectionIndex;
 function toggleThemes() {
-  themesExpanded = !themesExpanded;
+  compactAnchor = compactAnchor === null ? collectionIndex : null;
   render();
-  $("themeToggle").focus({ preventScroll: true });
+  const toggle = $("themeToggle");
+  toggle.focus({ preventScroll: true });
+  if (compactAnchor !== null) window.scrollTo(0, 0);
+  else {
+    const selected = $("themeList").querySelector('[aria-pressed="true"]');
+    if (selected.getBoundingClientRect().bottom > innerHeight)
+      selected.scrollIntoView({ block: "center" });
+  }
 }
 function themePicker() {
+  // The last mobile cell toggles the grid. Keep the selected theme's group in view.
+  const themesCompact = compactAnchor !== null;
+  function inGroup(i, size) {
+    if (!themesCompact) return false;
+    // Keep nearby buttons in place. Clamp the group at either end of the list.
+    const centered = compactAnchor - Math.floor(size / 2);
+    const first = Math.max(0, collectionIndex - size + 1);
+    const last = Math.min(collectionIndex, Math.max(0, collections.length - size));
+    const start = Math.max(first, Math.min(centered, last));
+    return i >= start && i < start + size;
+  }
   const switches = collections
     .map((v, i) =>
       button(
         tile(v.ids[0]) + v.title,
         "selectCollection(" + i + ")",
-        i === collectionIndex ? "primary" : "plain",
+        [
+          i === collectionIndex ? "primary" : "plain",
+          inGroup(i, 5) ? "near" : "",
+          inGroup(i, 3) ? "nearSmall" : "",
+        ].join(" "),
       ).replace(
         "<button ",
         '<button aria-pressed="' + (i === collectionIndex) + '" ',
@@ -1682,14 +1708,12 @@ function themePicker() {
     )
     .join("");
   return (
-    '<div class="themeHeadingRow"><b>테마 ' + collections.length + '개</b>' +
-    '<button id="themeToggle" class="mini" data-do="toggleThemes()" aria-controls="themeList" aria-expanded="' +
-    themesExpanded + '">' + (themesExpanded ? "접기" : "전체 펼치기") +
-    '</button></div><div id="themeList" class="themes' +
-    (themesExpanded ? ' expanded' : '') +
-    '" role="group" aria-label="테마 선택">' +
+    '<div class="themePicker' + (themesCompact ? ' compact' : '') + '">' +
+    '<div id="themeList" class="themes" role="group" aria-label="테마 선택">' +
     switches +
-    "</div>"
+    '</div><button id="themeToggle" data-do="toggleThemes()" aria-controls="themeList" aria-expanded="' +
+    !themesCompact + '">' + (themesCompact ? "전체 보기" : "목록 접기") +
+    "</button></div>"
   );
 }
 const themeOrder = new Map();
@@ -1705,14 +1729,13 @@ let shopKind = "전체",
   hideOwned = false,
   affordable = false;
 function resetShop(group) {
-  themesExpanded = false;
+  compactAnchor = collectionIndex;
   shopGroup = group;
   shopKind = "전체";
   shopSort = sortOrders[0];
   hideOwned = affordable = false;
 }
 function browse(i) {
-  themesExpanded = false;
   shopGroup = filters[i];
   shopKind = "전체";
   trying = purchased = null;
