@@ -72,7 +72,13 @@ try:
                         window.tabProbe.flashed = true;
                     requestAnimationFrame(probe);
                 }
-                document.querySelector('#spaces').addEventListener('click',()=>requestAnimationFrame(probe),{once:true});
+                const nav=document.querySelector('#spaces');
+                nav.addEventListener('click',()=>{
+                    const line=getComputedStyle(nav,'::after');
+                    window.tabProbe.instant=line.content!=='none' && parseFloat(line.height)>0 &&
+                        line.opacity==='1' && !nav.classList.contains('loading');
+                    requestAnimationFrame(probe);
+                },{once:true});
             }""")
             tab=p.locator(f'[data-space="{target}"]')
             requests=[]
@@ -83,6 +89,7 @@ try:
             before=tab.bounding_box()
             if p.viewport_size['width']<768: tab.tap()
             else: tab.click()
+            assert p.evaluate('window.tabProbe.instant')
             assert tab.get_attribute('aria-busy')=='true'
             p.locator('#spaces.loading').wait_for()
             assert not p.is_visible('#spaceDelay')
@@ -114,6 +121,7 @@ try:
             assert p.locator('#workspace iframe').count()==(1 if target=='book' else 2)
             assert p.locator('#spaces [aria-pressed=true]').get_attribute('data-space')==(source if fail else target)
             if fail:
+                assert p.evaluate("getComputedStyle(document.querySelector('#spaces'),'::after').content==='none'")
                 assert original.is_visible() and '열지 못했어요' in p.inner_text('#notice')
             else:
                 assert not original.is_visible()
@@ -153,6 +161,11 @@ try:
                             const ready = active.dataset.space==='book';
                             if (dialog.open || visible.length!==1 || visible[0] !== (ready ? book : source) ||
                                 (!ready && (active!==previous || probe.frames>0))) probe.badFrame=true;
+                            if (ready) {
+                                const line=getComputedStyle(document.querySelector('#spaces'),'::after');
+                                if (line.content!=='none' && parseFloat(line.height)>0 && Number(line.opacity)>0)
+                                    probe.sawLine=true;
+                            }
                             if (++probe.frames<3) requestAnimationFrame(sample);
                         });
                     }, {once:true});
@@ -168,7 +181,8 @@ try:
                     const probe = window.returnProbe;
                     probe.observer.disconnect();
                     delete window.returnProbe;
-                    return probe.frames===3 && !probe.dialog && !probe.badFrame;
+                    return probe.frames===3 && probe.sawLine && !probe.dialog && !probe.badFrame &&
+                        getComputedStyle(document.querySelector('#spaces'),'::after').content==='none';
                 }""")
                 assert p.locator('iframe[src="/frame"]').is_visible()
                 assert p.locator('#workspace iframe').count()==1

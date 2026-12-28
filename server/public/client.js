@@ -62,12 +62,15 @@ function pendingStatus(target, label) {
     if (indicator.parentNode === target) target.replaceChildren(...previous);
   };
 }
+let spaceFadeTimer;
 // The workspace is inert until commit. Keep the live announcement outside it.
 function pendingSpace(destination) {
   const nav = $('spaces');
   const label = destination.textContent.trim();
   const delay = label + (destination.dataset.space === 'book' ? '를' : '을') +
     ' 여는 데 조금 더 걸리고 있어요.';
+  clearTimeout(spaceFadeTimer);
+  nav.classList.remove('settled');
   destination.setAttribute('aria-busy', 'true');
   const cue = setTimeout(() => {
     nav.classList.add('loading');
@@ -82,6 +85,11 @@ function pendingSpace(destination) {
     clearTimeout(slow);
     destination.removeAttribute('aria-busy');
     nav.classList.remove('loading');
+    // Even a one-frame return to the ledger gets feedback. Never delay interaction.
+    if (destination.getAttribute('aria-pressed') === 'true') {
+      nav.classList.add('settled');
+      spaceFadeTimer = setTimeout(() => nav.classList.remove('settled'), 450);
+    }
     text('spaceDelay', '');
     text('spaceStatus', '');
   };
