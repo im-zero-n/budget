@@ -243,7 +243,7 @@ try:
             click(ui,'like(38)')
             ui.locator('.savedHeart').first.wait_for()
             click(ui,'go(1)')
-            assert '10개 더 필요해요' in ui.locator('.wishCard').inner_text()
+            assert '10개 더 모으면 돼요.' in ui.locator('.wishCard').inner_text()
             capture(p,'wish-mobile')
             p.set_viewport_size({'width':320,'height':680})
             fits(p)
@@ -381,7 +381,7 @@ try:
             u.locator('.savedHeart').first.wait_for()
             click(u,'go(1)')
             assert '오늘은 무지출' in u.locator('.recordCard').inner_text()
-            assert '지금 살 수 있어요' in u.locator('.wishCard').inner_text()
+            assert '이제 살 수 있어요!' in u.locator('.wishCard').inner_text()
             capture(pc,'wish-pc')
             click(u,'viewWish(38)')
             assert u.locator('.store button.chosen').count()==1

@@ -321,12 +321,12 @@ function commitIcon(cat, previous) {
 $('category-inline-input').addEventListener('input', () => updateInlineIcon());
 
 // Recap bars use the budget table's status, not the column chart's group colors.
-window.calendarBreakdown = (month) => {
+window.calendarBreakdown = (month, includeUnused = false) => {
   const metrics = computeMetrics(month);
   const byId = new Map(appState.categories.map(c => [c.id,c]));
   return getBudgetDisplayItems().map(item => {
     const spent = metrics.spentByRowId[item.rowId];
-    if (!spent) return null;
+    if (!spent && !includeUnused) return null;
     const target = metrics.budgetByRowId[item.rowId];
     const parts = item.memberCatIds.filter(id=>metrics.spentById[id]>0).map(id=>({
       name:extractGroupAndItem(byId.get(id).label).item,

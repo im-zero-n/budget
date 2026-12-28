@@ -2015,3 +2015,13 @@ dialog h2 {
   .themePicker { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .themePicker.compact .themes button:not(.nearSmall) { display: none; }
 }
+.calendar button.gapDay .daily{opacity:.52}
+.gapNotice{display:flex;align-items:center;justify-content:space-between;gap:6px;border-top:1px solid #efe7ee;margin-top:12px;padding-top:10px;font-size:.9em;color:#695676}
+.gapNotice button{flex:none}
+.missGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:12px 0}
+.missGrid button{padding:6px 2px}
+.recap{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px;padding:12px 14px;background:#faf6fe;border-radius:12px;margin:12px 0;font-size:.94em;color:#655274}
+.recap b{display:flex;align-items:center;justify-content:flex-end;gap:5px}
+.recap b:last-child{color:#774d91}
+.wishCard .wishLink{white-space:nowrap}
+.sum b.over{color:#b91c1c}

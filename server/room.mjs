@@ -150,6 +150,7 @@ export async function savedDays(db, t, write, revision, clock, participate) {
     await profile(tx, t, p);
     if (participate && p.points > points)
       await participate(tx, t, today, revision);
+    return p.points - points;
   });
 }
 

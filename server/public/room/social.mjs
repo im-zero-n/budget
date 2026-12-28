@@ -168,7 +168,7 @@ export function createSocial({
           : "지출을 기록하거나 무지출을 표시해 보세요.") +
         "</small></div>" +
         actions(
-          control("오늘 기록", "today", null, primary),
+          control(t.today ? "오늘 내역" : "오늘 기록", "today", null, t.today ? "" : primary),
           control("단체 사진", "group"),
           control("참여 방법", "how"),
         );

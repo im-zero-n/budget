@@ -90,7 +90,7 @@ replace(
 replace(
   '        remEl.textContent = formatKRW(metrics.remainingBudget);',
   null,
-  "        remEl.textContent = metrics.totalBudget?formatKRW(metrics.remainingBudget):'—';",
+  "        remEl.textContent = metrics.totalBudget?formatKRW(Math.abs(metrics.remainingBudget)):'—';",
 );
 replace(
   "        remEl.className = `text-lg sm:text-xl font-bold tabular-nums mt-1 ${metrics.remainingBudget < 0 ? 'text-[#b91c1c]' : 'text-[#2563eb]'}`;",
@@ -100,7 +100,8 @@ replace(
 replace(
   '        dailyEl.textContent = metrics.dailyAvg === null ? "—" : formatKRW(metrics.dailyAvg);',
   null,
-  '        dailyEl.textContent = !metrics.totalBudget || metrics.dailyAvg === null ? "—" : formatKRW(metrics.dailyAvg);',
+  `        dailyEl.textContent = overLimit ? formatKRW(0) : !metrics.totalBudget || metrics.dailyAvg === null ? "—" : formatKRW(metrics.dailyAvg);
+        dailyEl.nextElementSibling.textContent = overLimit ? '예산을 다 썼어요.' : '잔여 예산 ÷ 남은 일수';`,
 );
 replace(
   "        dailyEl.className = `text-lg sm:text-xl font-bold tabular-nums mt-1 ${metrics.dailyAvg < 0 ? 'text-[#b91c1c]' : 'text-slate-900'}`;",
@@ -112,7 +113,28 @@ replace(
   null,
   "      parent.toast('지출을 수정했어요.');",
 );
-replace("showToast('지출을 추가했습니다.', 'success');", null, "parent.toast('지출을 추가했어요.');");
+replace("showToast('지출을 추가했습니다.', 'success');", null,
+  "if(lab.added)lab.added();else parent.toast('지출을 추가했어요.');");
+replace('>잔여 예산<span class="metric-info"', null, '><span id="budgetDesc">잔여 예산</span><span class="metric-info"');
+replace("      const daysInput = $('input-days-remaining');", null,
+  `      const overLimit = metrics.totalBudget>0 && metrics.remainingBudget<0;
+      setText('budgetDesc',overLimit?'예산 초과':'잔여 예산');
+      remEl.nextElementSibling.textContent=overLimit?'총 지출 − 총 예산':'총 예산 − 총 지출';
+      $('kpi-remain-rate').style.color=overLimit?'#b91c1c':'';
+      if(overLimit)setText('kpi-remain-rate',Math.abs(remRate).toFixed(1)+'% 초과');
+      const daysInput = $('input-days-remaining');`);
+for(const signature of ['getCurrentMonthKey(', 'getTodayDateString(', 'computeRemainingDaysForMonth(monthKey, ']){
+  replace('function '+signature+'refDate = new Date()',null,
+    'function '+signature+'refDate = parent.lab.demoDate || new Date()');
+}
+replace(
+  "      const avg=computeMetrics(m).dailyAvg;\n      setText('kpi-daily-avg',avg===null?'—':formatKRW(avg));",
+  null,
+  `      const {totalBudget, remainingBudget, dailyAvg}=computeMetrics(m);
+      setText('kpi-daily-avg',!totalBudget?'—':remainingBudget<0?formatKRW(0):dailyAvg===null?'—':formatKRW(dailyAvg));`,
+);
+replace('    function refreshDay(){',null,
+  '    function refreshDay(){\n      if(lab.demoDate)return;');
 // Normalize only the bundled template, before CSP hashing and before loading any user data.
 replace(
   '<dialog class="ledger-tool" id="organizer"',
@@ -185,6 +207,8 @@ replace(
   '${budgetSticker(a.item)}${escapeHtml(a.item.label)}</span>',
 );
 const copy = {
+  '총 예산에서 총 지출을 뺀 금액이에요. 마이너스면 예산을 초과한 거예요.': '예산이 남으면 남은 금액을, 초과하면 더 쓴 금액을 보여 줘요.',
+  '남은 예산을 남은 일수로 나눈 금액이에요. 남은 날이 없으면 표시하지 않아요.': '남은 예산을 남은 일수로 나눈 금액이에요. 예산을 넘기면 0원으로 표시해요.',
   'CSV 합계가 너무 큽니다': 'CSV 합계가 너무 커요. 금액을 확인해 주세요',
   '빈 시트입니다': '빈 시트예요',
   '"${catObj.label}"(으)로 변경되었습니다': '카테고리 이름을 바꿨어요',

@@ -1,5 +1,5 @@
 """Offline sample from all three entry points, including a signed-in account."""
-import os, shutil, subprocess
+import calendar, os, shutil, subprocess
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
@@ -47,7 +47,17 @@ try:
             p.locator('#guest').wait_for()
             calls.clear()
             demo('guest')
+            month=book.locator('#month-select').input_value()
+            last=calendar.monthrange(*map(int,month.split('-')))[1]
+            assert book.locator('#exp-date').input_value()==f'{month}-{last}'
             tab('calendar')
+            ui.locator('.gapNotice button').click()
+            missing=ui.locator('.missGrid button')
+            assert missing.count()==last-11
+            day=int(missing.first.inner_text()[:-1])
+            missing.first.click()
+            expect(ui.locator('#caption')).to_contain_text(f'{month}-{day:02d}')
+            close()
             expect(ui.locator('.zero .sprout')).to_have_count(2)
             expect(ui.locator('.report')).to_contain_text('다음 보너스까지 4일 · 3/7일 · 별사탕 21개')
             shots('calendar')
@@ -77,7 +87,10 @@ try:
             ui.locator('.today').click()
             button('무지출 표시')
             ui.locator('.today.zero').wait_for()
+            expect(p.locator('#notice')).to_have_attribute('aria-label','무지출을 기록했어요. 별사탕 10개를 받았어요.')
             button('결산 마치기')
+            expect(ui.locator('.recap')).to_contain_text('181개')
+            expect(ui.locator('.recap')).to_contain_text('11일')
             expect(ui.locator('section [role=status]')).to_contain_text('별사탕 50개를 받았어요')
             expect(ui.locator('#toast')).to_be_empty()
             shots('closed')

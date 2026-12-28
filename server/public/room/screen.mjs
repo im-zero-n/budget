@@ -1,4 +1,5 @@
 import {
+  earnedCandy,
   art,
   at,
   backdrop,
@@ -216,7 +217,9 @@ async function update(action, data = {}) {
     apply(
       await link.call({ month, action, version: snapshot.version, ...data }),
     );
-    if (action !== "close" && points > old) say("별사탕을 " + (points - old) + "개 받았어요.");
+    if (action === "zero" && data.active && link.recordNotice)
+      link.recordNotice(points - old);
+    else if (action !== "close" && points > old) say("별사탕을 " + (points - old) + "개 받았어요.");
     else $("toast").textContent = "";
     return true;
   } catch (code) {
@@ -296,7 +299,7 @@ function wishCard() {
   const [name, price] = catalog[id];
   return button(
     '<span class="wishArt">' + tile(id) + "</span><span><b>찜한 " + escapeText(name) +
-    "</b><small>" + (price > points ? "별사탕 " + (price - points) + "개 더 필요해요." : "지금 살 수 있어요.") +
+    "</b><small>" + (price > points ? "별사탕 " + (price - points) + "개 더 모으면 돼요." : "이제 살 수 있어요!") +
     '</small></span><span class="wishLink">상점 보기 ›</span>',
     "viewWish(" + id + ")", "wishCard",
   );
@@ -640,6 +643,40 @@ function compact(n) {
     ? +(n / 1e8).toFixed(1) + "억"
     : +(n / 1e4).toFixed(n >= 1e6 ? 0 : 1) + "만";
 }
+
+function missing() {
+  return Array.from({ length: dayCount() }, (_, i) => i + 1).filter(
+    d => iso(d) < snapshot.today && !spends(d).length && !snapshot.progress.zero.includes(d),
+  );
+}
+function gapNotice() {
+  const n = missing().length;
+  if (!n) return "";
+  return '<div class="gapNotice"><span>아직 기록이 없는 날이 ' + n + "일 있어요.</span>" +
+    button("확인하기", "gaps()", "mini") + "</div>";
+}
+function gaps() {
+  const dates = missing().map(d => button(d + "일", "detail(" + d + ")"));
+  modal(
+    Number(month.slice(5)) + "월의 빈 날짜",
+    '<p>날짜를 골라 지출을 적거나 무지출로 표시해 보세요.</p><div class="missGrid">' +
+      dates.join("") + "</div>",
+  );
+}
+function recap(days, p) {
+  const rows = link.breakdown(bookMonth(), true).filter(c => c.target > 0);
+  const ok = rows.filter(c => c.spent <= c.target).length;
+  const earned = earnedCandy(p.paid.length) + reward.close;
+  const summary = [
+    ["기록한 날", days.size + "일"],
+    ["무지출", p.zero.length + "일"],
+    ["예산 이내 항목", rows.length ? ok + " / " + rows.length + "개" : "미설정"],
+    ["기록·결산 보상", candyIcon + earned + "개"],
+  ];
+  return '<div class="recap">' +
+    summary.map(([k, v]) => "<span>" + k + "</span><b>" + v + "</b>").join("") + "</div>";
+}
+
 function calendar() {
   const { today, progress: p, eligible } = snapshot,
     last = dayCount();
@@ -724,7 +761,7 @@ function calendar() {
       const d = i + 1,
         amount = sum(spends(d)),
         zero = p.zero.includes(d);
-      const state = amount ? "checked" : zero ? "zero" : "";
+      const state = amount ? "checked" : zero ? "zero" : iso(d) < today ? "gapDay" : "";
       return button(
         d +
           '<span class="daily">' +
@@ -766,7 +803,7 @@ function calendar() {
   return (
     title(
       "기록 달력",
-      link.practice ? "월말 기준으로 체험해요." : "",
+      link.practice ? "체험 기준일은 " + Number(today.slice(5, 7)) + "월 " + Number(today.slice(-2)) + "일이에요." : "",
       menuField(
         "기록 월",
         "recordMonth",
@@ -779,19 +816,20 @@ function calendar() {
     panel(
       "",
       grid +
-        '<p class="legend">＋를 누르면 지출을 적거나 무지출로 표시할 수 있어요. 금액을 누르면 내역이 열려요.</p>',
+        '<p class="legend">날짜를 눌러 지출을 확인하거나 무지출로 표시해 보세요.</p>',
       "calendarCard",
     ) +
     panel(
       "<h2>이달의 기록 <em>" + days.size + "일</em></h2>",
       "<p>무지출 " + p.zero.length + "일 · 지출 " + rows.length + "건" +
         (eligible ? " · 별사탕 적립 " + p.paid.length + "일" : "") +
-        "</p>" + recordGoal(),
+        "</p>" + recordGoal() + gapNotice(),
       "recordSummary",
     ) +
     panel(
-      "<h2>결산 선물</h2>",
-      '<div class="row"><div class="little">' +
+      p.closed ? "<h2>" + Number(month.slice(5)) + "월 기록을 마쳤어요.</h2>" : "<h2>결산 선물</h2>",
+      (p.closed ? recap(days, p) : "") +
+        '<div class="row"><div class="little">' +
         tile(gift) +
         "</div><b>" +
         catalog[gift][0] +
@@ -817,7 +855,7 @@ function calendar() {
             won(Math.abs(budget - expense)),
           ]] : []),
         ]
-          .map(([k, value]) => "<div><small>" + k + "</small><b>" + value + "</b></div>")
+          .map(([k, value]) => "<div><small>" + k + "</small><b" + (k==="초과 금액" ? ' class="over"' : "") + ">" + value + "</b></div>")
           .join("") +
         "</div>" +
         (saved
@@ -906,7 +944,10 @@ async function markZero(d) {
   if (await update("zero", { day: d, active })) render();
 }
 async function finishMonth() {
-  if (await update("close")) render();
+  if (await update("close")) {
+    render();
+    document.querySelector(".recap")?.scrollIntoView({block:"center"});
+  }
 }
 function setFinish(key, i) {
   if (!draft || !Number.isInteger(i) || finishes[key]?.[i] == null) return;
@@ -2267,6 +2308,7 @@ function escapeText(t) {
 
 // Only fixed UI verbs and literal arguments are accepted. Never evaluate template strings.
 const commands = {
+  gaps,
   todayEntry,
   viewWish,
   community,

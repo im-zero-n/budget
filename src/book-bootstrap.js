@@ -27,7 +27,27 @@
       if(ids.some(x=>!/^[a-zA-Z0-9_.:-]{1,150}$/.test(x.id)))throw Error('ID');
       return next;
     };
-    const initial=lab.start(createSampleState(),createCleanInitialState());
+    // Only a blank account gets the starter list. Import and existing books
+    // keep their original IDs, groups, order, icons and budgets.
+    function starterBook(){
+      const empty=createCleanInitialState();
+      const groups=[
+        ['생활비', ['food','식비','meal'], ['cafe','카페·간식','cup'], ['home','생필품','soap']],
+        ['교통', ['bus','대중교통','bus'], ['taxi','택시','taxi']],
+        ['고정비', ['phone','통신비','phone'], ['subscription','구독','play']],
+        ['여가', ['hobby','취미','palette'], ['culture','문화생활','ticket']],
+        ['쇼핑', ['clothes','의류','shirt'], ['shopping','기타 쇼핑','bag']],
+        ['저축', ['savings','저축·적금','coin']],
+        ['기타', ['other','기타 지출','gift']],
+      ];
+      empty.categories=groups.flatMap(([group,...items],groupOrder)=>
+        items.map(([id,label,itemIcon],order)=>({
+          id:'starter_'+id,label:'['+group+'] '+label,groupOrder,order,itemIcon,defaultBudget:0
+        })));
+      empty.months[empty.activeMonth]=createEmptyMonth(empty.activeMonth,empty.categories);
+      return empty;
+    }
+    const initial=lab.start(createSampleState(),starterBook());
     appState=initial;
     txDateSortOrder=initial.txDateSortOrder;
     selectedCompareMonths=appState.selectedCompareMonths;
