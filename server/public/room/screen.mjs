@@ -27,6 +27,7 @@ import {
   motifs,
   names,
   newDisplays,
+  themeRoom,
   path,
   pet,
   place,
@@ -266,7 +267,7 @@ function render() {
     4: giftAlbum,
   }[tab]();
   syncLayers();
-  const selectedTheme = document.querySelector(".themes [aria-pressed=true]");
+  const selectedTheme = document.querySelector(".themes:not(.expanded) [aria-pressed=true]");
   if (selectedTheme)
     selectedTheme.parentNode.scrollLeft = selectedTheme.offsetLeft - 12;
 }
@@ -1439,17 +1440,9 @@ function inventory() {
   }
   if (pane === 1)
     return (
-      '<div class="avatar">' +
-      svg(pet(draft, 9, 7, 1.3), 120, 115) +
+      '<div class="animalHeading"><h3>동물 친구</h3>' +
       button("자리 바꾸기", "pick(-1)", "mini") +
       "</div>" +
-      "<h3>포즈</h3>" +
-      tabBar(
-        gestures,
-        draft.gesture || 0,
-        (i) => "choose('gesture'," + i + ")",
-      ) +
-      "<h3>동물 친구</h3>" +
       options(
         art.faces.map((s, i) =>
           button(
@@ -1461,6 +1454,12 @@ function inventory() {
             '<button aria-label="' + names[i] + '" title="' + names[i] + '"',
           ),
         ),
+      ) +
+      "<h3>포즈</h3>" +
+      tabBar(
+        gestures,
+        draft.gesture || 0,
+        (i) => "choose('gesture'," + i + ")",
       ) +
       "<h3>머리 장식</h3>" +
       itemsFor(kinds.머리) +
@@ -1626,12 +1625,14 @@ let trying = null;
 const collections = newDisplays();
 let collectionIndex = collections.findIndex((c) => c.route === "#starry");
 let alternateLook = false;
+let themesExpanded = false;
 function switchLook() {
   alternateLook = !alternateLook;
   $("fitting").innerHTML = collectionPreview();
   $("outfitSwitch").focus({ preventScroll: true });
 }
 function selectCollection(index) {
+  themesExpanded = false;
   alternateLook = false;
   collectionIndex = index;
   shopKind = "전체";
@@ -1640,27 +1641,32 @@ function selectCollection(index) {
   window.scrollTo(0, 0);
 }
 function collectionPreview() {
-  const { title, layout, pet, coat, secondCoat, hat, gesture } =
-    collections[collectionIndex];
-  const shownCoat = secondCoat && alternateLook ? secondCoat : coat;
+  const display = collections[collectionIndex];
+  const { title, coat, secondCoat } = display;
+  const room = themeRoom(me, display, alternateLook);
   const change = secondCoat
     ? button(
-        catalog[shownCoat === coat ? secondCoat : coat][0] + " 입혀 보기",
+        catalog[room.coat === coat ? secondCoat : coat][0] + " 입혀 보기",
         "switchLook()",
         "mini",
       ).replace("<button ", '<button id="outfitSwitch" ')
     : "";
   return (
     '<div class="shopScene" role="img" aria-label="' +
-    title +
-    ' 테마 예시">' +
-    scene({ ...me, ...layout, pet, hat, coat: shownCoat, gesture }) +
+    [title, names[room.pet], catalog[room.coat][0], catalog[room.hat][0]].join(" · ") +
+    '">' +
+    scene(room) +
     '</div><div class="trialDetails themeCaption"><b>' +
     title +
-    "</b><small>이 테마로 꾸민 방이에요. 상품을 누르면 내 방에서 미리 볼 수 있어요.</small>" +
+    "</b><small>테마에 맞춰 입어 봤어요. 상품을 누르면 내 방에서 미리 볼 수 있어요.</small>" +
     change +
     "</div>"
   );
+}
+function toggleThemes() {
+  themesExpanded = !themesExpanded;
+  render();
+  $("themeToggle").focus({ preventScroll: true });
 }
 function themePicker() {
   const switches = collections
@@ -1676,7 +1682,12 @@ function themePicker() {
     )
     .join("");
   return (
-    '<div class="themes" role="group" aria-label="테마 선택">' +
+    '<div class="themeHeadingRow"><b>테마 ' + collections.length + '개</b>' +
+    '<button id="themeToggle" class="mini" data-do="toggleThemes()" aria-controls="themeList" aria-expanded="' +
+    themesExpanded + '">' + (themesExpanded ? "접기" : "전체 펼치기") +
+    '</button></div><div id="themeList" class="themes' +
+    (themesExpanded ? ' expanded' : '') +
+    '" role="group" aria-label="테마 선택">' +
     switches +
     "</div>"
   );
@@ -1694,12 +1705,14 @@ let shopKind = "전체",
   hideOwned = false,
   affordable = false;
 function resetShop(group) {
+  themesExpanded = false;
   shopGroup = group;
   shopKind = "전체";
   shopSort = sortOrders[0];
   hideOwned = affordable = false;
 }
 function browse(i) {
+  themesExpanded = false;
   shopGroup = filters[i];
   shopKind = "전체";
   trying = purchased = null;
@@ -2254,6 +2267,7 @@ const commands = {
   resetLayout,
   restartLayout,
   selectCollection,
+  toggleThemes,
   selectGift,
   setFinish,
   setPane,
