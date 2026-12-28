@@ -267,10 +267,11 @@ test("per-member rewards, concurrent purchase, calendar, backup and privileges",
       restore,
     });
     revision = r.revision;
+    return r.candyEarned;
   };
   day = 7;
   for (let i = 1; i <= 7; i++) rows.push(row(i));
-  await write(false);
+  assert.equal(await write(false), 81);
   await run("read", { revision: 0 }, 409);
   await run("read");
   assert.equal(current.points, 81);
@@ -314,9 +315,9 @@ test("per-member rewards, concurrent purchase, calendar, backup and privileges",
   current = await read();
   await run("zero", { day: 9, active: true });
   rows.push(row(9));
-  await write(false);
+  assert.equal(await write(false), undefined);
   rows.pop();
-  await write(false);
+  assert.equal(await write(false), undefined);
   current = await read();
   assert.deepEqual(current.progress.zero, []);
   const balance = current.points;
@@ -325,7 +326,7 @@ test("per-member rewards, concurrent purchase, calendar, backup and privileges",
     "revoke execute on function ledger_private.room_state(bytea,jsonb) from budget_auth_api",
   );
   rows.push(row(10));
-  await write(false);
+  assert.equal(await write(false), undefined);
   assert.deepEqual((await api(a, "book")).body, body);
   await db.exec(
     "grant execute on function ledger_private.room_state(bytea,jsonb) to budget_auth_api",

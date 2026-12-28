@@ -72,6 +72,7 @@ export function practiceSpace(trial, ledger) {
       contribute();
     }
   }
+  const beforeRecords = s.points;
   for (const m of Object.keys(ledger.months)) reconcile(m);
 
   function call({ action, month = trial.month, day, active, id, layout }) {
@@ -210,5 +211,5 @@ export function practiceSpace(trial, ledger) {
     }
     return list();
   }
-  return { call, social };
+  return { call, social, earned: s.points - beforeRecords };
 }

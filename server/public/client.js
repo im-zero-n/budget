@@ -20,11 +20,34 @@ waiting.oncancel = (e) => e.preventDefault();
 let mode,
   busy = false,
   toastTimer;
-window.toast = (message) => {
+function clearToast() {
   clearTimeout(toastTimer);
+  $('state').querySelector('.recordHint')?.remove();
+  $('notice').removeAttribute('aria-label');
+  text('notice', '');
+}
+window.toast = (message) => {
+  clearToast();
   text('notice', message);
-  toastTimer = setTimeout(() => text('notice', ''), 1800);
+  toastTimer = setTimeout(clearToast, 1800);
 };
+function recordNotice(label, earned = 0) {
+  const reward = Number.isSafeInteger(earned) && earned > 0 ? earned : 0;
+  const message = label === '지출' ? '지출을 추가했어요.' : '무지출을 기록했어요.';
+  window.toast(message);
+  // Use the status slot on small screens without hiding the keyboard or quick amounts.
+  const hint = document.createElement('span');
+  hint.className = 'recordHint';
+  hint.setAttribute('aria-hidden', 'true');
+  hint.textContent = '✓ ' + label + (reward ? '' : ' 완료');
+  if (reward) {
+    const mark = $('candyMark').content.firstElementChild.cloneNode(true);
+    $('notice').append(mark, '+' + reward);
+    $('notice').setAttribute('aria-label', message + ' 별사탕 ' + reward + '개를 받았어요.');
+    hint.append(mark.cloneNode(true), '+' + reward);
+  }
+  $('state').append(hint);
+}
 async function request(path, body) {
   const options = body
     ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
@@ -48,6 +71,7 @@ function message(code) {
 }
 // A pending operation owns its indicator only until a newer result replaces it.
 function pendingStatus(target, label) {
+  if (target.querySelector('.recordHint')) clearToast();
   const indicator = document.createElement('span');
   indicator.className = 'working';
   indicator.textContent = label;
@@ -65,6 +89,7 @@ function pendingStatus(target, label) {
 let spaceFadeTimer;
 // The workspace is inert until commit. Keep the live announcement outside it.
 function pendingSpace(destination) {
+  if ($('state').querySelector('.recordHint')) clearToast();
   const nav = $('spaces');
   const label = destination.textContent.trim();
   const delay = label + (destination.dataset.space === 'book' ? '를' : '을') +
@@ -253,11 +278,13 @@ let frame,
   base,
   draft,
   pending,
+  draftAdded = false,
   saving = false,
   blocked = false,
   practice = false;
 const dirty = () => !!(pending || draft || saving);
 const status = (text) => {
+  if ($('state').querySelector('.recordHint')) clearToast();
   $('state').textContent = $('summary').textContent = text;
   $('quick-backup').hidden = true;
 };
@@ -377,7 +404,26 @@ function mount(body) {
   $('points').hidden = true;
   $('points').onchange = null;
   $('points').replaceChildren();
+  const now = new Date();
   const context = (window.lab = {
+    demoDate: practice ? new Date(now.getFullYear(),now.getMonth()+1,0) : null,
+    async added() {
+      if (window.lab !== context) return;
+      if (!practice) {
+        // saveState has synchronously queued this change, possibly behind a write.
+        if (draft) draftAdded = true;
+        else if (pending) pending.added = true;
+        return;
+      }
+      const sample = contents().exportLedger();
+      let earned = 0;
+      try {
+        const { practiceSpace } = await import('/practice/practice.mjs');
+        if (window.lab !== context || !practice || frame.hidden) return;
+        earned = practiceSpace(context.trial, sample).earned;
+      } catch { /* The next practice tab can reconcile the sample. */ }
+      if (window.lab === context && practice && !frame.hidden) recordNotice('지출', earned);
+    },
     heading: bookTitle,
     store: () => ({
       getItem: (k) => box.get(k) ?? null,
@@ -825,6 +871,8 @@ function logout(all) {
     async () => {
       await bound(all ? 'logout-all' : 'logout');
       draft = pending = null;
+      draftAdded = false;
+      clearToast();
       account.close();
       $('workspace').hidden = true;
       location.replace('/');
@@ -840,11 +888,13 @@ async function flush() {
   $('restore').disabled = true;
   $('retry').hidden = true;
   status('저장 중…');
+  let added = false, earned = 0;
   try {
     while (pending || draft) {
       if (!pending) {
         const snapshot = structuredClone(draft);
-        pending = { snapshot, wire: JSON.stringify(prepare(base, snapshot, crypto.randomUUID())) };
+        pending = { snapshot, added: draftAdded, wire: JSON.stringify(prepare(base, snapshot, crypto.randomUUID())) };
+        draftAdded = false;
         draft = null;
       }
       const res = await fetch('/api/book', {
@@ -856,11 +906,16 @@ async function flush() {
       if (!res.ok) throw res.status;
       const saved = await res.json();
       base.revision = saved.revision;
+      if (pending.added) {
+        added = true;
+        earned += saved.candyEarned || 0;
+      }
       base.body = pending.snapshot;
       base.monthWrites = true;
       pending = null;
     }
     status('계정에 저장했어요.');
+    if (added) recordNotice('지출', earned);
     $('restore').disabled = false;
   } catch (code) {
     if (code === 412) return requireUpdate();
@@ -1193,6 +1248,9 @@ async function switchSpace(space, returnDate) {
         }
       },
       markTab(tab){if(view===roomFrame)markSpace(tab);},
+      recordNotice(earned){
+        if(view===roomFrame && currentView())recordNotice('무지출',earned);
+      },
       progress(label){
         if(view===roomFrame && currentView())return pendingStatus($('state'),label);
       },

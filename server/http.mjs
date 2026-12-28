@@ -224,8 +224,9 @@ export function server({ service, origin, db, railway = false, personalRoom = fa
         const saved = await book(db, t, write);
         if (personalRoom) {
           try {
-            await (await import('./room.mjs')).savedDays(db,t,write,saved.revision,roomClock,
+            const earned = await (await import('./room.mjs')).savedDays(db,t,write,saved.revision,roomClock,
               villageOn?(await import('./village.mjs')).participate:null);
+            if (earned > 0) saved.candyEarned = earned;
           } catch { /* The next room read reconciles from the authoritative book. */ }
         }
         return reply(200, saved);

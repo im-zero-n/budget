@@ -88,6 +88,11 @@ try:
         print('PASS sharing only /share, unsupported share, manual copy',flush=True)
         f=pc.frames[-1]
         assert f.inner_text('h1')=='연습의 가계부'
+        assert f.locator('#exp-category option').count()==13
+        assert f.locator('#exp-category option:checked').inner_text()=='[생활비] 식비'
+        # Save a legacy grouped book, then verify another device keeps that list.
+        f.evaluate('() => {appState=createCleanInitialState();recalculateAll();saveState()}')
+        status(pc,'계정에 저장')
         f.click('#organize')
         f.click('#organizer .icon-edit')
         assert f.locator('#icon-picker .choices button').count()==66
