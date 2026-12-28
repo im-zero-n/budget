@@ -168,11 +168,15 @@ art.items[0] =
   withPen(at(11, 11, blossom()), roomPen.object) +
   "</svg>";
 const lamp =
-  path("M0-3V-48") +
-  rect(-11, -3, 22, 3, "#b59182", 1.5) +
+  rect(-1.8, -47, 3.6, 43, "#c88969", 1.8) +
+  rect(-13, -5, 26, 5, "#b59182", 2.5) +
+  fine(path("M11-45V-32") + el(11, -31, 2, 2, "#ffd482")) +
   el(0, -45, 7, 7, "#ffe8a0") +
   path("M-12-65H12L20-45H-20Z", "#ffc786") +
-  flat(path("M-8-62H-4L-7-48H-13Z", "#fff3c685"));
+  flat(
+    path("M-8-62H-4L-7-48H-13Z", "#fff3c685") +
+      rect(-16, -49, 32, 2, "#ea925a", 1),
+  );
 const pot =
   path("M-12-18H12L9 0H-9Z", "#efa684") +
   rect(-14, -21, 28, 6, "#ffd2ae") +
@@ -238,10 +242,10 @@ const books = repeat(3, (i) =>
       ),
   ),
 );
-const rug = (c) =>
+const rug = (c, thread = "#fffefa") =>
   el(0, -13, 59, 15, c) +
   flat(
-    el(0, -13, 55, 13, "#fffdf6") +
+    el(0, -13, 55, 13, thread) +
       el(0, -13, 52, 11, c) +
       repeat(16, (i) =>
         el(
@@ -249,7 +253,7 @@ const rug = (c) =>
           -13 + 8 * Math.sin((i * Math.PI) / 8),
           1.35,
           0.8,
-          "#fffefa",
+          thread,
         ),
       ),
   );
@@ -325,7 +329,7 @@ const starTent =
 const catalog = [
   ["새싹 화분", 0, "장식", pot],
   ["라일락 소파", 0, "소파", couch("#cab7e4")],
-  ["크림 러그", 0, "러그", rug("#fff4df")],
+  ["크림 러그", 0, "러그", rug("#fff4df", "#edcf9c")],
   ["책 더미", 10, "장식", books],
   ["노을 조명", 25, "장식", lamp],
   ["복숭아 소파", 45, "소파", couch("#ffbcae")],
@@ -457,6 +461,12 @@ const anchors = [
 ];
 // All garments and paws use the body's coordinate system.
 const clothes = {
+  190: ["귤밭 앞치마", "#fff1b7", "#4f9c7b", "citrus"],
+  196: ["역무원 제복", "#4b638d", "#ffcf75", "rail"],
+  202: ["파도 줄무늬 티", "#5a99bc", "#ace7ea", "lagoon"],
+  172: ["우편배달부 재킷", "#4f739b", "#fff4cd", "post"],
+  178: ["물빛 멜빵바지", "#ffdf85", "#59a6b5", "suds"],
+  184: ["꽃고름 한복", "#9acfb6", "#fc9cac", "hanbok"],
   132: ["달빛 자수 예복", "#7169a7", "#ffe5a0", "lunar"],
   139: ["체크 케이프", "#d66c7d", "#ffe1bd", "plaid"],
   146: ["도토리 망토", "#6c9782", "#f9d696", "acorn"],
@@ -550,6 +560,77 @@ function outfit(id) {
   const [, cloth, trim, type] = clothes[id];
   let pattern = "";
   switch (type) {
+    case "citrus":
+      pattern = flat(
+        path("M8 20H9.7V23H14.3V20H16V23L18 28Q12 29.7 6 28L8 23Z", trim) +
+          repeat(2, (i) => el(8.8 + 6.4 * i, 23, 0.43, 0.43, "#ffecab")) +
+          el(12, 26, 1.75, 1.5, "#ffab3f") +
+          path("M12 24.8Q12 23.2 14 23.6Q13.8 25 12 24.8Z", "#4b7154"),
+      );
+      break;
+    case "rail":
+      pattern = flat(
+        path("M7 21L12 23L17 21L15 24L12 23.4L9 24Z", "#fff6d9") +
+          path("M12 23L9.7 22V24.6L12 23.6L14.3 24.6V22Z", "#ef7468") +
+          repeat(2, (i) =>
+            repeat(2, (j) => el(10.5 + i * 3, 25.5 + j * 2, 0.45, 0.45, trim)),
+          ) +
+          path("M6 27.4Q12 29 18 27.4V28Q12 30 6 28Z", trim),
+      );
+      break;
+    case "lagoon":
+      pattern = flat(
+        path("M6 21Q12 24 18 21L17 22Q12 25 7 22Z", trim) +
+          repeat(3, (i) =>
+            at(
+              0,
+              i * 1.68,
+              path(
+                "M6 23Q8 24.2 10 23.5T14 23.5T18 23V24Q16 25.2 14 24.5T10 24.5T6 24Z",
+                trim,
+              ),
+            ),
+          ) +
+          el(12, 25.8, 2, 2, "#fffbea") +
+          path(
+            "M12 24.1L12.55 25.1L13.7 25.4L12.9 26.1L13 27.2L12 26.7L11 27.2L11.1 26.1L10.3 25.4L11.45 25.1Z",
+            "#f38a86",
+          ),
+      );
+      break;
+    case "post":
+      pattern = flat(
+        path("M6 21L12 23L18 21L16 24L12 23.5L8 24Z", trim) +
+          path("M11 23H13L12.7 24L13.2 26L12 27L10.8 26L11.3 24Z", "#ff9575") +
+          path("M6 26L17 21H18L18 22L6 27.8Z", "#b86c42") +
+          rect(6, 25.6, 4.8, 3, "#f7b868", 0.7) +
+          el(8.4, 26.6, 0.42, 0.42, ink),
+      );
+      break;
+    case "suds":
+      pattern = flat(
+        rect(6, 24, 12, 4.4, trim, 1) +
+          repeat(
+            2,
+            (i) =>
+              rect(8 + i * 6.6, 21, 1.4, 4, trim, 0.6) +
+              el(8.7 + i * 6.6, 24, 0.53, 0.53, "#fff4a3"),
+          ) +
+          path("M10 25H14V26Q12 28.7 10 26Z", "#fff9db") +
+          el(12, 25.9, 0.65, 0.65, "#ffb156"),
+      );
+      break;
+    case "hanbok":
+      pattern = flat(
+        path("M6 25Q12 24 18 25L18 28Q13 30 6 28Z", trim) +
+          path("M7 20L13 24L17 20L18 21L13 25L6 21Z", "#fff9eb") +
+          path(
+            "M7 24H17V25H7ZM13.5 24L16.7 22Q19 24 14 24.5L16.5 27H15L13.5 25L12 28H10.5Z",
+            "#c04f68",
+          ) +
+          el(13.5, 24.2, 0.68, 0.68, "#ffd98a"),
+      );
+      break;
     case "lunar":
       pattern = flat(
         path("M6 21Q12 25 18 21L16 24L12 23L8 24Z", trim) +
@@ -922,7 +1003,7 @@ function headdress(c) {
     return outline(at(12, 15.6, catalog[h][3], sx), accessory / sx);
   }
   const large = [
-    32, 36, 39, 40, 41, 43, 45, 77, 78, 94, 102, 110, 118, 133,
+    32, 36, 39, 40, 41, 43, 45, 77, 78, 94, 102, 110, 118, 133, 197,
   ].includes(h);
   const scale =
     c.pet === 10 && (h === 94 || h === 102 || h === 110 || h === 118)
@@ -935,12 +1016,14 @@ function headdress(c) {
           : [3, 6, 7, 9, 11, 13].includes(c.pet)
             ? 0.305
             : 0.275
-        : [12, 38, 44, 76, 86, 126, 140, 147].includes(h)
+        : [12, 38, 44, 76, 86, 126, 140, 147, 173, 179, 185, 191, 203].includes(
+              h,
+            )
           ? 0.215
           : 0.285;
   // A deeper band covers the gap between tall ears. Leave room for raised eyes.
   const brim =
-    h === 94 || h === 110 || h === 118
+    h === 94 || h === 110 || h === 118 || h === 197
       ? { 0: 1.12, 14: 0.94, 10: -0.35 }[c.pet] || 0
       : h === 102 && c.pet === 10
         ? 0.16
@@ -3040,14 +3123,14 @@ function newDisplays() {
       hat: 86,
       coat: 73,
       layout: design(10, "#dcc3b9", 0, [
-        [-1, 1],
+        [-1, 2],
         85,
         [79, 0],
         [8, 1],
         [81, 1],
         [65, 2],
         [83, 1],
-        58,
+        [58, 0],
         [16, 1],
         84,
         0,
@@ -3072,8 +3155,8 @@ function newDisplays() {
         [65, 2],
         [91, 0],
         55,
-        [88, 1],
-        59,
+        [88, 0],
+        [59, 1],
         [16, 1],
         90,
         3,
@@ -3134,9 +3217,9 @@ function newDisplays() {
       layout: design(1, "#ecc9a6", 0, [
         [-1, 1],
         116,
-        [66, 0],
+        [66, 2],
         [111, 1],
-        [112, 2],
+        [112, 0],
         [113, 1],
         58,
         [114, 2],
@@ -3177,7 +3260,7 @@ function newDisplays() {
       coat: 132,
       hat: 133,
       layout: design(10, "#c8bad7", 0, [
-        [-1, 2],
+        [-1, 1],
         131,
         [128, 0],
         [127, 1],
@@ -3223,10 +3306,10 @@ function newDisplays() {
         [141, 0],
         [142, 1],
         [143, 2],
-        [144, 2],
+        [144, 1],
         0,
         23,
-        [124, 1],
+        [124, 0],
         [105, 5],
       ]),
     },
@@ -3247,6 +3330,128 @@ function newDisplays() {
         [149, 2],
         [108, 2],
         [124, 1],
+      ]),
+    },
+    {
+      title: "노을 우체국",
+      route: "#post",
+      ids: [168, 169, 170, 171, 172, 173],
+      pet: 5,
+      gesture: 2,
+      coat: 172,
+      hat: 173,
+      layout: design(2, "#deb78c", 3, [
+        -1,
+        171,
+        [168, 2],
+        [169, 0],
+        [170, 0],
+        [65, 0],
+        58,
+        16,
+        3,
+        0,
+        [69, 0],
+        [62, 4],
+      ]),
+    },
+    {
+      title: "개구리 세탁소",
+      route: "#laundry",
+      ids: [174, 175, 176, 177, 178, 179],
+      pet: 6,
+      gesture: 0,
+      coat: 178,
+      hat: 179,
+      layout: design(1, "#fbebdb", 4, [
+        -1,
+        177,
+        [174, 2],
+        [175, 3],
+        [176, 1],
+        [63, 0],
+        57,
+        [20, 0],
+        [27, 1],
+      ]),
+    },
+    {
+      title: "달토끼 찻집",
+      route: "#teahouse",
+      ids: [180, 181, 182, 183, 184, 185],
+      pet: 0,
+      gesture: 5,
+      coat: 184,
+      hat: 185,
+      layout: design(9, "#bd8d70", 5, [
+        -1,
+        106,
+        [180, 2],
+        [181, 1],
+        [182, 2],
+        [183, 1],
+        [128, 0],
+        [20, 0],
+      ]),
+    },
+    {
+      title: "귤빛 과일가게",
+      route: "#citrus",
+      ids: [186, 187, 188, 189, 190, 191],
+      pet: 4,
+      gesture: 2,
+      coat: 190,
+      hat: 191,
+      layout: design(2, "#ecc9a6", 1, [
+        -1,
+        189,
+        [186, 2],
+        [187, 1],
+        [188, 1],
+        [15, 0],
+        59,
+        58,
+        [20, 0],
+        [18, 1],
+      ]),
+    },
+    {
+      title: "구름 간이역",
+      route: "#station",
+      ids: [192, 193, 194, 195, 196, 197],
+      pet: 11,
+      gesture: 1,
+      coat: 196,
+      hat: 197,
+      layout: design(6, "#dcc3b9", 0, [
+        -1,
+        195,
+        [192, 2],
+        [193, 5],
+        [194, 2],
+        [128, 0],
+        [29, 0],
+        [69, 1],
+      ]),
+    },
+    {
+      title: "해파리 수족관",
+      route: "#lagoon",
+      ids: [198, 199, 200, 201, 202, 203],
+      pet: 15,
+      gesture: 0,
+      coat: 202,
+      hat: 203,
+      layout: design(3, "#b7cdd7", 1, [
+        -1,
+        201,
+        [198, 2],
+        [199, 1],
+        [200, 1],
+        [119, 0],
+        [7, 0],
+        [124, 0],
+        [68, 1],
       ]),
     },
   ];
@@ -3878,6 +4083,674 @@ for (let id = 46; id <= 54; id++) {
   catalog.push([n, id === 51 ? 25 : 15, "옷", shirt(cloth)]);
 }
 const villagePortraits = seasons.map((_, s) => villagePortrait(s));
+// Neighborhood collections. All illustrations share the room's optical pen sizes.
+function postOfficePieces() {
+  const navy = "#58789a",
+    red = "#e66c60",
+    ivory = "#fff5d9",
+    oak = "#da9666",
+    deep = "#a5634c";
+  const letter = (paper) =>
+    rect(-13, -9, 26, 18, paper, 2) +
+    path("M-12-7L0 2L12-7") +
+    flat(path("M0 6C-10 0-3-3 0 0C3-3 10 0 0 6Z", red));
+  const sorter =
+    repeat(2, (i) => rect(-48 + i * 86, -14, 10, 14, deep, 3)) +
+    rect(-54, -78, 108, 70, oak, 5) +
+    rect(-57, -84, 114, 9, "#efb881", 4) +
+    path("M-30-84Q-30-102 0-102Q30-102 30-84Z", navy) +
+    flat(
+      at(0, -93, letter(ivory), 0.66) +
+        repeat(2, (i) => el(i * 34 - 17, -91, 2, 2, "#ffce72")),
+    ) +
+    fine(
+      repeat(6, (i) =>
+        at(
+          -33 + (i % 3) * 33,
+          -60 + 22 * Math.floor(i / 3),
+          rect(-14, -10, 28, 19, deep, 2) +
+            (i === 1 || i === 5
+              ? rect(-14, -10, 28, 19, navy, 2) + rect(-6, -4, 12, 6, ivory, 1)
+              : '<g transform="rotate(' +
+                (i % 2 ? 6 : -6) +
+                ')">' +
+                at(
+                  0,
+                  0,
+                  letter([ivory, ivory, "#bfdbeb", "#ffbca3", ivory][i]),
+                  0.82,
+                ) +
+                "</g>") +
+            rect(-14, 5, 28, 5, "#eab37e", 1),
+        ),
+      ),
+    ) +
+    repeat(
+      2,
+      (i) =>
+        rect(-47 + i * 49, -26, 45, 13, red, 2) +
+        rect(-30 + i * 49, -22, 11, 4, ivory, 2),
+    );
+  const box =
+    rect(-5, -32, 10, 30, navy, 2) +
+    rect(-16, -6, 32, 6, navy, 3) +
+    rect(-19, -61, 38, 39, red, 5) +
+    path("M-22-59Q-21-72 0-72Q21-72 22-59Z", "#fb8b75") +
+    rect(-13, -54, 26, 6, "#80434c", 2) +
+    at(0, -36, letter(ivory), 0.84) +
+    flat(rect(-16, -45, 2, 17, "#ffb695", 1));
+  const clock =
+    el(0, -30, 29, 29, navy) +
+    el(0, -30, 24, 24, ivory) +
+    flat(
+      repeat(
+        12,
+        (i) =>
+          '<g transform="rotate(' +
+          i * 30 +
+          ' 0 -30)">' +
+          rect(
+            -1.3,
+            -51,
+            2.6,
+            i % 3 === 0 ? 5 : 2.5,
+            i % 3 === 0 ? red : navy,
+            1,
+          ) +
+          "</g>",
+      ),
+    ) +
+    path("M-10-38L0-30L10-42") +
+    flat(el(0, -30, 2.6, 2.6, red) + at(0, -20, letter("#f6be95"), 0.48));
+  const mat =
+    path(
+      "M-52-29H52Q56-29 57-25L60-5Q61-1 55-1H-55Q-61-1-60-5L-57-25Q-56-29-52-29Z",
+      ivory,
+    ) +
+    flat(
+      repeat(2, (j) =>
+        repeat(17, (i) =>
+          at(
+            -50 + i * 6.2,
+            j ? -5 : -25,
+            path("M-2 1.4L0-1.4H3L1 1.4Z", i % 2 ? navy : red),
+          ),
+        ),
+      ) +
+        path("M-55-21L0-12L55-21L0-10Z", "#d9a078") +
+        el(0, -11, 8, 4, red) +
+        path("M0-9Q-8-13 0-12Q8-13 0-9", ivory),
+    );
+  const pin =
+    at(0, -13, letter("#fff7df")) +
+    flat(path("M0-5C-13-14-4-17 0-13C4-17 13-14 0-5Z", red));
+  return {
+    168: ["편지 분류장", "가구", 65, sorter, 116, 103, 1],
+    169: ["노을 우체통", "바닥", 30, box, 46, 73, 0.89],
+    170: ["편지 시계", "벽", 25, clock, 60, 60, 0.93],
+    171: ["항공우편 러그", "러그", 30, mat, 122, 30, 1.78],
+    172: ["우편배달부 재킷", "옷", 25, ""],
+    173: ["마음 한 통 핀", "머리", 10, pin],
+  };
+}
+function laundryPieces() {
+  const mint = "#8dd4be",
+    leaf = "#98d585",
+    cream = "#fffced",
+    gold = "#ffc85f",
+    sky = "#92cfe9",
+    blue = "#588db1";
+  const bubble = (x, y, r) =>
+    el(x, y, r, r, "#e4fbff") +
+    flat(
+      el(x - r * 0.32, y - r * 0.34, r * 0.26, r * 0.23, "white") +
+        el(x + r * 0.37, y + r * 0.29, r * 0.15, r * 0.13, sky),
+    );
+  const frog =
+    path(
+      "M-15 2Q-16-1-12-5C-13-13-4-13-3-8Q0-9 3-8C4-13 13-13 12-5Q16-1 15 2Q15 10 0 10Q-15 10-15 2Z",
+      leaf,
+    ) +
+    flat(
+      el(0, 5, 10, 4, cream) +
+        repeat(
+          2,
+          (i) =>
+            el(-7.5 + 15 * i, -5, 1.65, 2, ink) +
+            el(-10 + 20 * i, 1, 2.2, 1.25, "#ff9999"),
+        ),
+    ) +
+    path("M-3 0Q0 3 3 0");
+  const washer =
+    repeat(2, (i) => rect(-34 + 58 * i, -9, 10, 9, blue, 2)) +
+    rect(-41, -94, 82, 89, mint, 10) +
+    rect(-36, -89, 72, 17, cream, 6) +
+    rect(-30, -84, 20, 6, sky, 2) +
+    el(22, -80.5, 5, 5, gold) +
+    flat(
+      el(8, -81, 2, 2, "#65ad85") +
+        el(1, -81, 2, 2, "#ffa793") +
+        rect(-37, -64, 3, 46, "#c7f5e1", 1.5),
+    ) +
+    el(0, -38, 29, 29, cream) +
+    el(0, -38, 23.5, 23.5, blue) +
+    flat(
+      path("M-22-39Q-18-53-4-49Q10-42 22-46Q25-30 13-21Q-16-9-22-39Z", sky) +
+        path("M-22-34Q-18-39-8-34T20-30Q12-14-1-16Q-17-16-22-34Z", "#d1f6fb") +
+        path("M-19-42Q-16-55 0-58L4-54Q-10-54-19-42Z", "#f0ffff"),
+    ) +
+    fine(bubble(-9, -28, 4) + bubble(-1, -23, 2) + bubble(15, -40, 3)) +
+    at(0, -56, frog, 0.86) +
+    rect(22, -42, 8, 10, cream, 3);
+  const basket =
+    path(
+      "M-20-22Q-24-30-15-31Q-17-38-6-37Q0-45 8-35Q18-37 20-26L17-21Z",
+      cream,
+    ) +
+    rect(-23, -34, 22, 11, "#ef9eac", 5) +
+    path("M-25-25H25L21-4Q21-1 18-1H-18Q-21-1-21-4Z", gold) +
+    flat(repeat(7, (i) => rect(-19 + i * 5.8, -21, 3.3, 16, "#ffebae", 1.6))) +
+    rect(-27, -28, 54, 6, "#ffe398", 3) +
+    path("M2-33Q10-39 18-32L16-13Q9-10 0-13Z", sky) +
+    flat(path("M1-19L16-18L16-15L1-16Z", cream));
+  const sock = (color) =>
+    path("M-6 0H6V21Q6 29-6 29Q-19 29-15 21Q-14 18-6 17Z", color) +
+    rect(-7, -1, 14, 6, cream, 1) +
+    flat(path("M-5 8H5V11H-5Z", cream));
+  const line =
+    path("M-58-54Q0-32 58-54") +
+    repeat(2, (i) => el(i * 116 - 58, -54, 3.5, 3.5, gold)) +
+    '<g transform="translate(-36 -47) rotate(13)">' +
+    sock("#fa9da3") +
+    "</g>" +
+    '<g transform="translate(36 -47) rotate(-13) scale(-1 1)">' +
+    sock(sky) +
+    "</g>" +
+    path(
+      "M-17-44L-7-46Q0-37 7-46L17-44L25-31L16-26L13-31V-6H-13V-31L-16-26L-25-31Z",
+      cream,
+    ) +
+    at(0, -23, frog, 0.67) +
+    fine(
+      repeat(4, (i) =>
+        rect(
+          [-38, -15, 11, 34][i],
+          i === 0 || i === 3 ? -54 : -50,
+          4,
+          10,
+          gold,
+          1,
+        ),
+      ),
+    );
+  const rug =
+    path(
+      "M-50-21C-46-31-21-27-16-26Q0-32 18-26Q45-30 49-21C67-19 61-8 46-8Q39 0 17-4Q0 2-20-4Q-45 0-48-9C-66-10-61-20-50-21Z",
+      sky,
+    ) +
+    flat(
+      el(0, -15, 48, 10, "#c9f3f5") +
+        repeat(2, (i) =>
+          at(
+            i ? 42 : -42,
+            -14,
+            el(0, 0, 6, 3, cream) +
+              el(i ? -9 : 9, 4, 2.7, 1.5, cream) +
+              el(i ? -12 : 12, -3, 1.6, 1, cream),
+          ),
+        ),
+    );
+  return {
+    174: ["뽀득 드럼 세탁기", "가구", 70, washer, 84, 95, 1],
+    175: ["햇살 빨래 바구니", "바닥", 20, basket, 56, 42, 0.95],
+    176: ["보송보송 빨랫줄", "벽", 30, line, 124, 58, 0.98],
+    177: ["비눗방울 매트", "러그", 25, rug, 122, 30, 1.84],
+    178: ["물빛 멜빵바지", "옷", 25, ""],
+    179: ["청개구리 핀", "머리", 15, at(0, -13, frog)],
+  };
+}
+function teaHousePieces() {
+  const jade = "#86c1ad",
+    pink = "#f28b9f",
+    porcelain = "#fff6df",
+    walnut = "#9d5f4c",
+    brass = "#efba69",
+    night = "#555682";
+  const flower = flat(
+    repeat(
+      5,
+      (i) =>
+        '<g transform="rotate(' +
+        i * 72 +
+        ')">' +
+        el(0, -7, 6.2, 7, pink) +
+        "</g>",
+    ) + el(0, 0, 5, 5, "#ffdf85"),
+  );
+  const tea =
+    path("M-34-45Q-43-54-46-50Q-37-41-36-37H-26Z", jade) +
+    path("M-14-49C3-61 3-34-11-40L-11-45C-1-39-3-54-13-45Z", jade) +
+    path("M-34-53C-41-46-38-34-31-33H-16Q-6-40-13-53Z", jade) +
+    el(-23, -53, 12, 3, porcelain) +
+    el(-23, -57, 3, 2.6, brass) +
+    flat(el(-32, -45, 1.5, 3, "#d7fff0")) +
+    at(-23, -43, flower, 0.42);
+  const table =
+    repeat(2, (i) =>
+      at(-41 + 82 * i, 0, path("M-8-25H8L4-3Q3 0 1 0H-2Q-6 0-6-4Z", walnut)),
+    ) +
+    path("M-50-28H50V-12Q41-21 26-16Q0-10-26-16Q-41-21-50-12Z", "#be7958") +
+    rect(-58, -34, 116, 10, "#d29265", 4) +
+    flat(
+      rect(-51, -31, 102, 2, "#f6be87", 1) +
+        repeat(3, (i) =>
+          at(-12 + i * 12, -20, path("M-4 0L0-3L4 0L0 3Z", brass)),
+        ),
+    ) +
+    tea +
+    repeat(2, (i) =>
+      at(
+        14 + 22 * i,
+        -34,
+        path("M-8-9H8Q7 1 0 0Q-7 1-8-9Z", porcelain) +
+          el(0, -9, 8, 2.2, "#cf9251") +
+          flat(rect(-5, -6, 10, 1.6, jade, 1)),
+      ),
+    );
+  const jar =
+    path("M0-30Q-5-52 12-72M-2-42Q-18-48-18-64M3-55L20-60M9-65L4-75") +
+    flat(
+      path(
+        "M-8-49Q-6-59-14-62Q-14-51-8-49M5-48Q16-46 20-53Q11-54 5-48",
+        "#709976",
+      ),
+    ) +
+    at(-18, -62, flower, 0.47) +
+    at(11, -71, flower, 0.48) +
+    at(20, -60, flower, 0.34) +
+    at(-12, -49, flower, 0.32) +
+    path(
+      "M-10-36H10Q9-32 14-30C27-20 21-6 9-2H-9C-21-6-27-20-14-30Q-9-32-10-36Z",
+      porcelain,
+    ) +
+    rect(-11, -38, 22, 4, jade, 2) +
+    rect(-10, -4, 20, 4, jade, 2) +
+    flat(path("M-19-23Q-21-6 4-6Q-14-11-11-29Z", "#eddcc7")) +
+    at(5, -18, flower, 0.53);
+  const moon =
+    el(0, -40, 39, 39, walnut) +
+    el(0, -40, 34, 34, night) +
+    flat(
+      el(5, -48, 18, 18, "#ffd27c") +
+        repeat(4, (i) =>
+          el(
+            [-22, -15, 16, 26][i],
+            [-48, -61, -65, -37][i],
+            1.45,
+            1.45,
+            porcelain,
+          ),
+        ) +
+        path("M-30-26Q-21-36-7-28T31-27Q24-9 0-7Q-19-6-30-26Z", "#9ca8d0") +
+        path("M-24-17Q-8-15 0-22Q9-30 26-19Q16-6 0-6Q-14-6-24-17Z", "#799a98") +
+        path(
+          "M-8-21Q-10-30-6-32Q-9-44-5-43L-2-34Q1-46 4-43L2-32Q7-28 5-21Z",
+          porcelain,
+        ) +
+        el(5, -23, 2.8, 2.8, porcelain) +
+        el(-4, -29, 1.05, 1.05, night) +
+        el(-1, -27, 1.4, 0.9, pink),
+    ) +
+    fine(
+      path(
+        "M-26-61V-19M26-61V-19M-20-68V-12M20-68V-12M-32-49H-20M20-49H32M-32-31H-20M20-31H32",
+      ),
+    );
+  const lamp =
+    path("M0-88V-69M-14-58L0-69L14-58") +
+    rect(-17, -59, 34, 39, "#ce5362", 6) +
+    path("M-17-40H17V-25Q17-20 11-20H-11Q-17-20-17-25Z", "#617ca9") +
+    flat(
+      rect(-10, -57, 5, 34, "#ffe6be", 2) + rect(5, -57, 5, 34, "#ffe6be", 2),
+    ) +
+    rect(-19, -62, 38, 6, walnut, 2) +
+    rect(-19, -23, 38, 6, walnut, 2) +
+    path("M0-16L-5-1H5Z", pink) +
+    el(0, -14, 3.5, 3.5, brass) +
+    at(0, -40, flower, 0.5);
+  const pin = at(
+    0,
+    -14,
+    repeat(
+      5,
+      (i) =>
+        '<g transform="rotate(' +
+        i * 72 +
+        ')">' +
+        el(0, -7, 6.2, 7, pink) +
+        "</g>",
+    ) +
+      flower +
+      el(0, 0, 4, 4, "#ffdb78"),
+  );
+  return {
+    180: ["청자 다과상", "가구", 60, table, 118, 61, 1.06],
+    181: ["매화 달항아리", "바닥", 30, jar, 56, 80, 0.8],
+    182: ["달토끼 창호", "벽", 35, moon, 80, 80, 0.96],
+    183: ["청사초롱", "천장", 25, lamp, 40, 88, 0.95],
+    184: ["꽃고름 한복", "옷", 30, ""],
+    185: ["홍매화 핀", "머리", 10, pin],
+  };
+}
+
+function fruitMarketPieces() {
+  const peel = "#ffac45",
+    cream = "#fff6d7",
+    leaf = "#7bb780",
+    dark = "#4d8868",
+    wood = "#d38c58",
+    red = "#f47a6a";
+  const fruit = (c) =>
+    el(0, 0, 8, 7, c) +
+    flat(
+      el(-3, -2.5, 2, 1.3, "#fff7c3") + path("M-1-6Q-1-12 6-10Q5-5-1-6Z", dark),
+    );
+  const stand =
+    repeat(2, (i) => rect(i ? 43 : -52, -89, 9, 89, wood, 2)) +
+    rect(-51, -66, 102, 47, "#ab6551", 2) +
+    repeat(2, (i) =>
+      at(
+        0,
+        -56 + i * 20,
+        repeat(6, (j) =>
+          at(
+            -41 + j * 16.4,
+            0,
+            fruit([peel, red, "#bace67"][(Math.floor(j / 2) + i) % 3]),
+          ),
+        ) + rect(-55, 4, 110, 7, "#f5bc82", 2),
+      ),
+    ) +
+    rect(-51, -25, 102, 18, wood, 3) +
+    flat(repeat(6, (i) => rect(-44 + 17 * i, -24, 2, 16, "#b5744a", 1))) +
+    rect(-56, -30, 112, 6, "#ffce8c", 3) +
+    rect(-19, -22, 38, 13, cream, 3) +
+    at(0, -15.5, fruit(peel), 0.67) +
+    flat(path("M-13-15H-7V-16H-13ZM7-15H13V-16H7Z", dark)) +
+    repeat(7, (i) => {
+      const x = -56 + i * 16;
+      return at(
+        x,
+        0,
+        path(
+          "M0-85L" +
+            (7 - i * 2) +
+            "-104H" +
+            (21 - i * 2) +
+            "L16-85V-81C16-72 0-72 0-81Z",
+          i % 2 ? cream : leaf,
+        ) + fine(path("M0-85H16")),
+      );
+    });
+  const crate =
+    rect(-22, -32, 44, 26, wood, 2) +
+    repeat(3, (i) => at((i - 1) * 14, -30, fruit(i === 1 ? red : peel), 0.89)) +
+    repeat(2, (i) => rect(-25, -27 + 13 * i, 50, 12, "#f5b975", 2)) +
+    flat(
+      repeat(2, (i) =>
+        repeat(2, (j) => el(i ? 20 : -20, -21 + 13 * j, 1.4, 1.4, "#a46845")),
+      ),
+    ) +
+    rect(-11, -22, 22, 15, cream, 2) +
+    at(0, -14, fruit(peel), 0.72);
+  const light =
+    path("M0-88V-45") +
+    rect(-5, -51, 10, 11, "#c89154", 3) +
+    el(0, -22, 23, 21, peel) +
+    flat(
+      path("M-20-24Q-20-35-8-38Q-19-28-14-15Z", "#ffe6a2") +
+        el(3, -16, 15, 12, "#ffc763") +
+        repeat(3, (i) => el(7 + i * 3, -15 - (i % 2) * 4, 1.1, 1.1, "#ea8739")),
+    ) +
+    path("M0-42Q9-55 23-46Q16-34 0-42Z", leaf);
+  const mat =
+    rect(-59, -28, 118, 26, cream, 8) +
+    flat(
+      repeat(2, (i) =>
+        repeat(14, (j) => rect(-55 + j * 8, -26 + i * 20, 6, 2, leaf, 0.6)),
+      ) +
+        repeat(4, (i) =>
+          at(
+            [-43, -21, 21, 43][i],
+            -15,
+            el(0, 0, 7, 4.7, i % 2 ? red : peel) +
+              path("M0-4Q1-9 7-6Q6-3 0-4Z", dark) +
+              el(-3, -1, 1.5, 0.8, cream),
+          ),
+        ),
+    );
+  return {
+    186: ["줄무늬 과일 가판대", "가구", 75, stand, 114, 105, 1.04],
+    187: ["햇귤 한 상자", "바닥", 20, crate, 52, 41, 0.97],
+    188: ["귤 한 알 조명", "천장", 25, light, 48, 88, 0.91],
+    189: ["과수원 발매트", "러그", 30, mat, 120, 30, 1.75],
+    190: ["귤밭 앞치마", "옷", 25, ""],
+    191: ["풋귤 핀", "머리", 10, at(0, -12, fruit("#badb70"), 1.55)],
+  };
+}
+function stationPieces() {
+  const blue = "#5d83ab",
+    navy = "#43557b",
+    cream = "#fff3d4",
+    aqua = "#95daeb",
+    gold = "#ffc262",
+    red = "#e77867";
+  const cloud = path(
+    "M-13 5C-20 4-19-6-10-5C-7-15 7-14 9-5C18-8 21 4 13 5Z",
+    cream,
+  );
+  const tram =
+    repeat(2, (i) =>
+      at(i ? 35 : -35, -12, el(0, 0, 11, 11, navy) + el(0, 0, 5, 5, "#aaa9bb")),
+    ) +
+    path("M-16-83L0-94L16-83L0-72Z") +
+    rect(-55, -77, 110, 64, blue, 12) +
+    rect(-57, -79, 114, 9, navy, 5) +
+    rect(-55, -65, 110, 32, cream, 5) +
+    repeat(2, (i) =>
+      at(
+        i ? 34 : -34,
+        -50,
+        rect(-14, -11, 28, 22, aqua, 4) +
+          flat(path("M-13 1L-3-10H4L-12 7ZM0 6L12-7V-3L4 6Z", "#e1fffa")),
+      ),
+    ) +
+    rect(-15, -63, 30, 48, cream, 4) +
+    rect(-11, -59, 22, 22, aqua, 3) +
+    path("M0-60V-15") +
+    rect(-16, -75, 32, 9, gold, 3) +
+    flat(rect(-10, -72, 20, 3, "#f9f2d7", 1)) +
+    repeat(2, (i) =>
+      at(
+        i ? 44 : -44,
+        -23,
+        el(0, 0, 5.4, 5.4, gold) + flat(el(-1, -1, 2, 2, cream)),
+      ),
+    ) +
+    flat(at(-28, -22, cloud, 0.46) + at(28, -22, cloud, 0.46)) +
+    rect(-50, -15, 100, 5, navy, 2);
+  const bag =
+    rect(-8, -44, 16, 12, navy, 4) +
+    rect(-5, -41, 10, 8, cream, 1) +
+    repeat(2, (i) => el(i ? 16 : -16, -3, 3, 3, navy)) +
+    rect(-25, -36, 50, 31, "#d58c63", 6) +
+    rect(-25, -34, 50, 26, "#eca16d", 5) +
+    repeat(
+      2,
+      (i) =>
+        rect(i ? 14 : -19, -36, 5, 31, "#ffda95", 1) +
+        rect(i ? 13 : -20, -24, 7, 5, gold, 1),
+    ) +
+    '<g transform="translate(-3 -19) rotate(-12)">' +
+    rect(-9, -7, 18, 13, cream, 2) +
+    flat(path("M-8 4L-3-2L1 1L4-1L8 4Z", "#71b39e") + el(4, -3, 2, 2, red)) +
+    "</g>";
+  const sign =
+    repeat(
+      2,
+      (i) =>
+        path(i ? "M24-55V-38" : "M-24-55V-38") +
+        el(i ? 24 : -24, -56, 2.6, 2.6, navy),
+    ) +
+    rect(-47, -40, 94, 35, navy, 6) +
+    rect(-44, -37, 88, 29, blue, 4) +
+    at(0, -21, cloud, 1.12) +
+    flat(
+      path(
+        "M-37-23H-27L-30-26L-28-28L-22-22L-28-16L-30-18L-27-21H-37ZM24-23H34L31-26L33-28L39-22L33-16L31-18L34-21H24Z",
+        gold,
+      ),
+    );
+  const ticket =
+    path(
+      "M-56-29H56Q60-29 60-25V-20C52-19 52-11 60-10V-5Q60-1 56-1H-56Q-60-1-60-5V-10C-52-11-52-19-60-20V-25Q-60-29-56-29Z",
+      cream,
+    ) +
+    flat(
+      rect(-52, -25, 77, 20, "#aedbec", 4) +
+        repeat(5, (i) => rect(29, -26 + i * 5, 1.2, 2.5, blue, 0.5)) +
+        repeat(6, (i) =>
+          rect(34 + 3 * i, -22, i % 2 ? 1 : 1.8, 14, navy, 0.4),
+        ) +
+        at(-38, -13, cloud, 0.67) +
+        path("M-25-16H16L12-19H16L22-15L16-11H12L16-14H-25Z", blue),
+    );
+  const cap =
+    path("M-19-17Q-23-26 0-31Q23-26 19-17L16-10H-16Z", blue) +
+    rect(-17, -15, 34, 7, navy, 2) +
+    flat(rect(-16, -14, 32, 2, gold, 1)) +
+    path("M-17-8H17Q11 2-17-5Z", navy) +
+    el(0, -19, 5, 5, gold) +
+    flat(el(0, -19, 2, 2, cream));
+  return {
+    192: ["하늘빛 꼬마 전차", "가구", 80, tram, 116, 96, 1.05],
+    193: ["여행 가방", "바닥", 20, bag, 52, 46, 1],
+    194: ["구름역 표지판", "벽", 25, sign, 96, 60, 1],
+    195: ["기차표 러그", "러그", 30, ticket, 122, 30, 1.78],
+    196: ["역무원 제복", "옷", 30, ""],
+    197: ["구름역 모자", "머리", 15, cap],
+  };
+}
+function aquariumPieces() {
+  const deep = "#535a95",
+    water = "#71c5d8",
+    sea = "#5195bd",
+    pink = "#ffa9bd",
+    sand = "#ffe5b2",
+    mint = "#94e2cf",
+    milk = "#fff9f3";
+  const jelly = (c) =>
+    repeat(3, (i) =>
+      at(-7 + 7 * i, 0, path("M-1-11C-6-6 1-5-2-1Q1 2 2-2C4-6-1-5 2-11Z", c)),
+    ) +
+    path(
+      "M-14-12C-14-34 14-34 14-12Q12-6 7-10Q4-5 0-10Q-4-5-7-10Q-12-6-14-12Z",
+      c,
+    ) +
+    flat(
+      el(-5, -23, 3, 1.5, milk) +
+        repeat(
+          2,
+          (i) =>
+            el(i ? 5 : -5, -16, 1.2, 1.6, deep) +
+            el(i ? 8 : -8, -14, 2, 1, "#f67d98"),
+        ),
+    ) +
+    path("M-2-14Q0-12 2-14");
+  const tank =
+    repeat(2, (i) => rect(i ? 41 : -50, -18, 9, 18, deep, 2)) +
+    rect(-57, -94, 114, 85, deep, 10) +
+    rect(-52, -89, 104, 68, sea, 8) +
+    flat(
+      path(
+        "M-51-80Q-50-88-43-88H43Q51-88 51-79V-72Q29-79 0-71Q-34-65-51-73Z",
+        water,
+      ) +
+        path("M-33-88H-20L-44-35H-50V-48ZM-14-88H-8L-37-30H-42Z", "#fff4ff32") +
+        path(
+          "M-51-37Q-41-43-22-36Q9-30 32-39Q45-42 51-35V-29Q51-22 43-22H-43Q-51-22-51-30Z",
+          sand,
+        ) +
+        path(
+          "M-45-30Q-51-51-46-60L-41-39Q-36-53-31-52L-38-30ZM27-27Q14-40 17-47L29-33L30-55Q37-52 34-33L44-45Q43-34 36-28Z",
+          mint,
+        ) +
+        repeat(7, (i) =>
+          el(-41 + i * 13, -27 - (i % 3) * 2, 2.1, 1.2, "#e9bb89"),
+        ),
+    ) +
+    fine(
+      at(-13, -41, jelly(pink), 1.38) +
+        at(24, -55, jelly("#dbccff"), 0.9) +
+        repeat(5, (i) =>
+          el(
+            [-38, -34, 9, 13, 41][i],
+            [-74, -65, -44, -51, -71][i],
+            i % 2 ? 2 : 3,
+            i % 2 ? 2 : 3,
+            "#cefaff",
+          ),
+        ),
+    ) +
+    flat(rect(-48, -17, 96, 3, "#939acc", 1.5) + rect(-9, -18, 18, 5, sand, 2));
+  const shell =
+    path(
+      "M-6-6Q-36-24-22-29Q-23-39-13-38Q0-49 13-38Q23-39 22-29Q36-24 6-6Z",
+      pink,
+    ) +
+    fine(path("M-20-28L-6-13M-12-37L-3-14M12-37L3-14M20-28L6-13")) +
+    el(0, -8, 20, 7, "#f78da2") +
+    el(0, -16, 11, 11, milk) +
+    flat(
+      path("M-9-15Q0-5 10-16Q8-6 0-6Q-9-6-9-15", "#edd8eb") +
+        el(-4, -20, 3, 2, "white"),
+    );
+  const pendant =
+    path("M0-88V-55") +
+    rect(-5, -57, 10, 7, deep, 2) +
+    at(0, -2, jelly("#ddbfff"), 1.83);
+  const reef =
+    path(
+      "M-55-23Q-46-31-20-26Q2-32 26-26Q46-31 56-22C65-12 57-3 33-5Q5 1-18-4Q-45 1-55-10Q-62-16-55-23Z",
+      sea,
+    ) +
+    flat(
+      path(
+        "M-55-18Q-40-29-20-22Q10-29 24-23Q45-27 54-19Q61-8 30-9Q2-3-17-8Q-51-3-55-18Z",
+        water,
+      ) +
+        repeat(2, (i) =>
+          at(
+            i ? 39 : -39,
+            -15,
+            path(
+              "M0-6L3-2L10-2L5 1L6 5L0 3L-6 5L-5 1L-10-2L-3-2Z",
+              i ? sand : pink,
+            ) +
+              el(0, 0, 1.6, 0.9, milk) +
+              el(i ? -13 : 13, -3, 2, 1, milk),
+          ),
+        ),
+    );
+  return {
+    198: ["몽글 해파리 수조", "가구", 75, tank, 116, 96, 1.05],
+    199: ["진주 조개등", "바닥", 25, shell, 54, 46, 0.96],
+    200: ["해파리 펜던트등", "천장", 30, pendant, 54, 88, 0.95],
+    201: ["불가사리 러그", "러그", 30, reef, 122, 30, 1.8],
+    202: ["파도 줄무늬 티", "옷", 20, ""],
+    203: ["아기 해파리 핀", "머리", 10, at(0, 0, jelly(pink), 0.94)],
+  };
+}
 const batch = {
   ...firstCollection(),
   ...moonStudy(),
@@ -3890,6 +4763,12 @@ const batch = {
   ...grovePieces(),
   ...snowPieces(),
   ...keepsakes(),
+  ...postOfficePieces(),
+  ...laundryPieces(),
+  ...teaHousePieces(),
+  ...fruitMarketPieces(),
+  ...stationPieces(),
+  ...aquariumPieces(),
 };
 for (const [key, [name, slot, price, artwork]] of Object.entries(batch)) {
   const id = Number(key);
@@ -3960,7 +4839,8 @@ function tile(id) {
     );
   const [w, h] = dims(id);
   const hat = wearable(id) === "hat";
-  const scale = hat ? 1.15 : Math.min(1.35, 60 / w, 49 / h);
+  // The earmuffs span 60 units, including both ear pads.
+  const scale = hat ? (id === 154 ? 1 : 1.15) : Math.min(1.35, 60 / w, 49 / h);
   const y = hat ? 48 : 30.5 + (h * scale) / 2;
   return svg(
     at(35, y, drawObject(itemArt(id), roomPen.tile, scale), scale),

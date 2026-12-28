@@ -5,6 +5,8 @@ import { fixture } from "./auth-fixture.mjs";
 import { writerVersion } from "../server/frame.mjs";
 import {
   catalog,
+  newDisplays,
+  tile,
   shopPlacement,
   souvenirs,
   defaultRoom,
@@ -17,7 +19,7 @@ import {
 import { validateLayout } from "../server/room.mjs";
 
 test("only complete rooms with owned, compatible, nonoverlapping items can be saved", () => {
-  assert.equal(catalog.length, 168);
+  assert.equal(catalog.length, 204);
   assert.equal(earnedCandy(30), 384);
   const valid = (c) => validateLayout(c, startingItems);
   const c = defaultRoom();
@@ -38,6 +40,41 @@ test("only complete rooms with owned, compatible, nonoverlapping items can be sa
       { status: 400 },
       JSON.stringify(override).slice(0, 50),
     );
+  }
+});
+
+test("neighborhood themes display all 36 products in valid, independently purchasable sets", () => {
+  const displays = newDisplays().filter((d) =>
+    ["#post", "#laundry", "#teahouse", "#citrus", "#station", "#lagoon"].includes(d.route),
+  );
+  assert.equal(displays.length, 6);
+  const ids = displays.flatMap((d) => d.ids);
+  assert.deepEqual(
+    ids,
+    Array.from({ length: 36 }, (_, i) => 168 + i),
+  );
+  for (const { ids, layout, pet, gesture, coat, hat } of displays) {
+    const room = { ...defaultRoom(), ...layout, pet, gesture, coat, hat };
+    const visible = [...room.items.map((p) => p.id), coat, hat].filter(
+      (id) => id !== -1,
+    );
+    validateLayout(room, visible);
+    assert.equal(ids.length, 6);
+    for (const id of ids) {
+      assert.ok(visible.includes(id));
+      assert.ok(
+        catalog[id][1] > 0 && !startingItems.includes(id) && !souvenirs.has(id),
+      );
+      assert.doesNotMatch(tile(id), /undefined|NaN/);
+      assert.throws(
+        () =>
+          validateLayout(
+            room,
+            visible.filter((i) => i !== id),
+          ),
+        { status: 400 },
+      );
+    }
   }
 });
 

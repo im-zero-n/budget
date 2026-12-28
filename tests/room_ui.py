@@ -246,12 +246,13 @@ try:
             assert '보유 아이템' in ui.locator('.shopBalance').inner_text()
             capture(p,'shop-check')
             ui.locator('#kind-1').click()
-            assert 0<ui.locator('[data-sample]').count()<153
+            assert 0<ui.locator('[data-sample]').count()<189
             ui.locator('#kind-0').click()
             ui.locator('#filter-sort').select_option(label='테마순')
             assert ui.locator('.themeHeading').count()>5
             click(ui,'browse(1)')
             assert ui.locator('#filter-sort').count()==0
+            assert ui.locator('.themes button').count()==19
             for i in range(ui.locator('.themes button').count()):
                 click(ui,'selectCollection('+str(i)+')')
                 assert ui.locator('[data-sample]').count()>0
@@ -286,7 +287,13 @@ try:
             assert '10개' in u.locator('.wallet').inner_text()
             click(u,'go(2)')
             click(u,'browse(0)')
-            assert u.locator('[data-sample]').count()==153
+            assert u.locator('[data-sample]').count()==189
+            # Use the item ID on the button. Some artwork contains nested SVGs.
+            tight=u.locator('[data-sample]').evaluate_all('''cards=>cards.filter(card=>{
+                const {x,y,width,height}=card.querySelector(':scope > svg').getBBox()
+                return x<1 || y<1 || x+width>69 || y+height>60
+            }).map(card=>card.dataset.sample)''')
+            assert not tight,tight
             u.locator('[data-sample]').evaluate_all('(nodes)=>nodes.forEach(n=>n.click())')
             click(u,'preview(58)')
             assert '실제 배치는 그대로예요.' in u.locator('#fitting').inner_text()
