@@ -254,22 +254,50 @@ try:
             assert ui.locator('#filter-sort').count()==0
             assert ui.locator('.themes button').count()==19
             toggle=ui.locator('#themeToggle')
+            assert toggle.get_attribute('aria-expanded')=='false'
+            assert ui.locator('.themes button:visible').count()==5
+            assert ui.locator('.themes [aria-pressed=true]').is_visible()
+            capture(p,'themes-default')
             toggle.click()
             assert toggle.get_attribute('aria-expanded')=='true'
-            assert ui.locator('.themes').evaluate('e=>e.scrollWidth<=e.clientWidth')
-            capture(p,'themes-expanded')
+            for width in (320,360,390,590,591,768,781,1440,390):
+                p.set_viewport_size({'width':width,'height':840})
+                assert toggle.is_visible()==(width<=590)
+                assert ui.locator('.themePicker').evaluate("""e=>e.scrollWidth<=e.clientWidth &&
+                    e.scrollHeight<=e.clientHeight && [...e.querySelectorAll('.themes button')].every(b=>
+                    b.offsetHeight && b.scrollWidth<=b.clientWidth)"""),width
+            capture(p,'themes-grid')
+            for i in (18,16,17):
+                item=ui.locator('.themes button').nth(i)
+                before=item.evaluate('e=>{e.scrollIntoView({block:"center"});return e.getBoundingClientRect().top}')
+                item.click()
+                assert ui.locator('.themes button:visible').count()==19
+                assert item.get_attribute('aria-pressed')=='true'
+                assert abs(item.evaluate('e=>e.getBoundingClientRect().top')-before)<2
+                assert item.inner_text().strip() in ui.locator('.shopScene').get_attribute('aria-label')
             toggle.click()
             assert toggle.get_attribute('aria-expanded')=='false'
-            toggle.click()
-            click(ui,'selectCollection(18)')
+            for width, count in ((390,5),(320,3),(1440,19),(390,5)):
+                p.set_viewport_size({'width':width,'height':840})
+                assert ui.locator('.themes button:visible').count()==count
+                assert ui.locator('.themes [aria-pressed=true]').is_visible()
+            click(ui,'browse(2)')
+            click(ui,'browse(1)')
+            assert ui.locator('.themes [aria-pressed=true]').inner_text().strip()=='구름 간이역'
             assert toggle.get_attribute('aria-expanded')=='false'
-            assert ui.locator('.themes [aria-pressed=true]').inner_text().strip()=='해파리 수족관'
+            toggle.click()
+            assert toggle.get_attribute('aria-expanded')=='true'
             for i in range(ui.locator('.themes button').count()):
                 click(ui,'selectCollection('+str(i)+')')
                 assert ui.locator('[data-sample]').count()>0
                 assert ' · 토끼 · ' in ui.locator('.shopScene').get_attribute('aria-label')
                 fits(p)
             capture(p,'themes')
+            click(ui,'go(1)')
+            click(ui,'go(2)')
+            click(ui,'browse(1)')
+            assert toggle.get_attribute('aria-expanded')=='false'
+            assert ui.locator('.themes [aria-pressed=true]').is_visible()
             click(ui,'browse(0)')
             click(ui,'preview(58)')
             fits(p)
