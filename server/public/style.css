@@ -1238,23 +1238,33 @@ input:focus-visible {
   border-radius: 50%;
   animation: spin .9s linear infinite;
 }
-#spaces.loading::after {
+#spaces:has([aria-busy=true])::after,
+#spaces.settled::after {
   content: "";
+  pointer-events: none;
   position: absolute;
-  bottom: -2px;
+  bottom: -1px;
   inset-inline: 0;
   z-index: 1;
   height: 3px;
-  background: linear-gradient(90deg,#f0e8fa 35%,#885bb1 50%,#f0e8fa 65%) 0 0 / 220% 100%;
+  background: #9366b8;
+}
+#spaces:has([aria-busy=true])::after {
+  background: linear-gradient(90deg,#dcc9ef 32%,#7645a4 50%,#dcc9ef 68%) 0 0 / 220% 100%;
   animation: spaceSweep 1.25s ease-in-out infinite alternate;
+}
+#spaces.settled::after {animation: spaceFade .45s ease-out forwards;}
+@keyframes spaceFade {
+  0%, 35% {opacity: 1;}
+  to {opacity: 0;}
 }
 @keyframes spaceSweep {
   from {background-position: 16% 0;}
   to {background-position: 84% 0;}
 }
 @media (prefers-reduced-motion: reduce) {
-  #spaces.loading::after, #spaces.loading button[aria-busy=true]::before {animation:none;}
-  #spaces.loading::after {background:#ae90cc;}
+  #spaces:has([aria-busy=true])::after, #spaces.settled::after {animation:none;background:#9366b8;}
+  #spaces.loading button[aria-busy=true]::before {animation:none;}
 }
 #spaceStatus {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;}
 #spaceDelay:empty {display:none;}
