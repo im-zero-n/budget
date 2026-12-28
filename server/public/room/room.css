@@ -720,16 +720,16 @@ body {
   border: 1px solid #5c446421;
   border-radius: 6px;
 }
-.avatar {
+.animalHeading,
+.themeHeadingRow {
   display: flex;
-  justify-content: center;
+  justify-content: space-between;
   align-items: center;
-  background: #faf7f4;
-  border-radius: 14px;
-  margin-bottom: 10px;
+  gap: 6px;
+  margin-bottom: 5px;
 }
-.avatar .hero {
-  width: 130px;
+.animalHeading h3 {
+  margin: 0;
 }
 .presets {
   display: grid;
@@ -1693,6 +1693,26 @@ dialog h2 {
   gap: 5px;
   padding: 4px 0 8px;
   scrollbar-width: thin;
+}
+#themeToggle::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid;
+  border-bottom: 1.5px solid;
+  transform: translateY(-2px) rotate(45deg);
+  margin-inline: 3px;
+}
+#themeToggle[aria-expanded="true"]::after {
+  transform: translateY(2px) rotate(225deg);
+}
+.themes.expanded {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  overflow: visible;
+}
+.themes.expanded button {
+  padding-inline: 5px;
 }
 .themes button,
 .kinds button {

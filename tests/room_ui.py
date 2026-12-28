@@ -253,9 +253,21 @@ try:
             click(ui,'browse(1)')
             assert ui.locator('#filter-sort').count()==0
             assert ui.locator('.themes button').count()==19
+            toggle=ui.locator('#themeToggle')
+            toggle.click()
+            assert toggle.get_attribute('aria-expanded')=='true'
+            assert ui.locator('.themes').evaluate('e=>e.scrollWidth<=e.clientWidth')
+            capture(p,'themes-expanded')
+            toggle.click()
+            assert toggle.get_attribute('aria-expanded')=='false'
+            toggle.click()
+            click(ui,'selectCollection(18)')
+            assert toggle.get_attribute('aria-expanded')=='false'
+            assert ui.locator('.themes [aria-pressed=true]').inner_text().strip()=='해파리 수족관'
             for i in range(ui.locator('.themes button').count()):
                 click(ui,'selectCollection('+str(i)+')')
                 assert ui.locator('[data-sample]').count()>0
+                assert ' · 토끼 · ' in ui.locator('.shopScene').get_attribute('aria-label')
                 fits(p)
             capture(p,'themes')
             click(ui,'browse(0)')
@@ -332,6 +344,8 @@ try:
             assert not u.locator('.wishCard').count()
             click(u,'startEdit()')
             click(u,'setPane(1)')
+            assert u.locator('.inventory h3').all_text_contents()[:2]==['동물 친구','포즈']
+            assert u.locator('.animalHeading button').inner_text()=='자리 바꾸기'
             click(u,"choose('pet',6)")
             pc.once('dialog',lambda dialog:dialog.dismiss())
             pc.click('[data-space=calendar]')
@@ -349,6 +363,17 @@ try:
             click(u,'editDone(true)')
             u.locator('.roomLinks').wait_for()
             assert '0개' in u.locator('.wallet').inner_text()
+            click(u,'go(2)')
+            click(u,'browse(1)')
+            u.locator('.themes button').filter(has_text='겨울 극장').click()
+            scene=u.locator('.shopScene')
+            assert scene.get_attribute('aria-label')=='겨울 극장 · 수달 · 패딩 조끼 · 복슬 귀마개'
+            click(u,'switchLook()')
+            assert scene.get_attribute('aria-label')=='겨울 극장 · 수달 · 구름 솜옷 · 복슬 귀마개'
+            click(u,'preview(152)')
+            click(u,'preview(null)')
+            assert scene.get_attribute('aria-label')=='겨울 극장 · 수달 · 구름 솜옷 · 복슬 귀마개'
+            click(u,'go(1)')
             m=space(p,'room')
             click(m,'startEdit()')
             click(m,'setPane(1)')

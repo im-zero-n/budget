@@ -185,11 +185,13 @@ try:
             close(b)
             btn(a,'돌아가기')
             btn(a,'나비')
+            expect(a.locator('.visitScene .visitorMark')).to_have_text('나')
             cap(a,'visit')
             btn(a,'사진 찍기')
             with a.page.expect_download() as saved:
                 btn(a,'사진 저장')
             image=saved.value.path().read_text()
+            assert 'visitorMark' not in image and '>나<' not in image
             assert '포근한 방' not in image and '나비' not in image and '<svg ' in image
             close(a)
             btn(a,'돌아가기')

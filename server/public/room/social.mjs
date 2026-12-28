@@ -415,7 +415,9 @@ export function createSocial({
       title(esc(visit.name) + "의 방", "", control("돌아가기", "list")) +
       panel(
         "",
-        pair() +
+        '<div class="visitScene">' +
+          pair() +
+          '<span class="visitorMark" aria-label="왼쪽이 내 캐릭터예요">나</span></div>' +
           actions(
             control("방명록", "notes", null, primary),
             control("응원·선물", "cheer"),

@@ -6,6 +6,8 @@ import { writerVersion } from "../server/frame.mjs";
 import {
   catalog,
   newDisplays,
+  names,
+  themeRoom,
   tile,
   shopPlacement,
   souvenirs,
@@ -43,6 +45,28 @@ test("only complete rooms with owned, compatible, nonoverlapping items can be sa
   }
 });
 
+test("theme previews dress the saved animal without changing the room or theme", () => {
+  const displays = newDisplays();
+  const originals = structuredClone(displays);
+  const me = { ...defaultRoom(), coat: null, hat: null, gesture: 6 };
+  for (const pet of names.keys()) {
+    me.pet = pet;
+    const saved = structuredClone(me);
+    for (const display of displays) {
+      for (const alternate of [false, true]) {
+        const preview = themeRoom(me, display, alternate);
+        assert.equal(preview.pet, pet);
+        assert.equal(preview.hat, display.hat);
+        assert.equal(preview.gesture, display.gesture);
+        assert.equal(preview.coat, (alternate && display.secondCoat) || display.coat);
+        assert.deepEqual(preview.items, display.layout.items);
+      }
+    }
+    assert.deepEqual(me, saved);
+  }
+  assert.deepEqual(displays, originals);
+});
+
 test("neighborhood themes display all 36 products in valid, independently purchasable sets", () => {
   const displays = newDisplays().filter((d) =>
     ["#post", "#laundry", "#teahouse", "#citrus", "#station", "#lagoon"].includes(d.route),
@@ -53,8 +77,9 @@ test("neighborhood themes display all 36 products in valid, independently purcha
     ids,
     Array.from({ length: 36 }, (_, i) => 168 + i),
   );
-  for (const { ids, layout, pet, gesture, coat, hat } of displays) {
-    const room = { ...defaultRoom(), ...layout, pet, gesture, coat, hat };
+  for (const display of displays) {
+    const { ids, coat, hat } = display;
+    const room = themeRoom(defaultRoom(), display);
     const visible = [...room.items.map((p) => p.id), coat, hat].filter(
       (id) => id !== -1,
     );
