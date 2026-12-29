@@ -349,6 +349,33 @@ test("per-member rewards, concurrent purchase, calendar, backup and privileges",
   assert.equal(imported.points, 0);
   assert.deepEqual(imported.owned, startingItems);
   assert.equal(imported.progress.closed, false);
+  // Start without loading the calendar or room. Only the first saved record
+  // for today earns candy, including after removal and re-entry.
+  const newcomer = creds("room_new");
+  await service.signup({ ...newcomer, again: newcomer.password, nickname: "처음" });
+  const c = await service.login(newcomer);
+  const fresh = await api(c, "book");
+  assert.equal(fresh.activity.points, 0);
+  let rev = fresh.revision;
+  async function saveNew(transactions) {
+    const saved = await api(c, "book", {
+      expected: rev, binding: fresh.binding, request: randomUUID(),
+      body: { ...body, months: { "2026-12": { budgetsById: { test: 10000 }, transactions } } },
+    });
+    rev = saved.revision;
+    return saved;
+  }
+  assert.equal((await saveNew([row(30)])).activity.points, 0);
+  const first = await saveNew([row(30), row(31)]);
+  assert.equal(first.candyEarned, 10);
+  assert.equal(first.activity.points, 10);
+  assert.equal((await api(c, "book")).activity.points, 10);
+  assert.equal((await saveNew([])).activity.points, 10);
+  assert.equal((await saveNew([row(31)])).candyEarned, undefined);
+  const welcome = await api(c, "room", { binding: fresh.binding, revision: rev, action: "read" });
+  assert.equal(welcome.start, "2026-12-31");
+  assert.deepEqual(welcome.progress.paid, [31]);
+  assert.equal(welcome.points, 10);
   await service.logout(mobile);
   await api(
     mobile,

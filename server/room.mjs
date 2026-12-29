@@ -124,17 +124,40 @@ function reconcile(p, m, records, today) {
   return s;
 }
 
+// Only the account owner receives this compact snapshot, never a visitor.
+function activity(p, today) {
+  const periods = Object.keys(p.months).sort().reverse();
+  const latest = periods.find(m => p.months[m].paid.length);
+  const current = p.months[today.slice(0, 7)];
+  return {
+    today, points: p.points, version: p.version,
+    zero: !!current?.zero.includes(Number(today.slice(-2))),
+    last: latest ? dateOf(latest, Math.max(...p.months[latest].paid)) : null,
+  };
+}
+export async function bookActivity(db, token, clock) {
+  const row = await profile(db, token);
+  return activity(row.profile ?? newProfile(), dayInKorea(clock));
+}
+
 // After the ledger commit, reconcile just the submitted months. A failed secondary
 // update must not turn an acknowledged book save into a retry of the same write.
 export async function savedDays(db, t, write, revision, clock, participate) {
   return db.transaction(async (tx) => {
     const row = await profile(tx, t),
-      p = row.profile;
-    if (!p?.start || row.revision !== revision || p.lastRevision === revision)
-      return;
+      p = row.profile ?? newProfile();
+    if (row.revision !== revision) return;
+    if (p.lastRevision === revision) return { activity: activity(p, dayInKorea(clock)) };
     const today = dayInKorea(clock),
       current = today.slice(0, 7),
       points = p.points;
+    // A budget edit or historical entry alone doesn't enroll or back-credit an account.
+    if (!p.start) {
+      const day = Number(today.slice(-2));
+      if (!recorded(write.body, current).has(day) || p.months[current]?.excluded.includes(day))
+        return { activity: activity(p, today) };
+      p.start = today;
+    }
     for (const m of Object.keys(write.body.months)) {
       if (p.months[m] || (m >= p.start.slice(0, 7) && m <= current))
         reconcile(p, m, recorded(write.body, m), today);
@@ -150,7 +173,7 @@ export async function savedDays(db, t, write, revision, clock, participate) {
     await profile(tx, t, p);
     if (participate && p.points > points)
       await participate(tx, t, today, revision);
-    return p.points - points;
+    return { activity: activity(p, today), ...(p.points > points ? { candyEarned: p.points - points } : {}) };
   });
 }
 
@@ -171,7 +194,7 @@ export function restoreBook(db, t, write, clock) {
     }
     p.version++;
     await profile(tx, t, p);
-    return result;
+    return { ...result, activity: activity(p, dayInKorea(clock)) };
   });
 }
 
@@ -295,6 +318,8 @@ export function personalRoom(db, t, input, clock, social) {
       await profile(tx, t, p);
     }
     const { months, ...result } = p;
-    return { ...result, scenery, today, month: m, progress: s, eligible };
+    const prior = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5) - 2, 1)).toISOString().slice(0, 7);
+    const priorZero = p.months[prior]?.zero ?? [];
+    return { ...result, scenery, today, month: m, priorZero, progress: s, eligible, activity: activity(p, today) };
   });
 }

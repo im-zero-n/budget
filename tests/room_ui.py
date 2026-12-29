@@ -357,7 +357,7 @@ try:
             pc=page(1440)
             check_transitions(pc)
             u=space(pc,'room')
-            assert '10개' in u.locator('.wallet').inner_text()
+            assert pc.inner_text('#candies')=='10'
             click(u,'go(2)')
             click(u,'browse(0)')
             assert u.locator('[data-sample]').count()==189
@@ -423,7 +423,7 @@ try:
             capture(pc,'editor-check')
             click(u,'editDone(true)')
             u.locator('.roomLinks').wait_for()
-            assert '0개' in u.locator('.wallet').inner_text()
+            assert pc.inner_text('#candies')=='0'
             click(u,'go(2)')
             click(u,'browse(1)')
             u.locator('.themes button').filter(has_text='겨울 극장').click()

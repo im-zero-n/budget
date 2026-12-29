@@ -178,7 +178,7 @@ try:
             close(b)
             btn(b,'돌아가기')
             btn(b,'내 방으로')
-            expect(b.locator('.wallet')).to_have_text('5개')
+            expect(b.page.locator('#candies')).to_have_text('5')
             b.locator('.wallet').click()
             assert '친구 선물' in b.locator('dialog').inner_text()
             cap(b,'gift-receipt')

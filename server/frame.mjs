@@ -20,7 +20,8 @@ replace(
 @media(max-width:520px){#toast-container .feedback-toast[data-type=success]{font-size:12px;padding:3px 10px}}
 html.over-calendar,html.over-calendar body{background:transparent!important;overflow:hidden!important}
 .over-calendar body>:not(#edit-modal,#toast-container,#common-confirm){visibility:hidden!important}
-${read('src/group-icons.css')}</style></head>`,
+${read('src/group-icons.css')}
+${read('src/record-day.css')}</style></head>`,
 );
 replace(
   '    const isDemo = window.parent',
@@ -60,7 +61,7 @@ replace(
   null,
   '        persistLedger(appState, options);\n        if(options.localOnly)lab.view(appState);',
 );
-replace('    // Startup reads', '</script>', '    closeStart();\n' + read('src/book-bootstrap.js'));
+replace('    // Startup reads', '</script>', '    closeStart();\n' + read('src/record-day.js') + '\n' + read('src/book-bootstrap.js'));
 replace(
   '    function getStatusInfo(budget, remaining) {\n      if (remaining < 0) {',
   null,
@@ -135,6 +136,11 @@ replace(
 );
 replace('    function refreshDay(){',null,
   '    function refreshDay(){\n      if(lab.demoDate)return;');
+replace('      let targetLedger = getCurrentMonth();', null,
+  '      if (!(await window.confirmEntryMonth(date))) return;\n      let targetLedger = getCurrentMonth();');
+replace('      renderMonthlyComparison(sortedKeys);\n      renderFixedPlanSection();', null,
+  '      renderMonthlyComparison(sortedKeys);\n      renderFixedPlanSection();\n      window.paintDay?.(lab.activity);');
+replace('      lastDate=today;', null, '      lastDate=today;\n      window.paintDay?.(lab.activity);');
 // Normalize only the bundled template, before CSP hashing and before loading any user data.
 replace(
   '<dialog class="ledger-tool" id="organizer"',

@@ -1,0 +1,19 @@
+#day-strip[hidden], #entry-date-label[hidden] {display:none!important}
+#day-strip {display:flex;align-items:center;flex-wrap:wrap;gap:7px;background:#fbf9ff;border:1px solid #e8dff2;border-radius:14px;padding:9px 14px;color:#604c74;font-size:14px}
+#day-strip svg {width:23px;flex:none}
+#day-strip b {flex:1 1 auto;word-break:keep-all;line-height:1.5}
+#day-strip button,#day-strip select {width:auto;min-height:33px;padding:5px 12px;border-radius:9px;border:1px solid #e2d8ee;background:white;color:#675079;font-size:13px;line-height:1.4}
+#day-strip .day-primary {background:#eee6f8;color:#573d72}
+#entry-date-label {display:block;color:#86551b;background:#fff6e4;padding:6px 10px;border-radius:9px;margin:6px 0 10px;font-size:13px}
+#day-strip:not(:has(button)){background:transparent;border-color:transparent;padding:0 3px;color:#556f62;font-size:13px}
+@media(max-width:760px){
+ #day-strip {font-size:13px;gap:5px;padding:7px 9px}
+ #day-strip svg{width:19px}
+ #day-strip button,#day-strip select{font-size:12px;padding:4px 8px}
+ #day-strip b {flex:1 1 70px}
+ #day-strip:has(select) b {flex-basis:100%}
+ #day-strip:has(select) select {flex:1 1 130px;min-width:0}
+ #day-strip:has(select) {justify-content:flex-end}
+ #day-strip:not(:has(button)){font-size:12px}
+ body:has(#day-strip[data-entry]) #quick-jump {display:none}
+}
