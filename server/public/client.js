@@ -35,6 +35,11 @@ function recordNotice(label, earned = 0) {
   const reward = Number.isSafeInteger(earned) && earned > 0 ? earned : 0;
   const message = label === '지출' ? '지출을 추가했어요.' : '무지출을 기록했어요.';
   window.toast(message);
+  if (reward) {
+    const balance = $('balance');
+    balance.classList.add('earned');
+    setTimeout(() => balance.classList.remove('earned'), 700);
+  }
   // Use the status slot on small screens without hiding the keyboard or quick amounts.
   const hint = document.createElement('span');
   hint.className = 'recordHint';
@@ -396,7 +401,44 @@ function deviceView(key) {
     },
   };
 }
-function mount(body) {
+$('balance').prepend($('candyMark').content.firstElementChild.cloneNode(true));
+function showActivity(info) {
+  if (!window.lab) return;
+  if (info) {
+    const ledger = practice ? contents().exportLedger() : base?.body;
+    const month = ledger?.months?.[info.today.slice(0, 7)];
+    info = {...info, recorded: !!month?.transactions.some(t => t.date === info.today)};
+  }
+  window.lab.activity = info;
+  if (!practice && base) base.activity = info;
+  $('balance').hidden = !info;
+  if (info) {
+    text('candies', info.points.toLocaleString('ko-KR'));
+    $('balance').setAttribute('aria-label', '별사탕 ' + info.points + '개');
+  }
+  contents()?.paintDay?.(info);
+}
+async function zeroToday(context, date) {
+  if (busy || roomFrame || context !== window.lab ||
+      date !== context.activity?.today || context.activity.zero) return;
+  if (blocked || dirty()) return window.toast('가계부 저장을 마친 뒤 무지출을 표시해 주세요.');
+  const before = context.activity.points;
+  await task('무지출 저장 중', async () => {
+    const data = {action:'zero', month:date.slice(0,7), day:Number(date.slice(-2)), active:true};
+    let result;
+    if (practice) {
+      const { practiceSpace } = await import('/practice/practice.mjs');
+      result = practiceSpace(context.trial, contents().exportLedger()).call(data);
+    } else {
+      result = await bound('room', {...data, revision:base.revision, version:context.activity.version});
+    }
+    if (context !== window.lab) return;
+    showActivity(result.activity);
+    recordNotice('무지출', result.points - before);
+  }, code => window.toast(code === 409 ? '다른 기기의 기록을 먼저 불러와 주세요.' :
+    '무지출을 표시하지 못했어요. 기록 달력을 확인해 주세요.'), {inline:$('state')});
+}
+function mount(body, restored = false) {
   resetSpace();
   const prefs = !practice && /^[a-f0-9]{64}$/.test(base.viewKey) ? deviceView(base.viewKey) : null;
   frame?.remove();
@@ -406,6 +448,8 @@ function mount(body) {
   $('points').replaceChildren();
   const now = new Date();
   const context = (window.lab = {
+    restored,
+    zero: date => zeroToday(context, date),
     demoDate: practice ? new Date(now.getFullYear(),now.getMonth()+1,0) : null,
     async added() {
       if (window.lab !== context) return;
@@ -420,7 +464,9 @@ function mount(body) {
       try {
         const { practiceSpace } = await import('/practice/practice.mjs');
         if (window.lab !== context || !practice || frame.hidden) return;
-        earned = practiceSpace(context.trial, sample).earned;
+        const demo = practiceSpace(context.trial, sample);
+        earned = demo.earned;
+        showActivity(demo.call({action:'read'}).activity);
       } catch { /* The next practice tab can reconcile the sample. */ }
       if (window.lab === context && practice && !frame.hidden) recordNotice('지출', earned);
     },
@@ -488,8 +534,18 @@ function mount(body) {
   frame.src = '/frame';
   return new Promise((resolve) => {
     const check = frame.onload;
-    frame.onload = () => {
+    frame.onload = async () => {
       check();
+      if (context === window.lab && contents().bookReady) {
+        if (!practice) showActivity(base.activity);
+        else try {
+          const { practiceSpace } = await import('/practice/practice.mjs');
+          if (context === window.lab) {
+            const trial = practiceSpace(context.trial, contents().exportLedger());
+            showActivity(trial.call({action:'read'}).activity);
+          }
+        } catch { /* The ledger remains usable without the optional practice artwork. */ }
+      }
       resolve();
     };
     $('workspace').append(frame);
@@ -911,6 +967,7 @@ async function flush() {
         earned += saved.candyEarned || 0;
       }
       base.body = pending.snapshot;
+      if (base.personalRoom) showActivity(saved.activity);
       base.monthWrites = true;
       pending = null;
     }
@@ -1026,7 +1083,8 @@ $('file').onchange = async () => {
         base.revision = saved.revision;
         base.body = structuredClone(data);
         base.monthWrites = true;
-        await mount(data);
+        base.activity = saved.activity;
+        await mount(data, true);
         if (!frame.isConnected) return;
         status('계정에 복원했어요.');
         $('restore').disabled = false;
@@ -1118,6 +1176,7 @@ function resetSpace(){
   roomFrame=null;
   syncRoomHistory();
   $('spaces').hidden=true;
+  $('balance').hidden=true;
   markSpace('book');
 }
 function canLeaveSpace(){
@@ -1141,7 +1200,7 @@ function leaveSpace(){
   if (roomFrame) showSpace('book',frame);
   return true;
 }
-$('spaces').onclick=event=>switchSpace(event.target.dataset.space);
+$('spaces').onclick=event=>switchSpace(event.target.closest('[data-space]')?.dataset.space);
 async function switchSpace(space, returnDate) {
   if(!space || busy || calendarEditor || (!practice && !base?.personalRoom))return;
   const book=space==='book';
@@ -1199,6 +1258,12 @@ async function switchSpace(space, returnDate) {
     checkRevision();
     await view.contentWindow.openSpace({
       ...source, space, returnDate, breakdown:contents().calendarBreakdown, active:current.activeMonth,
+      activity(info) {
+        if (currentView() && info) {
+          if (roomFrame === view) showActivity(info);
+          else view.initialActivity = info;
+        }
+      },
       layersChanged(){if(view===roomFrame)syncRoomHistory();},
       editExpense: contents().editFromCalendar && function(date, id){
         if (busy || calendarEditor || view !== roomFrame || !currentView()) return;
@@ -1296,6 +1361,7 @@ async function switchSpace(space, returnDate) {
     }
     if(!book)checkRevision();
     showSpace(space,view);
+    if (!book && view.initialActivity) showActivity(view.initialActivity);
   },code=>{
     if(!book)view.remove();
     window.toast(code===409?'다른 기기에서 저장했어요. 새로고침해 주세요.':code===401?message(code):'화면을 열지 못했어요. 탭을 다시 눌러 주세요.');

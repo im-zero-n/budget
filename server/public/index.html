@@ -163,9 +163,10 @@
           <button id="exit">데이터 관리</button><button id="profile">계정 관리</button>
         </header>
         <nav id="spaces" aria-label="화면 선택" hidden>
-          <button data-space="book" aria-pressed="true">가계부</button>
-          <button data-space="calendar" aria-pressed="false">기록 달력</button>
-          <button data-space="room" aria-pressed="false">내 방</button>
+          <button data-space="book" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6V3ZM3 7h5M3 12h5M3 17h5m4-9h4m-4 4h3"/></svg>가계부</button>
+          <button data-space="calendar" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM8 3v4m8-4v4M3 10h18m-13 5 3 3 5-5"/></svg>기록 달력</button>
+          <button data-space="room" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 11 12 3l10 8M5 9v10a2 2 0 0 0 2 2h3v-7h4v7h3a2 2 0 0 0 2-2V9"/></svg>내 방</button>
+          <span id="balance" hidden title="보유 별사탕"><span id="candies"></span></span>
         </nav>
         <div id="spaceDelay" aria-hidden="true"></div>
         <div id="reminder" hidden>

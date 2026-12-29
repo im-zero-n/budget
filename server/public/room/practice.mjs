@@ -111,10 +111,12 @@ export function practiceSpace(trial, ledger) {
       default: throw 400;
     }
     const { today, points, history, owned, likes, scenery } = s;
+    const prior = new Date(Date.UTC(+month.slice(0, 4), +month.slice(5) - 2, 1)).toISOString().slice(0, 7);
     return structuredClone({
       today, month, points, history, owned, likes, layout: s.layout,
       scenery: { ...scenery, pending: s.friends.filter(f => f.state === "in" || f.invited).length },
-      progress: p, eligible: month <= trial.month,
+      progress: p, priorZero: s.months[prior]?.zero ?? [], eligible: month <= trial.month,
+      activity: { points, today, zero: !!s.months[trial.month]?.zero.includes(+today.slice(-2)) },
     });
   }
 

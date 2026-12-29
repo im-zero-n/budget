@@ -48,6 +48,8 @@
       return empty;
     }
     const initial=lab.start(createSampleState(),starterBook());
+    if (!lab.restored && Object.hasOwn(initial.months,getCurrentMonthKey()))
+      initial.activeMonth=getCurrentMonthKey();
     appState=initial;
     txDateSortOrder=initial.txDateSortOrder;
     selectedCompareMonths=appState.selectedCompareMonths;

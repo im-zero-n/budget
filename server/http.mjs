@@ -184,7 +184,11 @@ export function server({ service, origin, db, railway = false, personalRoom = fa
         ?.slice(cookie.length + 1);
       if (req.method === 'GET' && req.url === '/api/book') {
         const data = await book(db, t);
-        if(personalRoom) data.personalRoom=true;
+        if(personalRoom) {
+          data.personalRoom=true;
+          try { data.activity=await (await import('./room.mjs')).bookActivity(db,t,roomClock); }
+          catch { /* Calendar availability must never block access to the book. */ }
+        }
         if(villageOn) data.village=true;
         const { uid, nickname, welcomed, backup_at, joined_at, expires_at, admin } = await service.session(t);
         // Stable across sessions without persisting a login name or session binding.
@@ -224,9 +228,9 @@ export function server({ service, origin, db, railway = false, personalRoom = fa
         const saved = await book(db, t, write);
         if (personalRoom) {
           try {
-            const earned = await (await import('./room.mjs')).savedDays(db,t,write,saved.revision,roomClock,
+            const awards = await (await import('./room.mjs')).savedDays(db,t,write,saved.revision,roomClock,
               villageOn?(await import('./village.mjs')).participate:null);
-            if (earned > 0) saved.candyEarned = earned;
+            Object.assign(saved, awards);
           } catch { /* The next room read reconciles from the authoritative book. */ }
         }
         return reply(200, saved);

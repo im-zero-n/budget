@@ -83,6 +83,7 @@ function button(label, cmd, cls = "", disabled = false) {
 }
 function apply(state) {
   snapshot = state;
+  link.activity?.(state.activity);
   pendingRequests = state.scenery?.pending ?? pendingRequests;
   month = state.month;
   points = state.points;
@@ -291,16 +292,35 @@ function recordGoal() {
   return '<div class="recordGoal">' + strip + "<small>" + label + "</small></div>";
 }
 
+// Only forecast from daily records and attainable seven-day bonuses.
+// A month change resets the bonus counter, but never the user's balance.
+function wishDays(cost) {
+  let left = cost - points, count = snapshot.progress.paid.length;
+  if (left <= 0 || month !== snapshot.today.slice(0,7)) return "";
+  let date = new Date(snapshot.today + "T00:00:00Z"), days = 0;
+  for (let i = 0; i < 366; i++, date.setUTCDate(date.getUTCDate() + 1)) {
+    const key = date.toISOString().slice(0, 7), d = date.getUTCDate();
+    if (i && d === 1) count = 0;
+    if (key === month && (snapshot.progress.paid.includes(d) || snapshot.progress.excluded?.includes(d))) continue;
+    days++;
+    left -= earnedCandy(count + 1) - earnedCandy(count);
+    count++;
+    if (left <= 0) return "하루 한 번 기록하면 약 " + days + "일";
+  }
+  return "";
+}
 function wishCard() {
   const id = [...liked]
     .filter(i => !owned.has(i) && !souvenirs.has(i) && catalog[i]?.[1] > 0)
     .sort((a, b) => catalog[a][1] - catalog[b][1])[0];
   if (id == null) return "";
   const [name, price] = catalog[id];
+  const estimate = wishDays(price);
   return button(
     '<span class="wishArt">' + tile(id) + "</span><span><b>찜한 " + escapeText(name) +
     "</b><small>" + (price > points ? "별사탕 " + (price - points) + "개 더 모으면 돼요." : "이제 살 수 있어요!") +
-    '</small></span><span class="wishLink">상점 보기 ›</span>',
+    '</small><progress max="' + price + '" value="' + Math.min(price,points) + '" aria-label="구매까지 모은 별사탕"></progress>' +
+    '<small>' + points + ' / ' + price + '개' + (estimate ? ' · ' + estimate : '') + '</small></span><span class="wishLink">상점 보기 ›</span>',
     "viewWish(" + id + ")", "wishCard",
   );
 }
@@ -331,7 +351,7 @@ function recordCard() {
     ? zero ? "오늘은 무지출" : recorded ? "오늘 기록 완료" : "오늘은 어땠나요?"
     : Number(month.slice(5)) + "월 기록";
   return panel(
-    '<div class="split"><h2>' + heading + "</h2>" +
+    '<div class="split"><h2 class="mood">' + mascot(zero ? 4 : recorded ? 3 : 2) + heading + "</h2>" +
       button(recorded ? "오늘 내역" : "오늘 기록", "todayEntry()") + "</div>",
     "<small>" + Number(month.slice(5)) + "월 별사탕 적립 " + snapshot.progress.paid.length +
       "일</small>" + recordGoal() + wishCard(),
@@ -346,7 +366,7 @@ function home() {
     title(
       escapeText(link.nickname) + "의 방",
       link.practice ? "예시 별사탕으로 방을 꾸며 보세요." : "",
-      button(candyIcon + points + "개", "wallet()", "wallet"),
+      button(candyIcon + "별사탕 내역", "wallet()", "wallet"),
     ) +
     panel(
       "",
@@ -646,13 +666,14 @@ function compact(n) {
 
 function missing() {
   return Array.from({ length: dayCount() }, (_, i) => i + 1).filter(
-    d => iso(d) < snapshot.today && !spends(d).length && !snapshot.progress.zero.includes(d),
+    d => (!snapshot.start || iso(d) >= snapshot.start) && iso(d) < snapshot.today && !spends(d).length && !snapshot.progress.zero.includes(d),
   );
 }
 function gapNotice() {
+  if (snapshot.progress.closed) return "";
   const n = missing().length;
   if (!n) return "";
-  return '<div class="gapNotice"><span>아직 기록이 없는 날이 ' + n + "일 있어요.</span>" +
+  return '<div class="gapNotice"><span>비어 있는 날짜 ' + n + "일</span>" +
     button("확인하기", "gaps()", "mini") + "</div>";
 }
 function gaps() {
@@ -663,17 +684,44 @@ function gaps() {
       dates.join("") + "</div>",
   );
 }
+const isSaving = t => t.isSavings ?? String(t.note || "").includes("적금");
+function mascot(gesture) {
+  return '<svg aria-hidden="true" class="dayPet" viewBox="-5 -8 88 92">' +
+    pet({...me, gesture}, 0, 0) + '</svg>';
+}
 function recap(days, p) {
   const rows = link.breakdown(bookMonth(), true).filter(c => c.target > 0);
-  const ok = rows.filter(c => c.spent <= c.target).length;
+  const byId = new Map();
+  for (const t of bookMonth().transactions) {
+    const flag = isSaving(t) ? 2 : 1;
+    byId.set(t.categoryId, (byId.get(t.categoryId) || 0) | flag);
+  }
+  let spend = 0, within = 0, save = 0, met = 0, mixed = 0, unused = 0;
+  for (const r of rows) {
+    const kind = r.ids.reduce((bits,id) => bits | (byId.get(id) || 0), 0);
+    if (kind === 3) mixed++;
+    else if (kind === 2) { save++; if (r.spent >= r.target) met++; }
+    else if (kind === 1) { spend++; if (r.spent <= r.target) within++; }
+    else unused++;
+  }
+  const prior = new Date(Date.UTC(+month.slice(0,4), +month.slice(5)-2, 1)).toISOString().slice(0,7);
+  const last = link.ledger.months[prior];
+  const previous = new Set([...(snapshot.priorZero || []), ...(last?.transactions || []).map(t=>+t.date.slice(-2))]);
+  const diff = days.size - previous.size;
   const earned = earnedCandy(p.paid.length) + reward.close;
   const summary = [
     ["기록한 날", days.size + "일"],
     ["무지출", p.zero.length + "일"],
-    ["예산 이내 항목", rows.length ? ok + " / " + rows.length + "개" : "미설정"],
-    ["기록·결산 보상", candyIcon + earned + "개"],
+    ...(spend ? [["예산을 지킨 소비 항목", within + " / " + spend + "개"]] : []),
+    ...(save ? [["목표를 채운 저축 항목", met + " / " + save + "개"]] : []),
+    ...(mixed ? [["소비와 저축이 섞인 항목", mixed + "개"]] : []),
+    ...(unused ? [["기록이 없는 예산 항목", unused + "개"]] : []),
+    ...(!rows.length ? [["항목별 예산", "미설정"]] : []),
+    ["이달의 기록·결산 보상", candyIcon + earned + "개"],
   ];
-  return '<div class="recap">' +
+  const comparison = previous.size && diff > 0 ? "지난달보다 " + diff + "일 더 기록했어요!" :
+    "기록 " + earnedCandy(p.paid.length) + "개와 결산 " + reward.close + "개를 모았어요.";
+  return '<div class="celebrate">' + mascot(3) + '<span>' + comparison + '</span></div><div class="recap">' +
     summary.map(([k, v]) => "<span>" + k + "</span><b>" + v + "</b>").join("") + "</div>";
 }
 
@@ -704,7 +752,7 @@ function calendar() {
         .join("");
       const savings = sum(
         transactions.filter(
-          (t) => t.isSavings ?? String(t.note || "").includes("적금"),
+          (t) => isSaving(t),
         ),
       );
       const savedOnly = savings === n && n > 0;
@@ -713,13 +761,14 @@ function calendar() {
         : savings
           ? "저축 " + won(savings) + " 포함"
           : "";
-      const over = target > 0 && n > target && !savedOnly;
+      const mixed = savings > 0 && !savedOnly;
+      const over = target > 0 && n > target && !savedOnly && !mixed;
       const rate = target ? (n / target) * 100 : 0;
-      const bar = target
+      const bar = target && !mixed
         ? '<svg class="usage" aria-hidden="true" viewBox="0 0 100 4" preserveAspectRatio="none"><rect width="100" height="4" fill="#f2edf4"/><rect width="' +
           Math.min(100, rate) +
           '" height="4" fill="' +
-          (savedOnly ? "#15803d" : color) +
+          (mixed ? "#9b83bb" : savedOnly ? (n >= target ? "#15803d" : "#9771b8") : color) +
           '"/></svg>'
         : "";
       return (
@@ -735,7 +784,7 @@ function calendar() {
           .filter(Boolean)
           .join(" · ") +
         "</small>" +
-        (target
+        (target && !mixed
           ? "<small" +
             (over ? ' class="over"' : "") +
             ">" +
@@ -761,7 +810,7 @@ function calendar() {
       const d = i + 1,
         amount = sum(spends(d)),
         zero = p.zero.includes(d);
-      const state = amount ? "checked" : zero ? "zero" : iso(d) < today ? "gapDay" : "";
+      const state = amount ? "checked" : zero ? "zero" : iso(d) < today && (!snapshot.start || iso(d) >= snapshot.start) ? "gapDay" : "";
       return button(
         d +
           '<span class="daily">' +
@@ -769,7 +818,7 @@ function calendar() {
             ? compact(amount)
             : zero
               ? sprout + "무지출"
-              : iso(d) <= today
+              : iso(d) <= today && (!snapshot.start || iso(d) >= snapshot.start)
                 ? "＋"
                 : "") +
           "</span>",
@@ -789,7 +838,7 @@ function calendar() {
   const gift = monthGifts[Number(month.slice(5)) - 1];
   const canClose = p.paid.some((d) => days.has(d));
   const note = p.closed
-    ? `결산을 마치고 별사탕 ${reward.close}개를 받았어요. 내역은 계속 수정할 수 있어요.`
+    ? `결산을 마치고 별사탕 ${reward.close}개를 받았어요. 기록은 계속 수정할 수 있어요.`
     : !eligible
       ? "참여 기간에 해당하는 달에만 보상을 받아요."
       : !canClose
@@ -798,7 +847,7 @@ function calendar() {
           ? last + "일부터 결산할 수 있어요."
           : "이번 달의 기록을 확인하고 선물을 받아 보세요.";
   const saved = sum(
-    rows.filter((t) => t.isSavings ?? String(t.note || "").includes("적금")),
+    rows.filter((t) => isSaving(t)),
   );
   return (
     title(
@@ -823,7 +872,7 @@ function calendar() {
       "<h2>이달의 기록 <em>" + days.size + "일</em></h2>",
       "<p>무지출 " + p.zero.length + "일 · 지출 " + rows.length + "건" +
         (eligible ? " · 별사탕 적립 " + p.paid.length + "일" : "") +
-        "</p>" + recordGoal() + gapNotice(),
+        "</p>" + (p.closed ? "" : recordGoal() + gapNotice()),
       "recordSummary",
     ) +
     panel(
