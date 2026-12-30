@@ -20,6 +20,13 @@ replace(
 @media(max-width:520px){#toast-container .feedback-toast[data-type=success]{font-size:12px;padding:3px 10px}}
 html.over-calendar,html.over-calendar body{background:transparent!important;overflow:hidden!important}
 .over-calendar body>:not(#edit-modal,#toast-container,#common-confirm){visibility:hidden!important}
+/* When navigation is available, its desktop heading replaces the inline title. */
+.space-title body .max-w-6xl {padding-top:15px}
+.space-title header.bg-white h1 {display:none}
+.space-title header.bg-white>div:first-child {width:100%;gap:0}
+.space-title header.bg-white>div:first-child>div:has(#previous-ledger[hidden]) {display:none}
+.space-title header.bg-white .relative:has(>.month-navigation) {width:100%;margin:0}
+.space-title .month-navigation {margin-right:auto}
 ${read('src/group-icons.css')}
 ${read('src/record-day.css')}</style></head>`,
 );

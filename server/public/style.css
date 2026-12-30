@@ -833,7 +833,8 @@ dialog .row button {
 }
 @container (min-width: 768px) {
   /* Match the ledger’s centered 72rem wrapper and its inner padding. */
-  #workspace > header {
+  #workspace > header,
+  #workspace > #spaces {
     padding-inline: max(1.5rem, 50% - 34.5rem);
   }
 }
@@ -1197,29 +1198,70 @@ input:focus-visible {
   #opening, .connecting { animation: none; }
 }
 
+/* Keep the balance outside the three equal navigation targets. */
 #spaces {
   position: relative;
-  background: white;
-  display: flex;
-  justify-content: center;
+  flex: none;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
   gap: 4px;
+  min-height: 48px;
   padding: 5px 12px;
   border-bottom: 1px solid #e7dfed;
+  font-family: G, sans-serif;
 }
+#space-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 auto 0 0;
+  min-width: 0;
+  color: #54475c;
+  font-size: 19px;
+}
+#space-title svg {flex: none}
+#space-name {white-space: nowrap; overflow: hidden; text-overflow: ellipsis}
 #spaces button {
   display: inline-flex;
   justify-content: center;
   align-items: center;
-  font-family: G,sans-serif;
-  min-width: 100px;
-  color: #61546b;
+  flex: 0 0 103px;
+  min-height: 36px;
+  padding: 0;
+  border-radius: 20px;
+  color: #74677e;
   font-size: 15px;
-  padding: 6px;
   white-space: nowrap;
 }
-#spaces button[aria-pressed=true] {background:#f0e8fa;color:#5f4080;font-weight:bold;}
+#spaces button[aria-pressed=true] {background:#f0e8f9;color:#60407e;font-weight:bold}
+#balance {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin-inline-start: 6px;
+  min-width: 68px;
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid #ebd5af;
+  border-radius: 999px;
+  background: #fffaec;
+  color: #805733;
+  font-size: 14px;
+  line-height: 1.2;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+}
+#balance svg {width:20px;height:20px;flex:none}
 @media(max-width:760px){
-  #spaces button {font-size:13px;min-width:84px;padding:6px 3px;}
+  #spaces {min-height:44px;padding-block:3px}
+  #spaces button {flex:1 1 0;font-size:13px}
+  #balance {font-size:13px;min-width:62px;min-height:28px;padding-inline:9px}
+  #balance svg {width:18px;height:18px}
+}
+@media(max-width:380px){
+  #spaces {padding-inline:8px;gap:3px}
 }
 /* The active tab still labels the visible frame while the outlined tab loads. */
 #workspace[inert] #spaces button[aria-pressed=false] {background:transparent;}
@@ -1230,13 +1272,16 @@ input:focus-visible {
 #spaces.loading button[aria-busy=true]::before {
   content: "";
   box-sizing: border-box;
-  width: .95em;
-  height: .95em;
+  width: 1.15em;
+  height: 1.15em;
   margin-right: 5px;
   border: 2px solid #e4d9ef;
   border-top-color: currentColor;
   border-radius: 50%;
   animation: spin .9s linear infinite;
+}
+@media(max-width:380px){
+  #spaces.loading button[aria-busy=true]::before {content:none}
 }
 #spaces:has([aria-busy=true])::after,
 #spaces.settled::after {
@@ -1320,30 +1365,6 @@ iframe.calendar-editor { position: absolute; inset: 0; height: 100%; z-index: 4;
   }
 }
 
-/* The three destinations share a baseline. The candy count is a read-only balance. */
-#spaces {align-items:center;gap:5px;padding:7px 12px}
-#spaces button {gap:6px;min-width:112px;border-radius:12px;padding:8px 15px}
-#spaces button svg {width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
-#spaces.loading button[aria-busy=true] svg {display:none}
-#spaces.loading button[aria-busy=true]::before {margin:0}
-#spaces button[aria-pressed=true] {box-shadow:inset 0 0 0 1px #e2d4f0}
-#balance {display:inline-flex;align-items:center;gap:5px;margin-left:12px;padding:5px 10px;background:#fff4e1;color:#754c2c;border-radius:20px;font-weight:bold;font-size:14px;font-variant-numeric:tabular-nums}
-#balance svg {width:18px;height:18px}
-@media(max-width:760px){
-  #spaces {gap:3px;padding:5px 7px}
-  #spaces button {min-width:0;gap:4px;font-size:13px;padding:7px 9px;border-radius:10px}
-  #balance {font-size:13px;gap:3px;margin-left:4px;padding:5px 8px}
-  #balance svg {width:16px;height:16px}
-}
-@media(max-width:374px){
-  #spaces button {padding-inline:7px}
-  #spaces button svg {display:none}
-  #balance {padding-inline:6px}
-}
-#spaces.loading button[aria-busy=true]::before {width:1.15em;height:1.15em}
-@media(max-width:374px){
-  #spaces.loading button[aria-busy=true]::before {content:none}
-}
 @media(prefers-reduced-motion:no-preference){
   #balance.earned svg {animation:candyPop .65s ease-out}
   @keyframes candyPop {35% {transform:scale(1.3) rotate(-15deg)} 68%{transform:rotate(9deg)}}

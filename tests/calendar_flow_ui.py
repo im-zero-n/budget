@@ -87,7 +87,7 @@ try:
             ui.locator('[data-sample="38"]').wait_for()
             initial=p.evaluate('history.length')
             ui.locator('[data-sample="38"]').click()
-            button('✦ 10개로 구매')
+            button('별사탕 10개로 구매')
             button('착용하기')
             expect(ui.locator('.undoShop')).to_have_text('착용 취소')
             snap('worn')
