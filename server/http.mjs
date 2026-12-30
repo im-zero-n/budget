@@ -9,12 +9,18 @@ import { frame, policy, writerVersion } from './frame.mjs';
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { Rejected } from './accounts.mjs';
+// Inline the same static artwork in both documents, with no extra client request.
+const candyIcon = readFileSync(new URL('public/candy.svg', import.meta.url), 'utf8').trim();
+function readPublic(name) {
+  const file = readFileSync(new URL('public/' + name, import.meta.url));
+  return name.endsWith('.html') ? file.toString().replace('{{CANDY_ICON}}', () => candyIcon) : file;
+}
 const assets = new Map(
   ['index.html', 'client.js', 'style.css'].map((name, i) => [
     i ? '/' + name : '/',
     {
       type: ['text/html', 'text/javascript', 'text/css'][i],
-      body: readFileSync(new URL('public/' + name, import.meta.url)),
+      body: readPublic(name),
     },
   ]),
 );
@@ -121,7 +127,7 @@ export function server({ service, origin, db, railway = false, personalRoom = fa
   // account API. Reuse compressed buffers when the account features are on.
   const villageFiles = ['town.mjs','social.mjs','social.css'];
   for (const name of ['index.html','room.css','model.mjs','screen.mjs',...villageFiles,'practice.mjs']) {
-    const body=readFileSync(new URL('public/room/'+name,import.meta.url));
+    const body=readPublic('room/'+name);
     const file={body,gzip:gzipSync(body),
       type:name.endsWith('html')?'text/html':name.endsWith('css')?'text/css':'text/javascript'};
     roomFiles.set('/practice/'+name,file);

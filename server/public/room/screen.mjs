@@ -272,8 +272,8 @@ function render() {
   }[tab]();
   syncLayers();
 }
-const candyIcon =
-  '<svg class="candyIcon" aria-hidden="true" viewBox="0 0 26 26"><path d="M11 4Q13 0 15 4L17 7 21 7Q25 7 23 11L20.5 14 22 18Q23 22 19 21L15 20 12 23Q9 26 8.5 21L8 18 4 16Q0 14 4 11L7 9 7 5Q7 2 11 4Z" fill="#ffda82" stroke="#86586b" stroke-width="1.5" stroke-linejoin="round"/><path d="M9 13 12 9 16 11 15 16 11 17Z" fill="#fff0ae"/><path d="M10 8 9 10" stroke="#fff" stroke-linecap="round" stroke-width="2.4"/></svg>';
+const candyIcon = $("candyMark").innerHTML;
+const candyUnit = '<span class="candyUnit" role="img" aria-label="별사탕">' + candyIcon + '</span>';
 function recordGoal() {
   if (!snapshot.eligible) return "";
   const { count, remaining, completed } = recordProgress(snapshot);
@@ -1952,7 +1952,7 @@ function storefront() {
           ? "사용 중"
           : "보유 중"
         : price
-          ? "✦ " + price
+          ? candyUnit + price
           : "월말 결산";
       const order = themeOrder.get(i);
       const heading =
@@ -2122,7 +2122,7 @@ function fitting() {
         ? button("결산 보기", "go(0)")
         : points < c
           ? button(c - points + "개 부족", "", "mini", true)
-          : button("✦ " + c + "개로 구매", "buy(" + id + ")", "primary");
+          : button(candyUnit + c + "개로 구매", "buy(" + id + ")", "primary");
   const hints = [];
   if (!plan) hints.push("먼저 받침 가구를 놓아 주세요.");
   else if (using)

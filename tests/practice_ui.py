@@ -32,6 +32,10 @@ try:
             ui.locator(f'[data-do="{name}"]').first.click()
         def close():
             ui.locator('dialog .closer').click()
+        def candies(locator):
+            # Compare rendered SVGs, including the paths and colours, across frames.
+            icons=locator.locator('.candyIcon').evaluate_all('els=>els.map(el=>el.outerHTML)')
+            assert icons and all(icon==mark for icon in icons)
         def shots(label):
             for w in (320,390,780,781,1440,390):
                 p.set_viewport_size({'width':w,'height':850})
@@ -42,11 +46,35 @@ try:
             p.click('#'+entry)
             book.locator('#exp-note').wait_for()
             p.locator('#spaces').wait_for()
+            expect(p.locator('#space-name')).to_have_text('예시 가계부')
             assert '저장되지 않아요' in p.inner_text('#state')
         try:
             p.locator('#guest').wait_for()
             calls.clear()
             demo('guest')
+            mark=p.locator('#candyMark').evaluate('el=>el.content.firstElementChild.outerHTML')
+            candies(p.locator('#balance'))
+            # The count is a separate, read-only label. Large balances must not
+            # distort the targets or push the calendar onto a second line.
+            for w in (320,390,760,761,1024,1440,390):
+                p.set_viewport_size({'width':w,'height':850})
+                expect(p.locator('#space-title')).to_be_visible(visible=w>760)
+                expect(book.locator('header h1')).to_be_visible(visible=w<=760)
+                assert p.locator('#spaces').evaluate('''nav=>{
+                    const count=nav.querySelector('#candies'), saved=count.textContent;
+                    try {
+                        count.textContent='100,000';
+                        const tabs=[...nav.querySelectorAll('button')];
+                        const box=nav.querySelector('#balance').getBoundingClientRect();
+                        const room=tabs[2].getBoundingClientRect();
+                        return nav.offsetHeight===(innerWidth<=760 ? 44 : 48)
+                            && tabs.length===3 && nav.querySelector('[data-space=room] + #balance')
+                            && nav.clientWidth>=nav.scrollWidth && box.right<=innerWidth
+                            && box.left-room.right>=6 && box.left-room.right<=12
+                            && tabs.every(t=>Math.abs(t.getBoundingClientRect().width-room.width)<1
+                                && t.getBoundingClientRect().top===room.top && t.scrollWidth<=t.clientWidth);
+                    } finally { count.textContent=saved }
+                }'''), w
             month=book.locator('#month-select').input_value()
             last=calendar.monthrange(*map(int,month.split('-')))[1]
             assert book.locator('#exp-date').input_value()==f'{month}-{last}'
@@ -66,6 +94,7 @@ try:
             close()
             expect(ui.locator('.zero .sprout')).to_have_count(2)
             expect(ui.locator('.report')).to_contain_text('다음 보너스까지 4일 · 3/7일 · 별사탕 21개')
+            candies(ui.locator('.recordGoal'))
             shots('calendar')
             current=book.locator('#month-select').input_value()
             ui.locator('#recordMonth').select_option(index=1)
@@ -94,6 +123,7 @@ try:
             button('무지출 표시')
             ui.locator('.today.zero').wait_for()
             expect(p.locator('#notice')).to_have_attribute('aria-label','무지출을 기록했어요. 별사탕 10개를 받았어요.')
+            candies(p.locator('#notice'))
             button('결산 마치기')
             expect(ui.locator('.recap')).to_contain_text('181개')
             expect(ui.locator('.recap')).to_contain_text('11일')
@@ -101,16 +131,23 @@ try:
             expect(ui.locator('.recordGoal')).to_have_count(0)
             expect(ui.locator('section [role=status]')).to_contain_text('별사탕 50개를 받았어요')
             expect(ui.locator('#toast')).to_be_empty()
+            candies(ui.locator('.recap'))
             shots('closed')
             button('기념품 보기')
             expect(ui.locator('[data-gift]')).to_have_count(13)
             tab('room')
             expect(p.locator('#candies')).to_have_text('423')
+            candies(ui.locator('.wallet'))
             shots('room')
             action('go(2)')
+            candies(ui.locator('.shopBalance'))
+            candies(ui.locator('.cost'))
+            assert ui.locator('.cost').evaluate_all(r'''prices=>prices.every(el=>
+                !/\d/.test(el.textContent) || el.querySelectorAll('.candyIcon').length===1)''')
             shots('shop-landing')
             action('browse(0)')
             action('preview(38)')
+            candies(ui.locator('[data-do="buy(38)"]'))
             for w,h in ((320,568),(375,667),(390,844)):
                 p.set_viewport_size({'width':w,'height':h})
                 ui.locator('[data-sample]').nth(70).evaluate('el=>el.scrollIntoView({block:"center"})')
@@ -162,9 +199,14 @@ try:
             ui.get_by_text('가상 친구야 안녕').wait_for()
             close()
             button('응원·선물')
+            candies(ui.locator('dialog[open]'))
             button('별사탕 5개 보내기')
             button('친구가 보내는 모습 보기')
             button('확인')
+            button('방명록')
+            expect(ui.locator('dialog .friendRow .candyIcon')).to_have_count(2)
+            candies(ui.locator('dialog .friendRow'))
+            close()
             button('사진 찍기')
             with p.expect_download() as photo:
                 button('사진 저장')
@@ -218,6 +260,10 @@ try:
             real = p.frame_locator('iframe[src="/room/index.html"]')
             p.click('[data-space=room]')
             expect(p.locator('#candies')).to_have_text('0')
+            expect(p.locator('#space-name')).to_have_text('테스트의 가계부')
+            real.locator('.wallet').wait_for()
+            candies(p.locator('#balance'))
+            candies(real.locator('.wallet'))
             p.click('#help')
             demo('try')
             expect(p.locator('#exit')).to_have_text('내 가계부로 돌아가기')

@@ -288,6 +288,9 @@ em {
   font-size: 14px;
 }
 .cost {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   color: #966327;
 }
 .closer {
@@ -1784,6 +1787,8 @@ dialog h2 {
   flex: none;
   vertical-align: middle;
 }
+.candyUnit {display:inline-flex;flex:none}
+.candyUnit .candyIcon {width:1.2em;height:1.2em}
 .shopBalance {
   display: inline-flex;
   align-items: center;
@@ -1917,12 +1922,10 @@ dialog h2 {
 .emptySteps:empty {
   display: none;
 }
-.emptySteps .candyIcon path:first-child {
-  fill: #f6f2fa;
-  stroke: #bba9ce;
-}
-.emptySteps .candyIcon path:not(:first-child) {
-  display: none;
+/* Keep the same silhouette and facets for unearned days. */
+.emptySteps .candyIcon {
+  filter: grayscale(1);
+  opacity: .32;
 }
 .wishCard {
   margin-top: 14px;

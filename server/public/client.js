@@ -320,9 +320,19 @@ document.addEventListener('visibilitychange', async () => {
   }
 });
 const bookTitle = () => (practice ? '예시 가계부' : base.nickname + '의 가계부');
+// Use the outer viewport for both headings. WebKit deducts the scrollbar
+// from iframe media queries, so two independent breakpoints can disagree.
+const compactMenu = matchMedia('(max-width:760px)');
+function syncBookHeading() {
+  const inMenu = !$('spaces').hidden && !compactMenu.matches;
+  $('space-title').hidden = !inMenu;
+  frame?.contentDocument?.documentElement?.classList.toggle('space-title', inMenu);
+}
+compactMenu.addEventListener('change', syncBookHeading);
 function updateBookTitle() {
   const title = bookTitle();
   frame.title = title;
+  text('space-name', title);
   const heading = frame.contentDocument?.querySelector('header h1');
   if (heading) heading.textContent = title;
 }
@@ -523,6 +533,7 @@ function mount(body, restored = false) {
     updateBookTitle();
     if (contents().bookReady && !practice && writer() === 'unknown') return requireUpdate();
     $('spaces').hidden=(!practice && !base?.personalRoom) || !contents().bookReady;
+    syncBookHeading();
     if (contents().bookReady) prefs?.connectComparison(contents());
     if (!contents().bookReady) {
       $('reminder').hidden = true;
@@ -1176,6 +1187,7 @@ function resetSpace(){
   roomFrame=null;
   syncRoomHistory();
   $('spaces').hidden=true;
+  text('space-name', '');
   $('balance').hidden=true;
   markSpace('book');
 }
